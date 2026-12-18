@@ -171,7 +171,7 @@ export default function ListingDetailsPage() {
 
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
             <h2 className="text-lg font-extrabold text-[var(--ink)]">Product Description</h2>
-            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#47524D]">
+            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[var(--muted)]">
               {listing.description}
             </p>
           </div>
@@ -320,7 +320,7 @@ export default function ListingDetailsPage() {
                   className="h-12 w-12 rounded-full object-cover"
                 />
               ) : (
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--brand)] text-sm font-extrabold text-white">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--brand)] text-sm font-extrabold text-[var(--brand-ink)]">
                   {(listing.sellerId?.name || 'S').slice(0, 2).toUpperCase()}
                 </div>
               )}

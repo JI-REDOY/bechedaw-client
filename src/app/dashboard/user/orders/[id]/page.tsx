@@ -122,7 +122,13 @@ export default function OrderDetailsPage() {
       subtitle="Full order timeline, payment verification, receipt, and review"
     >
       <Link
-        href="/dashboard/user/orders"
+        href={
+          user?.role === 'admin'
+            ? '/dashboard/admin/orders'
+            : user?.role === 'seller'
+              ? '/dashboard/seller/sales'
+              : '/dashboard/user/orders'
+        }
         className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--muted)] hover:text-[var(--brand-text)]"
       >
         <ArrowLeft className="h-4 w-4" /> Back to Orders
@@ -232,7 +238,7 @@ export default function OrderDetailsPage() {
                           >
                             <Star
                               className={`h-6 w-6 ${
-                                n <= rating ? 'fill-[var(--accent)] text-[var(--accent)]' : 'text-[#D5CFC2]'
+                                n <= rating ? 'fill-[var(--accent)] text-[var(--accent)]' : 'text-[var(--border)]'
                               }`}
                             />
                           </button>

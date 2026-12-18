@@ -79,7 +79,7 @@ export function ProfileForm({ showSellerFields = false }: { showSellerFields?: b
             className="h-16 w-16 rounded-full border border-[var(--border)] object-cover"
           />
         ) : (
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--brand)] text-lg font-extrabold text-white">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--brand)] text-lg font-extrabold text-[var(--brand-ink)]">
             {(name || 'U').slice(0, 2).toUpperCase()}
           </div>
         )}

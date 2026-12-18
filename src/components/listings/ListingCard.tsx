@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Heart, MessageSquare } from 'lucide-react';
 import { toast } from 'sonner';
@@ -24,6 +24,10 @@ export function ListingCard({ listing }: { listing: Listing }) {
   const initialSaved = Boolean(user?.wishlist?.includes(listing._id));
   const [saved, setSaved] = useState(initialSaved);
   const [toggling, setToggling] = useState(false);
+
+  useEffect(() => {
+    setSaved(Boolean(user?.wishlist?.includes(listing._id)));
+  }, [user?.wishlist, listing._id]);
 
   const categoryName =
     typeof listing.categoryId === 'object' ? (listing.categoryId as Category).name : 'Marketplace';

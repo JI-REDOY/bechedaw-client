@@ -32,6 +32,7 @@ function MessagesInner() {
   const { user } = useAuth();
   const searchParams = useSearchParams();
   const initialConv = searchParams.get('conv');
+  const initialListingId = searchParams.get('listingId');
 
   const [conversations, setConversations] = useState<ChatConversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(initialConv);
@@ -40,17 +41,47 @@ function MessagesInner() {
   const [sending, setSending] = useState(false);
   const socketRef = useRef<Socket | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const startedListingRef = useRef<string | null>(null);
 
   useEffect(() => {
-    apiFetch<{ success: boolean; data: ChatConversation[] }>('/chat/conversations')
-      .then((res) => {
-        setConversations(res.data || []);
-        if (!activeId && res.data?.[0]?._id) {
-          setActiveId(res.data[0]._id);
+    if (!user) return;
+    let active = true;
+
+    const loadConvs = async (preferId?: string | null) => {
+      try {
+        const res = await apiFetch<{ success: boolean; data: ChatConversation[] }>('/chat/conversations');
+        if (!active) return;
+        const list = res.data || [];
+        setConversations(list);
+        if (preferId) {
+          setActiveId(preferId);
+        } else {
+          setActiveId((cur) => cur || list[0]?._id || null);
         }
+      } catch {
+        // ignore
+      }
+    };
+
+    if (initialListingId && startedListingRef.current !== initialListingId) {
+      startedListingRef.current = initialListingId;
+      apiFetch<{ success: boolean; data: ChatConversation }>('/chat/conversations', {
+        method: 'POST',
+        body: JSON.stringify({ listingId: initialListingId }),
       })
-      .catch(() => {});
-  }, [activeId]);
+        .then((res) => loadConvs(res.data._id))
+        .catch((err) => {
+          toast.error(err instanceof Error ? err.message : 'Could not open conversation');
+          void loadConvs(initialConv);
+        });
+    } else {
+      void loadConvs(initialConv);
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [user, initialListingId, initialConv]);
 
   useEffect(() => {
     if (!user) return;
@@ -130,7 +161,7 @@ function MessagesInner() {
           </div>
           {conversations.length === 0 ? (
             <div className="p-8 text-center text-sm text-[var(--muted)]">
-              <MessageSquare className="mx-auto h-8 w-8 text-[#C9C1B2]" />
+              <MessageSquare className="mx-auto h-8 w-8 text-[var(--subtle)]" />
               <p className="mt-2 font-semibold">No messages yet</p>
               <p className="mt-1 text-xs">Click &ldquo;Message Seller&rdquo; on any listing to start chatting.</p>
             </div>
@@ -207,7 +238,7 @@ function MessagesInner() {
                       >
                         <p className="leading-relaxed">{m.text}</p>
                         <div
-                          className={`mt-1 text-[10px] ${mine ? 'text-[#A7F3D0]' : 'text-[var(--muted)]'}`}
+                          className={`mt-1 text-[10px] ${mine ? 'text-[var(--brand-ink)]/75' : 'text-[var(--muted)]'}`}
                         >
                           {new Date(m.createdAt).toLocaleTimeString([], {
                             hour: '2-digit',
@@ -234,7 +265,7 @@ function MessagesInner() {
                 <button
                   type="submit"
                   disabled={sending || !text.trim()}
-                  className="flex h-10 items-center gap-1.5 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white hover:bg-[var(--brand-dark)] disabled:opacity-50 cursor-pointer"
+                  className="flex h-10 items-center gap-1.5 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-[var(--brand-ink)] hover:bg-[var(--brand-dark)] disabled:opacity-50 cursor-pointer"
                 >
                   <Send className="h-4 w-4" /> Send
                 </button>

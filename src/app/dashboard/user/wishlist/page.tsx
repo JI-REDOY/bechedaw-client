@@ -30,7 +30,7 @@ export default function UserWishlistPage() {
         <div className="text-sm text-[var(--muted)]">Loading wishlist...</div>
       ) : items.length === 0 ? (
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-14 text-center">
-          <Heart className="mx-auto h-10 w-10 text-[#C9C1B2]" />
+          <Heart className="mx-auto h-10 w-10 text-[var(--subtle)]" />
           <h2 className="mt-3 text-base font-extrabold text-[var(--ink)]">No saved listings yet</h2>
           <p className="mt-1 text-sm text-[var(--muted)]">
             Tap the heart icon on any listing to save it and get price-drop alerts.
@@ -40,7 +40,7 @@ export default function UserWishlistPage() {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-5 lg:grid-cols-3">
           {items.map((item) => (
             <ListingCard key={item._id} listing={item} />
           ))}
