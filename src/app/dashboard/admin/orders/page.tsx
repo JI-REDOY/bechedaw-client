@@ -1,0 +1,196 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Eye, RotateCcw, Search } from 'lucide-react';
+import { toast } from 'sonner';
+import { DashboardShell } from '@/components/dashboard/DashboardShell';
+import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
+import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { apiFetch } from '@/lib/api';
+import { formatBDT } from '@/lib/utils';
+import type { Order } from '@/types';
+
+export default function AdminOrdersPage() {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [paymentStatus, setPaymentStatus] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [refundTarget, setRefundTarget] = useState<Order | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const loadOrders = useCallback(async () => {
+    setLoading(true);
+    try {
+      const qs = new URLSearchParams({ limit: '50' });
+      if (search.trim()) qs.set('search', search.trim());
+      if (status) qs.set('status', status);
+      if (paymentStatus) qs.set('paymentStatus', paymentStatus);
+      const res = await apiFetch<{ success: boolean; data: Order[] }>(
+        `/orders/admin/all?${qs.toString()}`,
+      );
+      setOrders(res.data || []);
+    } catch {
+      setOrders([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [search, status, paymentStatus]);
+
+  useEffect(() => {
+    void loadOrders();
+  }, [loadOrders]);
+
+  const processRefund = async () => {
+    if (!refundTarget) return;
+    setBusy(true);
+    try {
+      await apiFetch(`/orders/admin/${refundTarget._id}/refund`, {
+        method: 'PATCH',
+        body: JSON.stringify({ reason: 'Refund approved by platform administrator.' }),
+      });
+      toast.success('Order refunded and listing restored.');
+      setRefundTarget(null);
+      void loadOrders();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Refund failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <DashboardShell
+      roleScope="admin"
+      title="Manage Orders & Refunds"
+      subtitle="Search platform orders by ID or buyer, filter by payment status, and resolve refunds"
+    >
+      <div className="mb-5 flex flex-wrap gap-3">
+        <div className="relative flex-1 min-w-[220px] max-w-md">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B645F]" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by Order ID, item, or buyer..."
+            className="h-10 w-full rounded-xl border border-[#E4DFD4] bg-white pl-10 pr-4 text-sm focus:border-[#0E5A46] focus:outline-none"
+          />
+        </div>
+        <select
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+          className="h-10 rounded-xl border border-[#E4DFD4] bg-white px-3 text-xs font-bold"
+        >
+          <option value="">All Order Status</option>
+          <option value="pending">Pending</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="shipped">Shipped</option>
+          <option value="delivered">Delivered</option>
+          <option value="cancelled">Cancelled</option>
+          <option value="refunded">Refunded</option>
+        </select>
+        <select
+          value={paymentStatus}
+          onChange={(e) => setPaymentStatus(e.target.value)}
+          className="h-10 rounded-xl border border-[#E4DFD4] bg-white px-3 text-xs font-bold"
+        >
+          <option value="">All Payment Status</option>
+          <option value="paid">Paid</option>
+          <option value="unpaid">Unpaid</option>
+          <option value="failed">Failed</option>
+          <option value="refunded">Refunded</option>
+        </select>
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-[#E4DFD4] bg-white">
+        {loading ? (
+          <div className="p-8 text-center text-sm text-[#5B645F]">Loading orders...</div>
+        ) : orders.length === 0 ? (
+          <div className="p-10 text-center text-sm text-[#5B645F]">No orders found.</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[840px] text-left text-sm tabular-nums">
+              <thead className="border-b border-[#E4DFD4] bg-[#FAF9F6] text-[11px] font-extrabold uppercase text-[#5B645F]">
+                <tr>
+                  <th className="px-4 py-3.5">Order / Item</th>
+                  <th className="px-4 py-3.5">Buyer &rarr; Seller</th>
+                  <th className="px-4 py-3.5">Amount</th>
+                  <th className="px-4 py-3.5">Payment</th>
+                  <th className="px-4 py-3.5">Status</th>
+                  <th className="px-4 py-3.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EFECE5]">
+                {orders.map((o) => {
+                  const buyer = typeof o.buyerId === 'object' ? o.buyerId : null;
+                  const seller = typeof o.sellerId === 'object' ? o.sellerId : null;
+                  return (
+                    <tr key={o._id} className="hover:bg-[#FAF9F6]">
+                      <td className="px-4 py-3.5">
+                        <div className="max-w-[230px] truncate font-bold text-[#141917]">
+                          {o.listingSnapshot?.title}
+                        </div>
+                        <div className="font-mono text-[11px] text-[#5B645F]">
+                          #{o._id.slice(-8).toUpperCase()}
+                          {o.refundRequested && (
+                            <span className="ml-2 font-sans font-bold text-[#B42318]">
+                              • Refund Requested
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5 text-xs">
+                        <div className="font-semibold text-[#141917]">{buyer?.name || 'Buyer'}</div>
+                        <div className="text-[#5B645F]">
+                          &rarr; {seller?.businessName || seller?.name || 'Seller'}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5 font-extrabold text-[#0E5A46]">
+                        {formatBDT(o.amount)}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <StatusBadge status={o.paymentStatus} />
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <StatusBadge status={o.status} />
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="flex justify-end gap-1.5">
+                          <Link href={`/dashboard/user/orders/${o._id}`}>
+                            <Button variant="secondary" size="sm">
+                              <Eye className="h-3.5 w-3.5" /> View
+                            </Button>
+                          </Link>
+                          {o.paymentStatus === 'paid' && o.status !== 'refunded' && (
+                            <Button
+                              variant="dangerOutline"
+                              size="sm"
+                              onClick={() => setRefundTarget(o)}
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" /> Refund
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <ConfirmDialog
+        open={Boolean(refundTarget)}
+        title="Approve refund for this order?"
+        description={`This will mark order #${refundTarget?._id.slice(-8).toUpperCase()} (${formatBDT(refundTarget?.amount || 0)}) as refunded and notify both buyer and seller.`}
+        confirmLabel="Process Refund"
+        loading={busy}
+        onConfirm={processRefund}
+        onCancel={() => setRefundTarget(null)}
+      />
+    </DashboardShell>
+  );
+}
