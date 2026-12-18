@@ -1,0 +1,50 @@
+'use client';
+
+import React, { useEffect } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useAuth } from '@/components/providers/AuthProvider';
+import type { UserRole } from '@/types';
+
+interface RouteGuardProps {
+  children: React.ReactNode;
+  allowedRoles?: UserRole[];
+}
+
+/**
+ * Protects private routes cleanly without redirecting logged-in users on page refresh:
+ * waits until AuthProvider finishes resolving session/JWT before making any redirect decision.
+ */
+export function RouteGuard({ children, allowedRoles }: RouteGuardProps) {
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (isLoading) return;
+
+    if (!user) {
+      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+      return;
+    }
+
+    if (allowedRoles && !allowedRoles.includes(user.role)) {
+      router.replace('/unauthorized');
+    }
+  }, [user, isLoading, allowedRoles, router, pathname]);
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-9 w-9 animate-spin rounded-full border-3 border-[#0E5A46] border-t-transparent" />
+          <p className="text-sm font-medium text-[#5B645F]">Verifying your session...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) return null;
+  if (allowedRoles && !allowedRoles.includes(user.role)) return null;
+
+  return <>{children}</>;
+}

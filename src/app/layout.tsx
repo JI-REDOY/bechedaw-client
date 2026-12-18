@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import { Toaster } from 'sonner';
+import { AuthProvider } from '@/components/providers/AuthProvider';
+import { BechedawAssistant } from '@/components/ai/BechedawAssistant';
 import './globals.css';
 
 const jakarta = Plus_Jakarta_Sans({
@@ -23,8 +25,11 @@ export default function RootLayout({
   return (
     <html lang="en" className={jakarta.variable}>
       <body className="min-h-screen bg-[#F7F5F0] text-[#141917] antialiased">
-        {children}
-        <Toaster position="top-right" richColors closeButton />
+        <AuthProvider>
+          {children}
+          <BechedawAssistant />
+          <Toaster position="top-right" richColors closeButton />
+        </AuthProvider>
       </body>
     </html>
   );
