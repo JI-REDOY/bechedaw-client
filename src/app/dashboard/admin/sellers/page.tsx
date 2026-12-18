@@ -1,0 +1,267 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import { Ban, Check, ExternalLink, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { DashboardShell } from '@/components/dashboard/DashboardShell';
+import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { apiFetch } from '@/lib/api';
+import type { SellerApplication, User } from '@/types';
+
+export default function AdminSellersPage() {
+  const [tab, setTab] = useState<'applications' | 'sellers'>('applications');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [applications, setApplications] = useState<SellerApplication[]>([]);
+  const [sellers, setSellers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const qs = statusFilter ? `?status=${statusFilter}` : '';
+      const sellerQs = statusFilter ? `?role=seller&sellerStatus=${statusFilter}` : '?role=seller';
+      const [appRes, selRes] = await Promise.all([
+        apiFetch<{ success: boolean; data: SellerApplication[] }>(
+          `/seller-applications/admin${qs}`,
+        ),
+        apiFetch<{ success: boolean; data: User[] }>(`/users/admin/list${sellerQs}`),
+      ]);
+      setApplications(appRes.data || []);
+      setSellers(selRes.data || []);
+    } catch {
+      // ignore
+    } finally {
+      setLoading(false);
+    }
+  }, [statusFilter]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  const reviewApplication = async (id: string, status: 'approved' | 'rejected') => {
+    try {
+      const res = await apiFetch<{ message: string }>(`/seller-applications/admin/${id}/review`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status,
+          rejectionReason: status === 'rejected' ? 'Verification details incomplete.' : '',
+        }),
+      });
+      toast.success(res.message);
+      void loadData();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Review failed');
+    }
+  };
+
+  const updateSellerStatus = async (id: string, sellerStatus: 'approved' | 'rejected') => {
+    try {
+      const res = await apiFetch<{ message: string }>(`/users/admin/${id}/seller-status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ sellerStatus }),
+      });
+      toast.success(res.message);
+      void loadData();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Update failed');
+    }
+  };
+
+  const toggleBan = async (seller: User) => {
+    try {
+      const res = await apiFetch<{ message: string }>(`/users/admin/${seller._id}/ban`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isBanned: !seller.isBanned }),
+      });
+      toast.success(res.message);
+      void loadData();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Action failed');
+    }
+  };
+
+  return (
+    <DashboardShell
+      roleScope="admin"
+      title="Manage Sellers & Applications"
+      subtitle="Review pending seller NID applications, approve/reject accounts, or suspend sellers"
+    >
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            variant={tab === 'applications' ? 'primary' : 'secondary'}
+            onClick={() => setTab('applications')}
+          >
+            Seller Applications ({applications.length})
+          </Button>
+          <Button
+            size="sm"
+            variant={tab === 'sellers' ? 'primary' : 'secondary'}
+            onClick={() => setTab('sellers')}
+          >
+            All Seller Accounts ({sellers.length})
+          </Button>
+        </div>
+
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="h-9 rounded-xl border border-[#E4DFD4] bg-white px-3 text-xs font-bold text-[#141917]"
+        >
+          <option value="">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-[#E4DFD4] bg-white">
+        {loading ? (
+          <div className="p-8 text-center text-sm text-[#5B645F]">Loading seller records...</div>
+        ) : tab === 'applications' ? (
+          applications.length === 0 ? (
+            <div className="p-10 text-center text-sm text-[#5B645F]">
+              No seller applications found.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] text-left text-sm">
+                <thead className="border-b border-[#E4DFD4] bg-[#FAF9F6] text-[11px] font-extrabold uppercase text-[#5B645F]">
+                  <tr>
+                    <th className="px-4 py-3.5">Applicant &amp; Store</th>
+                    <th className="px-4 py-3.5">Description</th>
+                    <th className="px-4 py-3.5">NID / Document</th>
+                    <th className="px-4 py-3.5">Status</th>
+                    <th className="px-4 py-3.5 text-right">Decision</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EFECE5]">
+                  {applications.map((app) => (
+                    <tr key={app._id} className="hover:bg-[#FAF9F6]">
+                      <td className="px-4 py-3.5">
+                        <div className="font-bold text-[#141917]">{app.businessName}</div>
+                        <div className="text-xs text-[#5B645F]">
+                          {app.userId?.name} &middot; {app.userId?.email}
+                        </div>
+                      </td>
+                      <td className="max-w-xs px-4 py-3.5 text-xs text-[#5B645F]">
+                        {app.businessDescription}
+                      </td>
+                      <td className="px-4 py-3.5 text-xs">
+                        {app.nidOrDocument.startsWith('http') ? (
+                          <a
+                            href={app.nidOrDocument}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-bold text-[#0E5A46] hover:underline"
+                          >
+                            View Document <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <span className="font-mono font-semibold">{app.nidOrDocument}</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <StatusBadge status={app.status} />
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="flex justify-end gap-1.5">
+                          {app.status !== 'approved' && (
+                            <Button
+                              size="sm"
+                              onClick={() => reviewApplication(app._id, 'approved')}
+                            >
+                              <Check className="h-3.5 w-3.5" /> Approve
+                            </Button>
+                          )}
+                          {app.status !== 'rejected' && (
+                            <Button
+                              variant="dangerOutline"
+                              size="sm"
+                              onClick={() => reviewApplication(app._id, 'rejected')}
+                            >
+                              <X className="h-3.5 w-3.5" /> Reject
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        ) : sellers.length === 0 ? (
+          <div className="p-10 text-center text-sm text-[#5B645F]">No seller accounts found.</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[740px] text-left text-sm">
+              <thead className="border-b border-[#E4DFD4] bg-[#FAF9F6] text-[11px] font-extrabold uppercase text-[#5B645F]">
+                <tr>
+                  <th className="px-4 py-3.5">Seller / Business</th>
+                  <th className="px-4 py-3.5">Seller Status</th>
+                  <th className="px-4 py-3.5">Account</th>
+                  <th className="px-4 py-3.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EFECE5]">
+                {sellers.map((s) => (
+                  <tr key={s._id} className="hover:bg-[#FAF9F6]">
+                    <td className="px-4 py-3.5">
+                      <div className="font-bold text-[#141917]">{s.businessName || s.name}</div>
+                      <div className="text-xs text-[#5B645F]">
+                        {s.name} &middot; {s.email}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <StatusBadge status={s.sellerStatus || 'pending'} />
+                    </td>
+                    <td className="px-4 py-3.5">
+                      {s.isBanned ? (
+                        <Badge tone="danger">SUSPENDED</Badge>
+                      ) : (
+                        <Badge tone="brand">GOOD STANDING</Badge>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <div className="flex justify-end gap-1.5">
+                        {s.sellerStatus !== 'approved' && (
+                          <Button
+                            size="sm"
+                            onClick={() => updateSellerStatus(s._id, 'approved')}
+                          >
+                            Approve
+                          </Button>
+                        )}
+                        {s.sellerStatus === 'pending' && (
+                          <Button
+                            variant="dangerOutline"
+                            size="sm"
+                            onClick={() => updateSellerStatus(s._id, 'rejected')}
+                          >
+                            Reject
+                          </Button>
+                        )}
+                        <Button
+                          variant={s.isBanned ? 'secondary' : 'dangerOutline'}
+                          size="sm"
+                          onClick={() => toggleBan(s)}
+                        >
+                          <Ban className="h-3.5 w-3.5" /> {s.isBanned ? 'Reinstate' : 'Suspend'}
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </DashboardShell>
+  );
+}
