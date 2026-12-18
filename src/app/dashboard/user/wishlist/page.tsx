@@ -1,0 +1,51 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Heart } from 'lucide-react';
+import { DashboardShell } from '@/components/dashboard/DashboardShell';
+import { ListingCard } from '@/components/listings/ListingCard';
+import { Button } from '@/components/ui/Button';
+import { apiFetch } from '@/lib/api';
+import type { Listing } from '@/types';
+
+export default function UserWishlistPage() {
+  const [items, setItems] = useState<Listing[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    apiFetch<{ success: boolean; data: Listing[] }>('/users/wishlist')
+      .then((res) => setItems(res.data || []))
+      .catch(() => setItems([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <DashboardShell
+      roleScope="user"
+      title="My Wishlist"
+      subtitle="Saved listings — you automatically receive notifications when a seller drops the price"
+    >
+      {loading ? (
+        <div className="text-sm text-[#5B645F]">Loading wishlist...</div>
+      ) : items.length === 0 ? (
+        <div className="rounded-2xl border border-[#E4DFD4] bg-white p-14 text-center">
+          <Heart className="mx-auto h-10 w-10 text-[#C9C1B2]" />
+          <h2 className="mt-3 text-base font-extrabold text-[#141917]">No saved listings yet</h2>
+          <p className="mt-1 text-sm text-[#5B645F]">
+            Tap the heart icon on any listing to save it and get price-drop alerts.
+          </p>
+          <Link href="/listings" className="mt-5 inline-block">
+            <Button>Browse Listings</Button>
+          </Link>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {items.map((item) => (
+            <ListingCard key={item._id} listing={item} />
+          ))}
+        </div>
+      )}
+    </DashboardShell>
+  );
+}
