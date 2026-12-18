@@ -3,23 +3,25 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[10px] text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E5A46] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.99] cursor-pointer',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-bold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)] disabled:pointer-events-none disabled:opacity-50 active:scale-[0.985] cursor-pointer',
   {
     variants: {
       variant: {
-        primary: 'bg-[#0E5A46] text-white hover:bg-[#094032] shadow-xs',
+        primary: 'bg-[var(--brand)] text-[var(--brand-ink)] hover:bg-[var(--brand-dark)] shadow-xs',
         secondary:
-          'bg-white text-[#141917] border border-[#E4DFD4] hover:bg-[#EFECE5] hover:border-[#D5CFC2]',
-        accent: 'bg-[#C85A28] text-white hover:bg-[#AD4B1F]',
-        ghost: 'text-[#141917] hover:bg-[#EFECE5]',
+          'bg-[var(--surface)] text-[var(--ink)] border border-[var(--border)] hover:bg-[var(--surface-soft)] hover:border-[var(--brand)]/40',
+        honey: 'bg-[var(--honey)] text-[var(--honey-ink)] hover:brightness-95 shadow-xs',
+        accent: 'bg-[var(--terra)] text-white hover:brightness-95',
+        ghost: 'text-[var(--ink)] hover:bg-[var(--surface-soft)]',
         danger: 'bg-[#B42318] text-white hover:bg-[#912018]',
-        dangerOutline: 'bg-white text-[#B42318] border border-[#F0C4BF] hover:bg-[#FEF3F2]',
+        dangerOutline:
+          'bg-[var(--surface)] text-[#D92D20] border border-[#F0C4BF] dark:border-[#6B2620] hover:bg-[#FEF3F2] dark:hover:bg-[#3A1714]',
       },
       size: {
-        sm: 'h-9 px-3.5 text-xs',
+        sm: 'h-9 px-3.5 text-[13px]',
         md: 'h-10 px-4 text-sm',
-        lg: 'h-12 px-6 text-[15px]',
-        icon: 'h-10 w-10',
+        lg: 'h-12 px-6 text-[14.5px]',
+        icon: 'h-9 w-9',
       },
     },
     defaultVariants: {

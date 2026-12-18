@@ -2,112 +2,108 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Mail, MapPin, Phone } from 'lucide-react';
 import { toast } from 'sonner';
 import { BrandLogo } from './BrandLogo';
-import { Button } from '@/components/ui/Button';
+import { useLanguage } from '@/components/providers/LanguageProvider';
+import { toBanglaDigits } from '@/lib/i18n';
 
 export function Footer() {
+  const { lang, t } = useLanguage();
   const [email, setEmail] = useState('');
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !email.includes('@')) {
-      toast.error('Please enter a valid email address.');
+      toast.error(
+        lang === 'bn'
+          ? 'অনুগ্রহ করে সঠিক ইমেইল ঠিকানা লিখুন।'
+          : 'Please enter a valid email address.',
+      );
       return;
     }
-    toast.success('Subscribed to Bechedaw.com weekly curated deals!');
+    toast.success(
+      lang === 'bn'
+        ? 'সাপ্তাহিক সেরা ডিলের জন্য সাবস্ক্রাইব সম্পন্ন হয়েছে!'
+        : 'Subscribed to Bechedaw.com weekly curated deals!',
+    );
     setEmail('');
   };
 
+  const year = new Date().getFullYear();
+
   return (
-    <footer className="bg-[#101816] text-[#A9B5B0]">
-      <div className="mx-auto max-w-[1260px] px-4 py-14 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 border-b border-[#222F2B] pb-12 md:grid-cols-2 lg:grid-cols-4">
-          {/* Brand Column */}
+    <footer className="bg-[var(--footer-bg)] text-[#9BB2AC]">
+      <div className="mx-auto max-w-[1260px] px-4 py-12 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-8 border-b border-[var(--footer-line)] pb-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr]">
           <div>
             <BrandLogo variant="dark" size="md" />
-            <p className="mt-4 text-sm leading-relaxed text-[#A9B5B0]">
-              Bangladesh&apos;s trusted community buy &amp; sell marketplace for pre-owned goods —
-              with admin-verified sellers, moderated listings, and protected payments.
+            <p className="mt-3 max-w-xs text-[13px] leading-relaxed text-[#9BB2AC]">
+              {t('footerDesc')}
             </p>
-            <div className="mt-5 space-y-2 text-xs text-[#91A39C]">
-              <div className="flex items-center gap-2">
-                <MapPin className="h-3.5 w-3.5 text-[#6EE7B7]" />
-                <span>Road 11, Banani, Dhaka, Bangladesh</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Mail className="h-3.5 w-3.5 text-[#6EE7B7]" />
-                <span>support@bechedaw.com</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Phone className="h-3.5 w-3.5 text-[#6EE7B7]" />
-                <span>+880 9612-004820</span>
-              </div>
-            </div>
           </div>
 
-          {/* Quick Links */}
           <div>
-            <h3 className="text-sm font-bold text-white">Marketplace</h3>
-            <ul className="mt-4 space-y-2.5 text-sm">
+            <h3 className="mb-3 text-[13px] font-bold text-[#EEF4F2]">
+              {t('footerMarketplace')}
+            </h3>
+            <ul className="space-y-2 text-[12.5px]">
               <li>
-                <Link href="/listings" className="hover:text-[#6EE7B7] transition-colors">
-                  Browse Listings
+                <Link href="/listings" className="hover:text-[#46D2B2] transition-colors">
+                  {t('navBrowse')}
                 </Link>
               </li>
               <li>
-                <Link href="/categories" className="hover:text-[#6EE7B7] transition-colors">
-                  Categories
+                <Link href="/categories" className="hover:text-[#46D2B2] transition-colors">
+                  {t('navCategories')}
                 </Link>
               </li>
               <li>
-                <Link href="/become-seller" className="hover:text-[#6EE7B7] transition-colors">
-                  Become a Seller
+                <Link href="/become-seller" className="hover:text-[#46D2B2] transition-colors">
+                  {t('footerBecomeSeller')}
                 </Link>
               </li>
               <li>
-                <Link href="/register" className="hover:text-[#6EE7B7] transition-colors">
-                  Create Account
+                <Link href="/listings?featured=true" className="hover:text-[#46D2B2] transition-colors">
+                  {t('footerFeatured')}
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Company Links */}
           <div>
-            <h3 className="text-sm font-bold text-white">Company &amp; Trust</h3>
-            <ul className="mt-4 space-y-2.5 text-sm">
+            <h3 className="mb-3 text-[13px] font-bold text-[#EEF4F2]">
+              {t('footerCompany')}
+            </h3>
+            <ul className="space-y-2 text-[12.5px]">
               <li>
-                <Link href="/about" className="hover:text-[#6EE7B7] transition-colors">
-                  About Us
+                <Link href="/about" className="hover:text-[#46D2B2] transition-colors">
+                  {t('navAbout')}
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-[#6EE7B7] transition-colors">
-                  Contact Support
+                <Link href="/contact" className="hover:text-[#46D2B2] transition-colors">
+                  {t('navContact')}
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="hover:text-[#6EE7B7] transition-colors">
-                  Terms &amp; Privacy
+                <Link href="/terms" className="hover:text-[#46D2B2] transition-colors">
+                  {t('footerTerms')}
                 </Link>
               </li>
               <li>
-                <Link href="/listings?featured=true" className="hover:text-[#6EE7B7] transition-colors">
-                  Featured Listings
-                </Link>
+                <a href="mailto:support@bechedaw.com" className="hover:text-[#46D2B2] transition-colors">
+                  support@bechedaw.com
+                </a>
               </li>
             </ul>
           </div>
 
-          {/* Newsletter */}
           <div>
-            <h3 className="text-sm font-bold text-white">Stay Updated</h3>
-            <p className="mt-4 text-sm leading-relaxed text-[#A9B5B0]">
-              Get curated weekly second-hand deals from verified local sellers.
-            </p>
-            <form onSubmit={handleSubscribe} className="mt-4 flex gap-2">
+            <h3 className="mb-3 text-[13px] font-bold text-[#EEF4F2]">
+              {t('footerNewsTitle')}
+            </h3>
+            <p className="text-[12.5px] text-[#9BB2AC]">{t('footerNewsSub')}</p>
+            <form onSubmit={handleSubscribe} className="mt-3 flex gap-2">
               <input
                 type="email"
                 value={email}
@@ -115,27 +111,31 @@ export function Footer() {
                 placeholder="you@example.com"
                 aria-label="Newsletter email address"
                 suppressHydrationWarning
-                className="h-10 min-w-0 flex-1 rounded-lg border border-[#2C3D38] bg-[#1A2622] px-3 text-sm text-white placeholder:text-[#748A82] focus:border-[#6EE7B7] focus:outline-none"
+                className="h-9 min-w-0 flex-1 rounded-full border border-[#24403A] bg-[#142723] px-3.5 text-[12.5px] text-white placeholder:text-[#6D857F] focus:border-[#32C2A2] focus:outline-none"
               />
-              <Button type="submit" size="sm" className="h-10 shrink-0 px-4">
-                Join
-              </Button>
+              <button
+                type="submit"
+                className="h-9 shrink-0 rounded-full bg-[#32C2A2] px-4 text-[12.5px] font-bold text-[#06211B] transition-opacity hover:opacity-90 cursor-pointer"
+              >
+                {t('footerNewsBtn')}
+              </button>
             </form>
           </div>
         </div>
 
-        {/* Bottom Row with New X Logo */}
-        <div className="mt-8 flex flex-col items-center justify-between gap-4 text-xs sm:flex-row">
-          <p>&copy; {new Date().getFullYear()} Bechedaw.com. All rights reserved.</p>
+        <div className="flex flex-col items-center justify-between gap-3 pt-5 text-xs sm:flex-row">
+          <p>
+            &copy; {lang === 'bn' ? toBanglaDigits(year) : year} Bechedaw.com. {t('footerRights')}
+          </p>
           <div className="flex items-center gap-5">
             <a
               href="https://x.com"
               target="_blank"
               rel="noreferrer"
               aria-label="X (formerly Twitter)"
-              className="text-[#A9B5B0] hover:text-white transition-colors"
+              className="text-[#9BB2AC] transition-colors hover:text-white"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
               </svg>
             </a>
@@ -143,7 +143,7 @@ export function Footer() {
               href="https://facebook.com"
               target="_blank"
               rel="noreferrer"
-              className="hover:text-white transition-colors"
+              className="transition-colors hover:text-white"
             >
               Facebook
             </a>
@@ -151,7 +151,7 @@ export function Footer() {
               href="https://linkedin.com"
               target="_blank"
               rel="noreferrer"
-              className="hover:text-white transition-colors"
+              className="transition-colors hover:text-white"
             >
               LinkedIn
             </a>

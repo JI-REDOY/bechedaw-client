@@ -36,8 +36,8 @@ export function RouteGuard({ children, allowedRoles }: RouteGuardProps) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-9 w-9 animate-spin rounded-full border-3 border-[#0E5A46] border-t-transparent" />
-          <p className="text-sm font-medium text-[#5B645F]">Verifying your session...</p>
+          <div className="h-9 w-9 animate-spin rounded-full border-3 border-[var(--brand)] border-t-transparent" />
+          <p className="text-sm font-medium text-[var(--muted)]">Verifying your session...</p>
         </div>
       </div>
     );

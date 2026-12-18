@@ -1,15 +1,23 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
-type BadgeTone = 'brand' | 'accent' | 'neutral' | 'success' | 'danger' | 'dark';
+type BadgeTone = 'brand' | 'accent' | 'neutral' | 'success' | 'danger' | 'dark' | 'honey';
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  brand: 'bg-[#E6F2EE] text-[#0E5A46] border-[#C9E4DA]',
-  accent: 'bg-[#FBECE4] text-[#C85A28] border-[#F3D1BF]',
-  neutral: 'bg-[#EFECE5] text-[#5B645F] border-[#E4DFD4]',
-  success: 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]',
-  danger: 'bg-[#FEE2E2] text-[#B42318] border-[#FECACA]',
-  dark: 'bg-[#10211B] text-[#6EE7B7] border-[#1E3B31]',
+  brand:
+    'bg-[var(--brand-soft)] text-[var(--brand-text)] border-[var(--brand)]/20',
+  accent:
+    'bg-[var(--terra-soft)] text-[var(--terra)] border-[var(--terra)]/25',
+  honey:
+    'bg-[var(--honey-soft)] text-[#9A650A] dark:text-[var(--honey)] border-[var(--honey)]/30',
+  neutral:
+    'bg-[var(--surface-soft)] text-[var(--muted)] border-[var(--border)]',
+  success:
+    'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0] dark:bg-[#113122] dark:text-[#4ADE80] dark:border-[#1E5038]',
+  danger:
+    'bg-[#FEE2E2] text-[#B42318] border-[#FECACA] dark:bg-[#3A1714] dark:text-[#FCA5A5] dark:border-[#6B2620]',
+  dark:
+    'bg-[#102B26] text-[#5CE0C1] border-[#1E443C]',
 };
 
 export function Badge({
@@ -24,7 +32,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 text-[11px] font-bold tracking-tight',
+        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold tracking-tight',
         TONE_CLASSES[tone],
         className,
       )}
