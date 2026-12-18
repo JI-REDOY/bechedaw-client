@@ -2,23 +2,25 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { BadgeCheck, Eye, Heart, MapPin } from 'lucide-react';
+import { Heart, MessageSquare } from 'lucide-react';
 import { toast } from 'sonner';
-import { Badge } from '@/components/ui/Badge';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/components/providers/AuthProvider';
-import { formatBDT } from '@/lib/utils';
+import { useLanguage } from '@/components/providers/LanguageProvider';
+import { formatBDTLocale, toBanglaDigits } from '@/lib/i18n';
 import type { Category, Listing } from '@/types';
+import type { MessageKey } from '@/lib/i18n';
 
-const CONDITION_LABEL: Record<string, string> = {
-  new: 'New',
-  'like-new': 'Like New',
-  used: 'Used',
-  refurbished: 'Refurbished',
+const CONDITION_KEY: Record<string, MessageKey> = {
+  new: 'condNew',
+  'like-new': 'condLikeNew',
+  used: 'condUsed',
+  refurbished: 'condRefurbished',
 };
 
 export function ListingCard({ listing }: { listing: Listing }) {
   const { user, refreshUser } = useAuth();
+  const { lang, t } = useLanguage();
   const initialSaved = Boolean(user?.wishlist?.includes(listing._id));
   const [saved, setSaved] = useState(initialSaved);
   const [toggling, setToggling] = useState(false);
@@ -29,12 +31,22 @@ export function ListingCard({ listing }: { listing: Listing }) {
     listing.images?.[0] ||
     'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&q=80';
   const hasPriceDrop = Boolean(listing.previousPrice && listing.previousPrice > listing.price);
+  const dropPercent =
+    hasPriceDrop && listing.previousPrice
+      ? Math.round(((listing.previousPrice - listing.price) / listing.previousPrice) * 100)
+      : 0;
+
+  const condLabel = t(CONDITION_KEY[listing.condition] || 'condUsed');
 
   const handleWishlist = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     if (!user) {
-      toast.info('Please log in to save listings to your wishlist.');
+      toast.info(
+        lang === 'bn'
+          ? 'উইশলিস্টে সেভ করতে অনুগ্রহ করে লগইন করুন।'
+          : 'Please log in to save listings to your wishlist.',
+      );
       return;
     }
     if (toggling) return;
@@ -45,90 +57,118 @@ export function ListingCard({ listing }: { listing: Listing }) {
         { method: 'POST' },
       );
       setSaved(res.data.saved);
-      toast.success(res.data.saved ? 'Saved to wishlist' : 'Removed from wishlist');
+      toast.success(
+        res.data.saved
+          ? lang === 'bn'
+            ? 'উইশলিস্টে যুক্ত হয়েছে'
+            : 'Saved to wishlist'
+          : lang === 'bn'
+            ? 'উইশলিস্ট থেকে সরানো হয়েছে'
+            : 'Removed from wishlist',
+      );
       void refreshUser();
     } catch {
-      toast.error('Could not update wishlist');
+      toast.error(lang === 'bn' ? 'উইশলিস্ট আপডেট করা যায়নি' : 'Could not update wishlist');
     } finally {
       setToggling(false);
     }
   };
 
+  const sellerIdStr = listing.sellerId?._id;
+  const chatHref = sellerIdStr
+    ? `/dashboard/messages?listingId=${listing._id}&sellerId=${sellerIdStr}`
+    : `/listings/${listing._id}`;
+
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#E4DFD4] bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C9C1B2] hover:shadow-md">
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#EFECE5]">
+    <article className="group flex h-full flex-col overflow-hidden rounded-[15px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--brand)]/35 hover:shadow-[var(--shadow-float)] sm:rounded-[22px]">
+      <Link href={`/listings/${listing._id}`} className="relative block aspect-[4/3] w-full overflow-hidden bg-[var(--surface-soft)]">
         <img
           src={coverImage}
           alt={listing.title}
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
-        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-          <Badge tone={listing.condition === 'used' ? 'accent' : 'brand'}>
-            {CONDITION_LABEL[listing.condition] || listing.condition}
-          </Badge>
-          {hasPriceDrop && <Badge tone="dark">Price Drop</Badge>}
+        <div className="absolute left-1.5 top-1.5 flex flex-wrap gap-1 sm:left-2.5 sm:top-2.5 sm:gap-1.5">
+          <span className="rounded-full bg-[var(--glass)] px-1.5 py-[2px] text-[9px] font-bold text-[var(--ink)] backdrop-blur-md sm:px-2.5 sm:py-[3px] sm:text-[10.5px]">
+            {condLabel}
+          </span>
+          {hasPriceDrop && dropPercent > 0 && (
+            <span className="rounded-full bg-[var(--terra)] px-1.5 py-[2px] text-[9px] font-bold text-white sm:px-2.5 sm:py-[3px] sm:text-[10.5px]">
+              -{lang === 'bn' ? toBanglaDigits(dropPercent) : dropPercent}%
+            </span>
+          )}
         </div>
-
-        <span className="absolute bottom-3 left-3 rounded-md border border-[#E4DFD4] bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-[#141917]">
-          {categoryName}
-        </span>
 
         <button
           type="button"
           onClick={handleWishlist}
           aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
-          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-[#141917] shadow-xs transition-colors hover:bg-white cursor-pointer"
+          className="absolute right-1.5 top-1.5 flex h-[26px] w-[26px] items-center justify-center rounded-full bg-[var(--glass)] text-[var(--ink)] backdrop-blur-md transition-transform hover:scale-105 sm:right-2.5 sm:top-2.5 sm:h-[30px] sm:w-[30px] cursor-pointer"
         >
           <Heart
-            className={saved ? 'h-4 w-4 fill-[#C85A28] text-[#C85A28]' : 'h-4 w-4 text-[#5B645F]'}
+            className={
+              saved
+                ? 'h-3.5 w-3.5 fill-[var(--terra)] text-[var(--terra)]'
+                : 'h-3.5 w-3.5 text-[var(--ink)]'
+            }
           />
         </button>
-      </div>
+      </Link>
 
-      <div className="flex flex-1 flex-col p-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <div className="flex items-baseline gap-2">
-            <span className="text-lg font-extrabold tracking-tight text-[#0E5A46] tabular-nums">
-              {formatBDT(listing.price)}
+      <div className="flex flex-1 flex-col p-2.5 sm:p-[15px]">
+        <div className="flex items-baseline justify-between gap-1.5">
+          <div className="min-w-0 tabular-nums">
+            <span className="text-[14px] font-extrabold tracking-[-0.025em] text-[var(--ink)] sm:text-[18px]">
+              {formatBDTLocale(listing.price, lang)}
             </span>
             {hasPriceDrop && listing.previousPrice && (
-              <span className="text-xs font-medium text-[#7A847E] line-through tabular-nums">
-                {formatBDT(listing.previousPrice)}
+              <span className="ml-1.5 hidden text-[11.5px] font-medium text-[var(--subtle)] line-through sm:inline">
+                {formatBDTLocale(listing.previousPrice, lang)}
               </span>
             )}
           </div>
-          <span className="flex items-center gap-1 text-[11px] font-medium text-[#5B645F] tabular-nums">
-            <Eye className="h-3.5 w-3.5" />
-            {listing.views || 0}
+          <span className="hidden shrink-0 truncate text-[11px] font-bold text-[var(--brand-text)] sm:inline">
+            {categoryName}
           </span>
         </div>
 
-        <h3 className="mt-1.5 line-clamp-1 text-[15px] font-bold text-[#141917] group-hover:text-[#0E5A46]">
-          {listing.title}
-        </h3>
-        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#5B645F]">
+        <Link href={`/listings/${listing._id}`}>
+          <h3 className="mt-1 line-clamp-1 text-[12px] font-bold leading-snug text-[var(--ink)] transition-colors group-hover:text-[var(--brand-text)] sm:mt-1.5 sm:text-[14px]">
+            {listing.title}
+          </h3>
+        </Link>
+
+        <p className="mt-1 hidden line-clamp-2 text-[12px] leading-[1.48] text-[var(--muted)] sm:block">
           {listing.description}
         </p>
 
-        <div className="mt-auto flex items-center justify-between border-t border-[#EFECE5] pt-3 text-xs text-[#5B645F]">
-          <span className="flex items-center gap-1 truncate">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0E5A46]" />
-            <span className="truncate">{listing.location}</span>
-          </span>
-          {listing.sellerId?.sellerStatus === 'approved' && (
-            <span className="flex shrink-0 items-center gap-1 font-semibold text-[#0E5A46]">
-              <BadgeCheck className="h-3.5 w-3.5" />
-              Verified
-            </span>
-          )}
-        </div>
+        <div className="mt-auto pt-2 sm:pt-3">
+          <div className="mb-1.5 h-px bg-[var(--border-soft)] sm:mb-2.5" />
+          <div className="mb-2 flex items-center justify-between gap-1.5 text-[9.5px] text-[var(--muted)] sm:mb-2.5 sm:text-[11.5px]">
+            <span className="min-w-0 truncate">{listing.location}</span>
+            {listing.sellerId?.sellerStatus === 'approved' && (
+              <span className="shrink-0 font-bold text-[var(--brand-text)]">
+                ✓ {t('verified')}
+              </span>
+            )}
+          </div>
 
-        <Link
-          href={`/listings/${listing._id}`}
-          className="mt-3 block w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] py-2 text-center text-xs font-bold text-[#141917] transition-colors hover:border-[#0E5A46] hover:bg-[#0E5A46] hover:text-white"
-        >
-          View Details
-        </Link>
+          <div className="grid grid-cols-[1fr_30px] gap-1.5 sm:grid-cols-[1fr_38px] sm:gap-[7px]">
+            <Link
+              href={`/listings/${listing._id}`}
+              className="flex h-[30px] items-center justify-center rounded-[8px] border border-[var(--border-soft)] bg-[var(--surface-soft)] text-[10.5px] font-bold text-[var(--ink)] transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand)] hover:text-[var(--brand-ink)] sm:h-[36px] sm:rounded-[10px] sm:text-[12px]"
+            >
+              {t('viewDetails')}
+            </Link>
+            <Link
+              href={chatHref}
+              title={t('askSeller')}
+              aria-label={t('askSeller')}
+              className="flex h-[30px] items-center justify-center rounded-[8px] border border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--brand-text)] transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] sm:h-[36px] sm:rounded-[10px]"
+            >
+              <MessageSquare className="h-3.5 w-3.5 sm:h-[15px] sm:w-[15px]" />
+            </Link>
+          </div>
+        </div>
       </div>
     </article>
   );
