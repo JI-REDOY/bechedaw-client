@@ -1,0 +1,314 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { ArrowLeft, CheckCircle2, Download, RotateCcw, Star } from 'lucide-react';
+import { toast } from 'sonner';
+import { DashboardShell } from '@/components/dashboard/DashboardShell';
+import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
+import { Button } from '@/components/ui/Button';
+import { apiFetch } from '@/lib/api';
+import { API_BASE_URL, getStoredJwt } from '@/lib/auth-client';
+import { useAuth } from '@/components/providers/AuthProvider';
+import { formatBDT } from '@/lib/utils';
+import type { Order, Payment, Review } from '@/types';
+
+interface OrderDetailData {
+  order: Order;
+  payment: Payment | null;
+  review: Review | null;
+}
+
+export default function OrderDetailsPage() {
+  const params = useParams<{ id: string }>();
+  const { user } = useAuth();
+
+  const [data, setData] = useState<OrderDetailData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+
+  const loadOrder = useCallback(async () => {
+    if (!params?.id) return;
+    setLoading(true);
+    try {
+      const res = await apiFetch<{ success: boolean; data: OrderDetailData }>(
+        `/orders/${params.id}`,
+      );
+      setData(res.data);
+    } catch {
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [params?.id]);
+
+  useEffect(() => {
+    void loadOrder();
+  }, [loadOrder]);
+
+  const handleMarkDelivered = async () => {
+    if (!data?.order) return;
+    try {
+      await apiFetch(`/orders/${data.order._id}/deliver`, { method: 'PATCH' });
+      toast.success('Order marked as delivered!');
+      void loadOrder();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Update failed');
+    }
+  };
+
+  const handleRequestRefund = async () => {
+    if (!data?.order) return;
+    try {
+      await apiFetch(`/orders/${data.order._id}/refund-request`, {
+        method: 'POST',
+        body: JSON.stringify({ reason: 'Buyer requested refund review from Order Details' }),
+      });
+      toast.success('Refund request sent to platform administrators.');
+      void loadOrder();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to request refund');
+    }
+  };
+
+  const handleReviewSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!data?.order) return;
+    setSubmittingReview(true);
+    try {
+      await apiFetch('/reviews', {
+        method: 'POST',
+        body: JSON.stringify({ orderId: data.order._id, rating, comment }),
+      });
+      toast.success('Review submitted! Thank you for helping the community.');
+      setComment('');
+      void loadOrder();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not submit review');
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  const downloadReceipt = async () => {
+    if (!data?.order) return;
+    const token = getStoredJwt();
+    const res = await fetch(`${API_BASE_URL}/orders/${data.order._id}/receipt`, {
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) return toast.error('Receipt unavailable');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bechedaw-receipt-${data.order._id.slice(-8)}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const order = data?.order;
+  const seller = order && typeof order.sellerId === 'object' ? order.sellerId : null;
+  const buyer = order && typeof order.buyerId === 'object' ? order.buyerId : null;
+  const isBuyer = buyer && user?._id === buyer._id;
+
+  return (
+    <DashboardShell
+      roleScope="any"
+      title={order ? `Order #${order._id.slice(-8).toUpperCase()}` : 'Order Details'}
+      subtitle="Full order timeline, payment verification, receipt, and review"
+    >
+      <Link
+        href="/dashboard/user/orders"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#5B645F] hover:text-[#0E5A46]"
+      >
+        <ArrowLeft className="h-4 w-4" /> Back to Orders
+      </Link>
+
+      {loading ? (
+        <div className="mt-6 h-64 animate-pulse rounded-2xl bg-white" />
+      ) : !order ? (
+        <div className="mt-6 rounded-2xl border border-[#E4DFD4] bg-white p-10 text-center text-sm text-[#5B645F]">
+          Order not found or you do not have permission to view it.
+        </div>
+      ) : (
+        <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-8">
+            {/* Item Summary */}
+            <div className="rounded-2xl border border-[#E4DFD4] bg-white p-6">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="flex gap-4">
+                  {order.listingSnapshot?.image && (
+                    <img
+                      src={order.listingSnapshot.image}
+                      alt=""
+                      className="h-20 w-20 rounded-xl object-cover"
+                    />
+                  )}
+                  <div>
+                    <h2 className="text-lg font-extrabold text-[#141917]">
+                      {order.listingSnapshot?.title}
+                    </h2>
+                    <div className="mt-1 text-xl font-extrabold text-[#0E5A46] tabular-nums">
+                      {formatBDT(order.amount)}
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <StatusBadge status={order.status} />
+                      <StatusBadge status={order.paymentStatus} />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {order.paymentStatus === 'paid' && (
+                    <Button variant="secondary" size="sm" onClick={downloadReceipt}>
+                      <Download className="h-4 w-4" /> Download Receipt
+                    </Button>
+                  )}
+                  {isBuyer && order.paymentStatus === 'paid' && order.status === 'shipped' && (
+                    <Button size="sm" onClick={handleMarkDelivered}>
+                      <CheckCircle2 className="h-4 w-4" /> Mark as Delivered
+                    </Button>
+                  )}
+                  {isBuyer &&
+                    order.paymentStatus === 'paid' &&
+                    !['refunded', 'cancelled'].includes(order.status) &&
+                    !order.refundRequested && (
+                      <Button variant="dangerOutline" size="sm" onClick={handleRequestRefund}>
+                        <RotateCcw className="h-3.5 w-3.5" /> Request Refund
+                      </Button>
+                    )}
+                </div>
+              </div>
+            </div>
+
+            {/* Order Timeline */}
+            <div className="rounded-2xl border border-[#E4DFD4] bg-white p-6">
+              <h3 className="text-base font-extrabold text-[#141917]">Order Timeline</h3>
+              <ol className="mt-4 space-y-4 border-l-2 border-[#E6F2EE] pl-5">
+                {order.timeline.map((step, i) => (
+                  <li key={i} className="relative">
+                    <span className="absolute -left-[25px] top-1 h-3 w-3 rounded-full bg-[#0E5A46]" />
+                    <div className="text-xs font-extrabold uppercase text-[#0E5A46]">
+                      {step.status.replace(/_/g, ' ')}
+                    </div>
+                    <div className="text-sm text-[#141917]">{step.note}</div>
+                    <div className="text-[11px] text-[#5B645F]">
+                      {new Date(step.at).toLocaleString()}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            {/* Review Section (Only once delivered) */}
+            {isBuyer && order.status === 'delivered' && (
+              <div id="review" className="rounded-2xl border border-[#E4DFD4] bg-white p-6">
+                <h3 className="text-base font-extrabold text-[#141917]">Seller Review</h3>
+                {data?.review ? (
+                  <div className="mt-3 rounded-xl bg-[#FAF9F6] p-4">
+                    <div className="text-sm font-bold text-[#C85A28]">
+                      {'★'.repeat(data.review.rating)} ({data.review.rating}/5)
+                    </div>
+                    <p className="mt-1 text-sm text-[#141917]">{data.review.comment}</p>
+                    <p className="mt-2 text-xs text-[#5B645F]">
+                      Submitted on {new Date(data.review.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                ) : (
+                  <form onSubmit={handleReviewSubmit} className="mt-4 space-y-4">
+                    <div>
+                      <label className="text-xs font-bold text-[#5B645F]">Rating (1–5)</label>
+                      <div className="mt-2 flex gap-1.5">
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            onClick={() => setRating(n)}
+                            className="p-1 cursor-pointer"
+                          >
+                            <Star
+                              className={`h-6 w-6 ${
+                                n <= rating ? 'fill-[#C85A28] text-[#C85A28]' : 'text-[#D5CFC2]'
+                              }`}
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-[#5B645F]">Your Feedback *</label>
+                      <textarea
+                        required
+                        minLength={5}
+                        rows={3}
+                        value={comment}
+                        onChange={(e) => setComment(e.target.value)}
+                        placeholder="Share how the item condition, communication, and delivery went..."
+                        className="mt-1.5 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] p-3 text-sm focus:border-[#0E5A46] focus:outline-none"
+                      />
+                    </div>
+                    <Button type="submit" disabled={submittingReview}>
+                      {submittingReview ? 'Submitting...' : 'Submit Verified Review'}
+                    </Button>
+                  </form>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Side Metadata */}
+          <div className="space-y-5 lg:col-span-4">
+            <div className="rounded-2xl border border-[#E4DFD4] bg-white p-5">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#5B645F]">
+                Seller Information
+              </h3>
+              <div className="mt-3 text-sm font-bold text-[#141917]">
+                {seller?.businessName || seller?.name || 'Verified Seller'}
+              </div>
+              <div className="text-xs text-[#5B645F]">{seller?.email}</div>
+              {seller?.phone && <div className="text-xs text-[#5B645F]">{seller.phone}</div>}
+            </div>
+
+            <div className="rounded-2xl border border-[#E4DFD4] bg-white p-5">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#5B645F]">
+                Shipping Address
+              </h3>
+              <div className="mt-3 space-y-1 text-xs text-[#141917]">
+                <div className="font-bold">{order.shippingAddress.fullName}</div>
+                <div>{order.shippingAddress.phone}</div>
+                <div>
+                  {order.shippingAddress.street}
+                  {order.shippingAddress.area ? `, ${order.shippingAddress.area}` : ''}
+                </div>
+                <div>{order.shippingAddress.city}</div>
+              </div>
+            </div>
+
+            {data?.payment && (
+              <div className="rounded-2xl border border-[#E4DFD4] bg-white p-5">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#5B645F]">
+                  Payment Transaction
+                </h3>
+                <div className="mt-3 space-y-1.5 text-xs">
+                  <div className="font-mono font-bold text-[#0E5A46]">
+                    {data.payment.transactionId}
+                  </div>
+                  <div>
+                    Method: <strong className="uppercase">{data.payment.method}</strong>
+                  </div>
+                  <div>
+                    Status: <StatusBadge status={data.payment.status} />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </DashboardShell>
+  );
+}
