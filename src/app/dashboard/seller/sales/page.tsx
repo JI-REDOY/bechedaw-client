@@ -1,0 +1,147 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { CheckCircle2, Eye, Truck } from 'lucide-react';
+import { toast } from 'sonner';
+import { DashboardShell } from '@/components/dashboard/DashboardShell';
+import { SellerApprovalGate } from '@/components/dashboard/SellerApprovalGate';
+import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
+import { Button } from '@/components/ui/Button';
+import { apiFetch } from '@/lib/api';
+import { formatBDT } from '@/lib/utils';
+import type { Order } from '@/types';
+
+export default function SellerSalesPage() {
+  const [sales, setSales] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadSales = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await apiFetch<{ success: boolean; data: Order[] }>('/orders/my-sales');
+      setSales(res.data || []);
+    } catch {
+      setSales([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSales();
+  }, [loadSales]);
+
+  const markShipped = async (id: string) => {
+    try {
+      await apiFetch(`/orders/${id}/ship`, {
+        method: 'PATCH',
+        body: JSON.stringify({ note: 'Dispatched via courier by seller.' }),
+      });
+      toast.success('Order marked as shipped!');
+      void loadSales();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Update failed');
+    }
+  };
+
+  const markDelivered = async (id: string) => {
+    try {
+      await apiFetch(`/orders/${id}/deliver`, { method: 'PATCH' });
+      toast.success('Order marked as delivered!');
+      void loadSales();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Update failed');
+    }
+  };
+
+  return (
+    <DashboardShell
+      roleScope="seller"
+      title="My Sales"
+      subtitle="Orders received for your listings — mark paid orders as shipped or delivered"
+    >
+      <SellerApprovalGate>
+        <div className="overflow-hidden rounded-2xl border border-[#E4DFD4] bg-white">
+          {loading ? (
+            <div className="p-8 text-center text-sm text-[#5B645F]">Loading sales...</div>
+          ) : sales.length === 0 ? (
+            <div className="p-12 text-center text-sm text-[#5B645F]">No sales received yet.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[780px] text-left text-sm tabular-nums">
+                <thead className="border-b border-[#E4DFD4] bg-[#FAF9F6] text-[11px] font-extrabold uppercase tracking-wider text-[#5B645F]">
+                  <tr>
+                    <th className="px-4 py-3.5">Item</th>
+                    <th className="px-4 py-3.5">Buyer</th>
+                    <th className="px-4 py-3.5">Amount</th>
+                    <th className="px-4 py-3.5">Payment</th>
+                    <th className="px-4 py-3.5">Status</th>
+                    <th className="px-4 py-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EFECE5]">
+                  {sales.map((order) => {
+                    const buyer = typeof order.buyerId === 'object' ? order.buyerId : null;
+                    return (
+                      <tr key={order._id} className="hover:bg-[#FAF9F6]">
+                        <td className="px-4 py-3.5">
+                          <div className="max-w-[230px] truncate font-bold text-[#141917]">
+                            {order.listingSnapshot?.title}
+                          </div>
+                          <div className="font-mono text-[11px] text-[#5B645F]">
+                            #{order._id.slice(-8).toUpperCase()}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="font-semibold text-[#141917]">
+                            {buyer?.name || order.shippingAddress.fullName}
+                          </div>
+                          <div className="text-xs text-[#5B645F]">
+                            {order.shippingAddress.city} &middot; {order.shippingAddress.phone}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5 font-extrabold text-[#0E5A46]">
+                          {formatBDT(order.amount)}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <StatusBadge status={order.paymentStatus} />
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <StatusBadge status={order.status} />
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="flex justify-end gap-1.5">
+                            <Link href={`/dashboard/user/orders/${order._id}`}>
+                              <Button variant="secondary" size="sm">
+                                <Eye className="h-3.5 w-3.5" /> View
+                              </Button>
+                            </Link>
+                            {order.paymentStatus === 'paid' && order.status === 'confirmed' && (
+                              <Button size="sm" onClick={() => markShipped(order._id)}>
+                                <Truck className="h-3.5 w-3.5" /> Ship
+                              </Button>
+                            )}
+                            {order.paymentStatus === 'paid' && order.status === 'shipped' && (
+                              <Button
+                                variant="accent"
+                                size="sm"
+                                onClick={() => markDelivered(order._id)}
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5" /> Deliver
+                              </Button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </SellerApprovalGate>
+    </DashboardShell>
+  );
+}
