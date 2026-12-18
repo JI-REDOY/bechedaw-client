@@ -127,17 +127,13 @@ export default function HomePage() {
   }, [feedTab, featured, allListings]);
 
   const heroTiles = useMemo(() => {
-    const pool = featured.length >= 3 ? featured : allListings;
-    return FALLBACK_HERO.map((fallback, idx) => {
-      const item = pool[idx];
-      if (!item) return fallback;
+    const pool = [...featured, ...allListings];
+    const matchers = [/iphone/i, /sony|a6400|camera/i, /teak|desk/i];
+    return FALLBACK_HERO.map((tile, idx) => {
+      const match = pool.find((item) => matchers[idx].test(item.title));
       return {
-        id: item._id,
-        title: item.title.split(',')[0],
-        location: idx === 0 ? item.location : item.location.split(',')[0],
-        price: item.price,
-        image: item.images?.[0] || fallback.image,
-        href: `/listings/${item._id}`,
+        ...tile,
+        href: match ? `/listings/${match._id}` : tile.href,
       };
     });
   }, [featured, allListings]);
