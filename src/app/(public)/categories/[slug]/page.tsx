@@ -1,0 +1,84 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
+import { apiFetch } from '@/lib/api';
+import { ListingCard } from '@/components/listings/ListingCard';
+import { ListingCardSkeleton } from '@/components/ui/Skeleton';
+import { Button } from '@/components/ui/Button';
+import type { Category, Listing, PaginatedResponse } from '@/types';
+
+export default function CategoryDetailPage() {
+  const params = useParams<{ slug: string }>();
+  const slug = params?.slug;
+
+  const [category, setCategory] = useState<Category | null>(null);
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!slug) return;
+    setLoading(true);
+    Promise.all([
+      apiFetch<{ success: boolean; data: Category }>(`/categories/${slug}`).catch(() => ({
+        data: null,
+      })),
+      apiFetch<PaginatedResponse<Listing>>(`/listings?category=${slug}&limit=24`).catch(() => ({
+        data: [],
+      })),
+    ])
+      .then(([catRes, listRes]) => {
+        setCategory(catRes.data);
+        setListings(listRes.data || []);
+      })
+      .finally(() => setLoading(false));
+  }, [slug]);
+
+  return (
+    <div className="mx-auto max-w-[1260px] px-4 py-10 sm:px-6 lg:px-8">
+      <Link
+        href="/categories"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#5B645F] hover:text-[#0E5A46]"
+      >
+        <ArrowLeft className="h-4 w-4" /> All Categories
+      </Link>
+
+      <div className="mt-4 rounded-2xl border border-[#E4DFD4] bg-white p-6 sm:p-8">
+        <div className="text-xs font-extrabold uppercase tracking-wider text-[#0E5A46]">
+          Category Department
+        </div>
+        <h1 className="mt-1 text-3xl font-extrabold text-[#141917]">
+          {category?.name || String(slug || '').replace(/-/g, ' ')}
+        </h1>
+        {category?.description && (
+          <p className="mt-2 max-w-2xl text-sm text-[#5B645F]">{category.description}</p>
+        )}
+      </div>
+
+      <div className="mt-8">
+        {loading ? (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <ListingCardSkeleton key={i} />
+            ))}
+          </div>
+        ) : listings.length === 0 ? (
+          <div className="rounded-2xl border border-[#E4DFD4] bg-white p-12 text-center">
+            <p className="font-bold text-[#141917]">No approved listings in this category yet.</p>
+            <Link href="/listings" className="mt-4 inline-block">
+              <Button>Browse All Listings</Button>
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {listings.map((item) => (
+              <ListingCard key={item._id} listing={item} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
