@@ -9,7 +9,7 @@ import { BrandLogo } from '@/components/shared/BrandLogo';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { LanguageToggle } from '@/components/shared/LanguageToggle';
 import { Button } from '@/components/ui/Button';
-import { authClient, fetchAndStoreJwt } from '@/lib/auth-client';
+import { authClient, fetchAndStoreJwt, setStoredJwt } from '@/lib/auth-client';
 import { useAuth } from '@/components/providers/AuthProvider';
 
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z]).{6,}$/;
@@ -41,6 +41,7 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
+      setStoredJwt(null);
       const signUpPayload: Record<string, unknown> = {
         name: name.trim(),
         email: email.trim().toLowerCase(),

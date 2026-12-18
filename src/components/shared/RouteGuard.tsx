@@ -18,6 +18,7 @@ export function RouteGuard({ children, allowedRoles }: RouteGuardProps) {
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const rolesKey = allowedRoles ? allowedRoles.join(',') : '';
 
   useEffect(() => {
     if (isLoading) return;
@@ -27,10 +28,13 @@ export function RouteGuard({ children, allowedRoles }: RouteGuardProps) {
       return;
     }
 
-    if (allowedRoles && !allowedRoles.includes(user.role)) {
-      router.replace('/unauthorized');
+    if (rolesKey) {
+      const allowed = rolesKey.split(',') as UserRole[];
+      if (!allowed.includes(user.role)) {
+        router.replace('/unauthorized');
+      }
     }
-  }, [user, isLoading, allowedRoles, router, pathname]);
+  }, [user, isLoading, rolesKey, router, pathname]);
 
   if (isLoading) {
     return (

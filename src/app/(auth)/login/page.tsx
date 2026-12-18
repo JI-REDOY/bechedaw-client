@@ -9,7 +9,7 @@ import { BrandLogo } from '@/components/shared/BrandLogo';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { LanguageToggle } from '@/components/shared/LanguageToggle';
 import { Button } from '@/components/ui/Button';
-import { authClient, fetchAndStoreJwt } from '@/lib/auth-client';
+import { authClient, fetchAndStoreJwt, setStoredJwt } from '@/lib/auth-client';
 import { useAuth } from '@/components/providers/AuthProvider';
 
 const DEMO_ACCOUNTS = [
@@ -38,6 +38,7 @@ function LoginFormInner() {
 
     setLoading(true);
     try {
+      setStoredJwt(null);
       const result = await authClient.signIn.email({
         email: email.trim().toLowerCase(),
         password,

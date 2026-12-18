@@ -54,6 +54,7 @@ const ROLE_NAV: Record<'user' | 'seller' | 'admin', NavItem[]> = {
     { href: '/dashboard/seller/listings/create', label: 'Create Listing', icon: <PlusCircle className="h-4 w-4" /> },
     { href: '/dashboard/seller/sales', label: 'My Sales', icon: <TrendingUp className="h-4 w-4" /> },
     { href: '/dashboard/seller/purchases', label: 'My Purchases', icon: <ShoppingBag className="h-4 w-4" /> },
+    { href: '/dashboard/user/wishlist', label: 'Wishlist', icon: <Heart className="h-4 w-4" /> },
     { href: '/dashboard/messages', label: 'Messages', icon: <MessageSquare className="h-4 w-4" /> },
     { href: '/dashboard/seller/profile', label: 'Store Profile', icon: <Settings className="h-4 w-4" /> },
   ],
@@ -121,12 +122,12 @@ function DashboardShellInner({
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const effectiveRole: 'user' | 'seller' | 'admin' =
-    roleScope !== 'any'
-      ? roleScope
-      : user?.role === 'admin'
-        ? 'admin'
-        : user?.role === 'seller'
-          ? 'seller'
+    user?.role === 'admin'
+      ? 'admin'
+      : user?.role === 'seller'
+        ? 'seller'
+        : roleScope !== 'any'
+          ? roleScope
           : 'user';
 
   const navItems = ROLE_NAV[effectiveRole];
@@ -156,7 +157,11 @@ function DashboardShellInner({
             item.href === '/dashboard/user' ||
             item.href === '/dashboard/seller' ||
             item.href === '/dashboard/admin';
-          const active = isExactRoot ? pathname === item.href : pathname.startsWith(item.href);
+          const active = isExactRoot
+            ? pathname === item.href
+            : item.href === '/dashboard/seller/listings'
+              ? pathname === item.href || pathname.startsWith('/dashboard/seller/listings/') && !pathname.startsWith('/dashboard/seller/listings/create')
+              : pathname.startsWith(item.href);
 
           return (
             <Link

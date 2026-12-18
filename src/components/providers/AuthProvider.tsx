@@ -22,11 +22,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshUser = useCallback(async (): Promise<User | null> => {
     try {
       // Refresh JWT silently if an active BetterAuth session cookie exists
-      await fetchAndStoreJwt();
-      const res = await apiFetch<{ success: boolean; data: User }>('/auth/me');
+      const token = await fetchAndStoreJwt();
+      const res = await apiFetch<{ success: boolean; data: User }>('/auth/me', {
+        cache: 'no-store',
+        ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+      });
       setUser(res.data);
       return res.data;
     } catch {
+      setStoredJwt(null);
       setUser(null);
       return null;
     } finally {

@@ -37,13 +37,20 @@ export async function fetchAndStoreJwt(): Promise<string | null> {
     const res = await fetch(`${AUTH_BASE_URL}/api/auth/token`, {
       method: 'GET',
       credentials: 'include',
+      cache: 'no-store',
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 403) {
+        setStoredJwt(null);
+      }
+      return null;
+    }
     const json = (await res.json()) as { token?: string };
     if (json?.token) {
       setStoredJwt(json.token);
       return json.token;
     }
+    setStoredJwt(null);
     return null;
   } catch {
     return null;
