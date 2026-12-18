@@ -89,18 +89,18 @@ export default function AdminListingsPage() {
     >
       <div className="mb-5 flex flex-wrap gap-3">
         <div className="relative flex-1 min-w-[240px] max-w-md">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B645F]" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search listings by title or location..."
-            className="h-10 w-full rounded-xl border border-[#E4DFD4] bg-white pl-10 pr-4 text-sm focus:border-[#0E5A46] focus:outline-none"
+            className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-10 pr-4 text-sm focus:border-[var(--brand)] focus:outline-none"
           />
         </div>
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
-          className="h-10 rounded-xl border border-[#E4DFD4] bg-white px-3 text-xs font-bold"
+          className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold"
         >
           <option value="">All Statuses</option>
           <option value="pending">Pending Review</option>
@@ -110,15 +110,15 @@ export default function AdminListingsPage() {
         </select>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[#E4DFD4] bg-white">
+      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
         {loading ? (
-          <div className="p-8 text-center text-sm text-[#5B645F]">Loading listings...</div>
+          <div className="p-8 text-center text-sm text-[var(--muted)]">Loading listings...</div>
         ) : listings.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#5B645F]">No listings match filter.</div>
+          <div className="p-10 text-center text-sm text-[var(--muted)]">No listings match filter.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-left text-sm tabular-nums">
-              <thead className="border-b border-[#E4DFD4] bg-[#FAF9F6] text-[11px] font-extrabold uppercase text-[#5B645F]">
+              <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
                 <tr>
                   <th className="px-4 py-3.5">Listing</th>
                   <th className="px-4 py-3.5">Seller</th>
@@ -127,11 +127,11 @@ export default function AdminListingsPage() {
                   <th className="px-4 py-3.5 text-right">Moderation</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EFECE5]">
+              <tbody className="divide-y divide-[var(--border-soft)]">
                 {listings.map((item) => {
                   const cat = typeof item.categoryId === 'object' ? (item.categoryId as Category).name : '';
                   return (
-                    <tr key={item._id} className="hover:bg-[#FAF9F6]">
+                    <tr key={item._id} className="hover:bg-[var(--surface-soft)]">
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-3">
                           <img
@@ -140,13 +140,13 @@ export default function AdminListingsPage() {
                             className="h-11 w-11 rounded-lg object-cover"
                           />
                           <div className="min-w-0">
-                            <div className="max-w-[260px] truncate font-bold text-[#141917]">
+                            <div className="max-w-[260px] truncate font-bold text-[var(--ink)]">
                               {item.title}
                             </div>
-                            <div className="text-xs text-[#5B645F]">
+                            <div className="text-xs text-[var(--muted)]">
                               {cat} &middot; {item.location}
                               {item.featureRequested && (
-                                <span className="ml-2 font-bold text-[#C85A28]">
+                                <span className="ml-2 font-bold text-[var(--accent)]">
                                   ★ Promo Requested
                                 </span>
                               )}
@@ -155,12 +155,12 @@ export default function AdminListingsPage() {
                         </div>
                       </td>
                       <td className="px-4 py-3.5 text-xs">
-                        <div className="font-bold text-[#141917]">
+                        <div className="font-bold text-[var(--ink)]">
                           {item.sellerId?.businessName || item.sellerId?.name}
                         </div>
-                        <div className="text-[#5B645F]">{item.sellerId?.email}</div>
+                        <div className="text-[var(--muted)]">{item.sellerId?.email}</div>
                       </td>
-                      <td className="px-4 py-3.5 font-extrabold text-[#0E5A46]">
+                      <td className="px-4 py-3.5 font-extrabold text-[var(--brand-text)]">
                         {formatBDT(item.price)}
                       </td>
                       <td className="px-4 py-3.5">

@@ -106,15 +106,15 @@ function BrowseListingsContent() {
 
   const FilterPanel = (
     <div className="space-y-6">
-      <div className="flex items-center justify-between border-b border-[#EFECE5] pb-3">
-        <div className="flex items-center gap-2 text-sm font-extrabold text-[#141917]">
-          <SlidersHorizontal className="h-4 w-4 text-[#0E5A46]" />
+      <div className="flex items-center justify-between border-b border-[var(--border-soft)] pb-3">
+        <div className="flex items-center gap-2 text-sm font-extrabold text-[var(--ink)]">
+          <SlidersHorizontal className="h-4 w-4 text-[var(--brand-text)]" />
           Filters
         </div>
         <button
           type="button"
           onClick={resetFilters}
-          className="inline-flex items-center gap-1 text-xs font-bold text-[#0E5A46] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-1 text-xs font-bold text-[var(--brand-text)] hover:underline cursor-pointer"
         >
           <RotateCcw className="h-3 w-3" /> Reset
         </button>
@@ -122,11 +122,11 @@ function BrowseListingsContent() {
 
       {/* Search */}
       <div>
-        <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#5B645F]">
+        <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Keyword Search
         </label>
         <div className="relative mt-2">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B645F]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
           <input
             type="text"
             value={search}
@@ -135,14 +135,14 @@ function BrowseListingsContent() {
               setSearch(e.target.value);
             }}
             placeholder="Title or description..."
-            className="h-10 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] pl-9 pr-3 text-sm focus:border-[#0E5A46] focus:outline-none"
+            className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] pl-9 pr-3 text-sm focus:border-[var(--brand)] focus:outline-none"
           />
         </div>
       </div>
 
       {/* Category */}
       <div>
-        <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#5B645F]">
+        <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Category
         </label>
         <div className="mt-2 space-y-1.5">
@@ -154,8 +154,8 @@ function BrowseListingsContent() {
             }}
             className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors cursor-pointer ${
               category === ''
-                ? 'bg-[#E6F2EE] font-bold text-[#0E5A46]'
-                : 'text-[#141917] hover:bg-[#F7F5F0]'
+                ? 'bg-[var(--brand-soft)] font-bold text-[var(--brand-text)]'
+                : 'text-[var(--ink)] hover:bg-[var(--band)]'
             }`}
           >
             <span>All Categories</span>
@@ -170,12 +170,12 @@ function BrowseListingsContent() {
               }}
               className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors cursor-pointer ${
                 category === cat.slug || category === cat._id
-                  ? 'bg-[#E6F2EE] font-bold text-[#0E5A46]'
-                  : 'text-[#141917] hover:bg-[#F7F5F0]'
+                  ? 'bg-[var(--brand-soft)] font-bold text-[var(--brand-text)]'
+                  : 'text-[var(--ink)] hover:bg-[var(--band)]'
               }`}
             >
               <span>{cat.name}</span>
-              <span className="text-xs text-[#5B645F] tabular-nums">{cat.listingCount ?? 0}</span>
+              <span className="text-xs text-[var(--muted)] tabular-nums">{cat.listingCount ?? 0}</span>
             </button>
           ))}
         </div>
@@ -183,7 +183,7 @@ function BrowseListingsContent() {
 
       {/* Price Range */}
       <div>
-        <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#5B645F]">
+        <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Price Range (BDT)
         </label>
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -196,7 +196,7 @@ function BrowseListingsContent() {
               setMinPrice(e.target.value);
             }}
             placeholder="Min ৳"
-            className="h-10 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3 text-sm tabular-nums focus:border-[#0E5A46] focus:outline-none"
+            className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm tabular-nums focus:border-[var(--brand)] focus:outline-none"
           />
           <input
             type="number"
@@ -207,14 +207,14 @@ function BrowseListingsContent() {
               setMaxPrice(e.target.value);
             }}
             placeholder="Max ৳"
-            className="h-10 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3 text-sm tabular-nums focus:border-[#0E5A46] focus:outline-none"
+            className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm tabular-nums focus:border-[var(--brand)] focus:outline-none"
           />
         </div>
       </div>
 
       {/* Condition */}
       <div>
-        <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#5B645F]">
+        <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Condition
         </label>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -227,8 +227,8 @@ function BrowseListingsContent() {
                 onClick={() => toggleCondition(c.value)}
                 className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
                   active
-                    ? 'border-[#0E5A46] bg-[#E6F2EE] text-[#0E5A46]'
-                    : 'border-[#E4DFD4] bg-[#F7F5F0] text-[#5B645F] hover:border-[#0E5A46]'
+                    ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
+                    : 'border-[var(--border)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)]'
                 }`}
               >
                 {c.label}
@@ -240,7 +240,7 @@ function BrowseListingsContent() {
 
       {/* Location */}
       <div>
-        <label className="text-[11px] font-extrabold uppercase tracking-wider text-[#5B645F]">
+        <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Location
         </label>
         <input
@@ -252,7 +252,7 @@ function BrowseListingsContent() {
             setLocation(e.target.value);
           }}
           placeholder="e.g., Dhaka, Chattogram..."
-          className="mt-2 h-10 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3 text-sm focus:border-[#0E5A46] focus:outline-none"
+          className="mt-2 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
         />
         <datalist id="bechedaw-locations">
           {locations.map((loc) => (
@@ -265,15 +265,15 @@ function BrowseListingsContent() {
 
   return (
     <div className="mx-auto max-w-[1260px] px-4 py-10 sm:px-6 lg:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E4DFD4] pb-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-6">
         <div>
-          <div className="text-xs font-extrabold uppercase tracking-wider text-[#0E5A46]">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-[var(--brand-text)]">
             Admin-Moderated Marketplace
           </div>
-          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-[#141917]">
+          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-[var(--ink)]">
             Browse Verified Listings
           </h1>
-          <p className="mt-1 text-sm text-[#5B645F] tabular-nums">
+          <p className="mt-1 text-sm text-[var(--muted)] tabular-nums">
             Showing {listings.length} of {meta.total} approved items
           </p>
         </div>
@@ -294,7 +294,7 @@ function BrowseListingsContent() {
               setSort(e.target.value);
             }}
             aria-label="Sort listings"
-            className="h-10 rounded-xl border border-[#E4DFD4] bg-white px-3.5 text-sm font-semibold text-[#141917] focus:border-[#0E5A46] focus:outline-none"
+            className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
           >
             {SORT_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
@@ -308,7 +308,7 @@ function BrowseListingsContent() {
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Desktop Sidebar */}
         <aside className="hidden lg:col-span-3 lg:block">
-          <div className="sticky top-24 rounded-2xl border border-[#E4DFD4] bg-white p-5">
+          <div className="sticky top-24 rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)]">
             {FilterPanel}
           </div>
         </aside>
@@ -316,12 +316,12 @@ function BrowseListingsContent() {
         {/* Mobile Filter Modal */}
         {mobileFilters && (
           <div className="fixed inset-0 z-50 flex bg-black/40 lg:hidden">
-            <div className="h-full w-80 max-w-[85vw] overflow-y-auto bg-white p-5 shadow-2xl">
+            <div className="h-full w-80 max-w-[85vw] overflow-y-auto bg-[var(--surface)] p-5 shadow-2xl">
               <div className="mb-4 flex justify-end">
                 <button
                   type="button"
                   onClick={() => setMobileFilters(false)}
-                  className="rounded-lg p-1.5 hover:bg-[#F7F5F0]"
+                  className="rounded-lg p-1.5 hover:bg-[var(--band)]"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -337,15 +337,15 @@ function BrowseListingsContent() {
         {/* Listings Grid + Pagination */}
         <div className="lg:col-span-9">
           {loading ? (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-5 xl:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
                 <ListingCardSkeleton key={i} />
               ))}
             </div>
           ) : listings.length === 0 ? (
-            <div className="rounded-2xl border border-[#E4DFD4] bg-white p-14 text-center">
-              <p className="text-lg font-extrabold text-[#141917]">No listings match your filters</p>
-              <p className="mt-1.5 text-sm text-[#5B645F]">
+            <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-14 text-center shadow-[var(--shadow-card)]">
+              <p className="text-lg font-extrabold text-[var(--ink)]">No listings match your filters</p>
+              <p className="mt-1.5 text-sm text-[var(--muted)]">
                 Try broadening your price range, clearing condition pills, or asking Bechedaw AI.
               </p>
               <Button className="mt-5" onClick={resetFilters}>
@@ -354,7 +354,7 @@ function BrowseListingsContent() {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-5 xl:grid-cols-3">
                 {listings.map((item) => (
                   <ListingCard key={item._id} listing={item} />
                 ))}
@@ -378,8 +378,8 @@ function BrowseListingsContent() {
                       onClick={() => setPage(p)}
                       className={`flex h-9 w-9 items-center justify-center rounded-lg border text-sm font-bold transition-colors cursor-pointer ${
                         p === page
-                          ? 'border-[#0E5A46] bg-[#0E5A46] text-white'
-                          : 'border-[#E4DFD4] bg-white text-[#5B645F] hover:border-[#0E5A46]'
+                          ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)]'
+                          : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--brand)]'
                       }`}
                     >
                       {p}

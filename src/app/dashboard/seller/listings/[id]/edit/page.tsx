@@ -29,9 +29,9 @@ export default function EditListingPage() {
     >
       <SellerApprovalGate>
         {loading ? (
-          <div className="text-sm text-[#5B645F]">Loading listing details...</div>
+          <div className="text-sm text-[var(--muted)]">Loading listing details...</div>
         ) : !listing ? (
-          <div className="rounded-2xl border border-[#E4DFD4] bg-white p-8 text-sm text-[#5B645F]">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-sm text-[var(--muted)]">
             Listing not found.
           </div>
         ) : (

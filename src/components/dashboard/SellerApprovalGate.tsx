@@ -21,18 +21,18 @@ export function SellerApprovalGate({ children }: { children: React.ReactNode }) 
   const isRejected = user.sellerStatus === 'rejected';
 
   return (
-    <div className="mx-auto max-w-xl rounded-3xl border border-[#E4DFD4] bg-white p-8 text-center">
+    <div className="mx-auto max-w-xl rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
       <div
         className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ${
-          isRejected ? 'bg-[#FEE2E2] text-[#B42318]' : 'bg-[#FBECE4] text-[#C85A28]'
+          isRejected ? 'bg-[#FEE2E2] text-[#D92D20] dark:text-[#FCA5A5]' : 'bg-[var(--accent-soft)] text-[var(--accent)]'
         }`}
       >
         {isRejected ? <XCircle className="h-7 w-7" /> : <Clock className="h-7 w-7" />}
       </div>
-      <h2 className="mt-4 text-xl font-extrabold text-[#141917]">
+      <h2 className="mt-4 text-xl font-extrabold text-[var(--ink)]">
         {isRejected ? 'Seller Account Application Rejected' : 'Seller Account Pending Approval'}
       </h2>
-      <p className="mt-2 text-sm leading-relaxed text-[#5B645F]">
+      <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
         {isRejected
           ? 'Your seller verification request was not approved. You can submit updated business details & NID documentation to reapply.'
           : 'Your seller account is currently awaiting admin verification. Once approved, you will unlock listing creation, sales analytics, and inventory management.'}

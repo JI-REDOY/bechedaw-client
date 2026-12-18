@@ -63,8 +63,8 @@ export default function ListingDetailsPage() {
   if (!data?.listing) {
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
-        <h1 className="text-2xl font-extrabold text-[#141917]">Listing not found</h1>
-        <p className="mt-2 text-sm text-[#5B645F]">
+        <h1 className="text-2xl font-extrabold text-[var(--ink)]">Listing not found</h1>
+        <p className="mt-2 text-sm text-[var(--muted)]">
           This listing may have been removed or is still awaiting moderation.
         </p>
         <Link href="/listings" className="mt-6 inline-block">
@@ -135,7 +135,7 @@ export default function ListingDetailsPage() {
     <div className="mx-auto max-w-[1260px] px-4 py-10 sm:px-6 lg:px-8">
       <Link
         href="/listings"
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#5B645F] hover:text-[#0E5A46]"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--muted)] hover:text-[var(--brand-text)]"
       >
         <ArrowLeft className="h-4 w-4" /> Back to Listings
       </Link>
@@ -143,8 +143,8 @@ export default function ListingDetailsPage() {
       <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Left: Image Gallery + Description */}
         <div className="space-y-6 lg:col-span-7">
-          <div className="overflow-hidden rounded-2xl border border-[#E4DFD4] bg-white">
-            <div className="aspect-[4/3] w-full overflow-hidden bg-[#EFECE5]">
+          <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+            <div className="aspect-[4/3] w-full overflow-hidden bg-[var(--surface-soft)]">
               <img
                 src={listing.images[selectedImage] || listing.images[0]}
                 alt={listing.title}
@@ -152,14 +152,14 @@ export default function ListingDetailsPage() {
               />
             </div>
             {listing.images.length > 1 && (
-              <div className="flex gap-2.5 border-t border-[#E4DFD4] p-3">
+              <div className="flex gap-2.5 border-t border-[var(--border)] p-3">
                 {listing.images.map((img, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => setSelectedImage(idx)}
                     className={`h-16 w-20 overflow-hidden rounded-lg border-2 cursor-pointer ${
-                      idx === selectedImage ? 'border-[#0E5A46]' : 'border-transparent opacity-70'
+                      idx === selectedImage ? 'border-[var(--brand)]' : 'border-transparent opacity-70'
                     }`}
                   >
                     <img src={img} alt="" className="h-full w-full object-cover" />
@@ -169,39 +169,39 @@ export default function ListingDetailsPage() {
             )}
           </div>
 
-          <div className="rounded-2xl border border-[#E4DFD4] bg-white p-6">
-            <h2 className="text-lg font-extrabold text-[#141917]">Product Description</h2>
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
+            <h2 className="text-lg font-extrabold text-[var(--ink)]">Product Description</h2>
             <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#47524D]">
               {listing.description}
             </p>
           </div>
 
           {/* Seller Reviews */}
-          <div className="rounded-2xl border border-[#E4DFD4] bg-white p-6">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-extrabold text-[#141917]">Seller Reviews</h2>
-              <span className="flex items-center gap-1 text-sm font-bold text-[#0E5A46] tabular-nums">
-                <Star className="h-4 w-4 fill-[#C85A28] text-[#C85A28]" />
+              <h2 className="text-lg font-extrabold text-[var(--ink)]">Seller Reviews</h2>
+              <span className="flex items-center gap-1 text-sm font-bold text-[var(--brand-text)] tabular-nums">
+                <Star className="h-4 w-4 fill-[var(--accent)] text-[var(--accent)]" />
                 {sellerRating.avgRating > 0 ? sellerRating.avgRating : 'New'} (
                 {sellerRating.reviewCount})
               </span>
             </div>
             {recentSellerReviews.length === 0 ? (
-              <p className="mt-3 text-sm text-[#5B645F]">No buyer reviews for this seller yet.</p>
+              <p className="mt-3 text-sm text-[var(--muted)]">No buyer reviews for this seller yet.</p>
             ) : (
               <div className="mt-4 space-y-3">
                 {recentSellerReviews.map((rev) => (
                   <div
                     key={rev._id}
-                    className="rounded-xl border border-[#EFECE5] bg-[#FAF9F6] p-4"
+                    className="rounded-xl border border-[var(--border-soft)] bg-[var(--surface-soft)] p-4"
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-[#141917]">
+                      <span className="font-bold text-[var(--ink)]">
                         {rev.reviewerId?.name || 'Verified Buyer'}
                       </span>
-                      <span className="font-bold text-[#C85A28]">{'★'.repeat(rev.rating)}</span>
+                      <span className="font-bold text-[var(--accent)]">{'★'.repeat(rev.rating)}</span>
                     </div>
-                    <p className="mt-1.5 text-sm text-[#5B645F]">{rev.comment}</p>
+                    <p className="mt-1.5 text-sm text-[var(--muted)]">{rev.comment}</p>
                   </div>
                 ))}
               </div>
@@ -211,7 +211,7 @@ export default function ListingDetailsPage() {
 
         {/* Right: Price, Actions & Seller Trust Card */}
         <div className="space-y-5 lg:col-span-5">
-          <div className="rounded-2xl border border-[#E4DFD4] bg-white p-6">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="brand">{categoryName}</Badge>
               <Badge tone={listing.condition === 'used' ? 'accent' : 'brand'}>
@@ -221,32 +221,32 @@ export default function ListingDetailsPage() {
               {listing.isFeatured && <Badge tone="dark">Featured</Badge>}
             </div>
 
-            <h1 className="mt-3 text-2xl font-extrabold leading-snug tracking-tight text-[#141917]">
+            <h1 className="mt-3 text-2xl font-extrabold leading-snug tracking-tight text-[var(--ink)]">
               {listing.title}
             </h1>
 
             <div className="mt-4 flex items-baseline gap-3">
-              <span className="text-3xl font-extrabold text-[#0E5A46] tabular-nums">
+              <span className="text-3xl font-extrabold text-[var(--brand-text)] tabular-nums">
                 {formatBDT(listing.price)}
               </span>
               {listing.previousPrice && listing.previousPrice > listing.price && (
-                <span className="text-base font-medium text-[#7A847E] line-through tabular-nums">
+                <span className="text-base font-medium text-[var(--subtle)] line-through tabular-nums">
                   {formatBDT(listing.previousPrice)}
                 </span>
               )}
             </div>
 
-            <div className="mt-4 flex flex-wrap gap-4 border-y border-[#EFECE5] py-3.5 text-xs text-[#5B645F]">
+            <div className="mt-4 flex flex-wrap gap-4 border-y border-[var(--border-soft)] py-3.5 text-xs text-[var(--muted)]">
               <span className="flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-[#0E5A46]" />
+                <MapPin className="h-4 w-4 text-[var(--brand-text)]" />
                 {listing.location}
               </span>
               <span className="flex items-center gap-1.5 tabular-nums">
-                <Eye className="h-4 w-4 text-[#0E5A46]" />
+                <Eye className="h-4 w-4 text-[var(--brand-text)]" />
                 {listing.views} views
               </span>
               <span className="flex items-center gap-1.5">
-                <Calendar className="h-4 w-4 text-[#0E5A46]" />
+                <Calendar className="h-4 w-4 text-[var(--brand-text)]" />
                 {new Date(listing.createdAt).toLocaleDateString('en-GB', {
                   day: 'numeric',
                   month: 'short',
@@ -290,7 +290,7 @@ export default function ListingDetailsPage() {
                 >
                   <Heart
                     className={
-                      isSaved ? 'h-4 w-4 fill-[#C85A28] text-[#C85A28]' : 'h-4 w-4'
+                      isSaved ? 'h-4 w-4 fill-[var(--accent)] text-[var(--accent)]' : 'h-4 w-4'
                     }
                   />
                   {isSaved ? 'Saved' : 'Save Wishlist'}
@@ -298,7 +298,7 @@ export default function ListingDetailsPage() {
               </div>
             </div>
 
-            <div className="mt-5 flex items-start gap-2.5 rounded-xl bg-[#E6F2EE]/70 p-3.5 text-xs text-[#0E5A46]">
+            <div className="mt-5 flex items-start gap-2.5 rounded-xl bg-[var(--brand-soft)]/70 p-3.5 text-xs text-[var(--brand-text)]">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
                 <strong>Bechedaw Buyer Protection:</strong> Price is verified server-side via Stripe
@@ -308,8 +308,8 @@ export default function ListingDetailsPage() {
           </div>
 
           {/* Seller Card */}
-          <div className="rounded-2xl border border-[#E4DFD4] bg-white p-6">
-            <div className="text-xs font-extrabold uppercase tracking-wider text-[#5B645F]">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
               Verified Seller
             </div>
             <div className="mt-3 flex items-center gap-3.5">
@@ -320,26 +320,26 @@ export default function ListingDetailsPage() {
                   className="h-12 w-12 rounded-full object-cover"
                 />
               ) : (
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#0E5A46] text-sm font-extrabold text-white">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--brand)] text-sm font-extrabold text-white">
                   {(listing.sellerId?.name || 'S').slice(0, 2).toUpperCase()}
                 </div>
               )}
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-base font-extrabold text-[#141917]">
+                <div className="flex items-center gap-1.5 text-base font-extrabold text-[var(--ink)]">
                   <span className="truncate">
                     {listing.sellerId?.businessName || listing.sellerId?.name}
                   </span>
                   {listing.sellerId?.sellerStatus === 'approved' && (
-                    <BadgeCheck className="h-4 w-4 shrink-0 text-[#0E5A46]" />
+                    <BadgeCheck className="h-4 w-4 shrink-0 text-[var(--brand-text)]" />
                   )}
                 </div>
-                <div className="text-xs text-[#5B645F]">
+                <div className="text-xs text-[var(--muted)]">
                   {listing.sellerId?.address || listing.location}
                 </div>
               </div>
             </div>
             {listing.sellerId?.businessDescription && (
-              <p className="mt-3 text-xs leading-relaxed text-[#5B645F]">
+              <p className="mt-3 text-xs leading-relaxed text-[var(--muted)]">
                 {listing.sellerId.businessDescription}
               </p>
             )}

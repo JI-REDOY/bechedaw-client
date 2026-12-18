@@ -110,7 +110,7 @@ export default function AdminSellersPage() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-9 rounded-xl border border-[#E4DFD4] bg-white px-3 text-xs font-bold text-[#141917]"
+          className="h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--ink)]"
         >
           <option value="">All Statuses</option>
           <option value="pending">Pending</option>
@@ -119,18 +119,18 @@ export default function AdminSellersPage() {
         </select>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[#E4DFD4] bg-white">
+      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
         {loading ? (
-          <div className="p-8 text-center text-sm text-[#5B645F]">Loading seller records...</div>
+          <div className="p-8 text-center text-sm text-[var(--muted)]">Loading seller records...</div>
         ) : tab === 'applications' ? (
           applications.length === 0 ? (
-            <div className="p-10 text-center text-sm text-[#5B645F]">
+            <div className="p-10 text-center text-sm text-[var(--muted)]">
               No seller applications found.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-left text-sm">
-                <thead className="border-b border-[#E4DFD4] bg-[#FAF9F6] text-[11px] font-extrabold uppercase text-[#5B645F]">
+                <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
                   <tr>
                     <th className="px-4 py-3.5">Applicant &amp; Store</th>
                     <th className="px-4 py-3.5">Description</th>
@@ -139,16 +139,16 @@ export default function AdminSellersPage() {
                     <th className="px-4 py-3.5 text-right">Decision</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EFECE5]">
+                <tbody className="divide-y divide-[var(--border-soft)]">
                   {applications.map((app) => (
-                    <tr key={app._id} className="hover:bg-[#FAF9F6]">
+                    <tr key={app._id} className="hover:bg-[var(--surface-soft)]">
                       <td className="px-4 py-3.5">
-                        <div className="font-bold text-[#141917]">{app.businessName}</div>
-                        <div className="text-xs text-[#5B645F]">
+                        <div className="font-bold text-[var(--ink)]">{app.businessName}</div>
+                        <div className="text-xs text-[var(--muted)]">
                           {app.userId?.name} &middot; {app.userId?.email}
                         </div>
                       </td>
-                      <td className="max-w-xs px-4 py-3.5 text-xs text-[#5B645F]">
+                      <td className="max-w-xs px-4 py-3.5 text-xs text-[var(--muted)]">
                         {app.businessDescription}
                       </td>
                       <td className="px-4 py-3.5 text-xs">
@@ -157,7 +157,7 @@ export default function AdminSellersPage() {
                             href={app.nidOrDocument}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 font-bold text-[#0E5A46] hover:underline"
+                            className="inline-flex items-center gap-1 font-bold text-[var(--brand-text)] hover:underline"
                           >
                             View Document <ExternalLink className="h-3 w-3" />
                           </a>
@@ -196,11 +196,11 @@ export default function AdminSellersPage() {
             </div>
           )
         ) : sellers.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#5B645F]">No seller accounts found.</div>
+          <div className="p-10 text-center text-sm text-[var(--muted)]">No seller accounts found.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[740px] text-left text-sm">
-              <thead className="border-b border-[#E4DFD4] bg-[#FAF9F6] text-[11px] font-extrabold uppercase text-[#5B645F]">
+              <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
                 <tr>
                   <th className="px-4 py-3.5">Seller / Business</th>
                   <th className="px-4 py-3.5">Seller Status</th>
@@ -208,12 +208,12 @@ export default function AdminSellersPage() {
                   <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EFECE5]">
+              <tbody className="divide-y divide-[var(--border-soft)]">
                 {sellers.map((s) => (
-                  <tr key={s._id} className="hover:bg-[#FAF9F6]">
+                  <tr key={s._id} className="hover:bg-[var(--surface-soft)]">
                     <td className="px-4 py-3.5">
-                      <div className="font-bold text-[#141917]">{s.businessName || s.name}</div>
-                      <div className="text-xs text-[#5B645F]">
+                      <div className="font-bold text-[var(--ink)]">{s.businessName || s.name}</div>
+                      <div className="text-xs text-[var(--muted)]">
                         {s.name} &middot; {s.email}
                       </div>
                     </td>

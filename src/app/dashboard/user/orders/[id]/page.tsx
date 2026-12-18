@@ -123,22 +123,22 @@ export default function OrderDetailsPage() {
     >
       <Link
         href="/dashboard/user/orders"
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#5B645F] hover:text-[#0E5A46]"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--muted)] hover:text-[var(--brand-text)]"
       >
         <ArrowLeft className="h-4 w-4" /> Back to Orders
       </Link>
 
       {loading ? (
-        <div className="mt-6 h-64 animate-pulse rounded-2xl bg-white" />
+        <div className="mt-6 h-64 animate-pulse rounded-2xl bg-[var(--surface)]" />
       ) : !order ? (
-        <div className="mt-6 rounded-2xl border border-[#E4DFD4] bg-white p-10 text-center text-sm text-[#5B645F]">
+        <div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-10 text-center text-sm text-[var(--muted)]">
           Order not found or you do not have permission to view it.
         </div>
       ) : (
         <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-8">
             {/* Item Summary */}
-            <div className="rounded-2xl border border-[#E4DFD4] bg-white p-6">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex gap-4">
                   {order.listingSnapshot?.image && (
@@ -149,10 +149,10 @@ export default function OrderDetailsPage() {
                     />
                   )}
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#141917]">
+                    <h2 className="text-lg font-extrabold text-[var(--ink)]">
                       {order.listingSnapshot?.title}
                     </h2>
-                    <div className="mt-1 text-xl font-extrabold text-[#0E5A46] tabular-nums">
+                    <div className="mt-1 text-xl font-extrabold text-[var(--brand-text)] tabular-nums">
                       {formatBDT(order.amount)}
                     </div>
                     <div className="mt-2 flex flex-wrap gap-2">
@@ -186,17 +186,17 @@ export default function OrderDetailsPage() {
             </div>
 
             {/* Order Timeline */}
-            <div className="rounded-2xl border border-[#E4DFD4] bg-white p-6">
-              <h3 className="text-base font-extrabold text-[#141917]">Order Timeline</h3>
-              <ol className="mt-4 space-y-4 border-l-2 border-[#E6F2EE] pl-5">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
+              <h3 className="text-base font-extrabold text-[var(--ink)]">Order Timeline</h3>
+              <ol className="mt-4 space-y-4 border-l-2 border-[var(--brand-soft)] pl-5">
                 {order.timeline.map((step, i) => (
                   <li key={i} className="relative">
-                    <span className="absolute -left-[25px] top-1 h-3 w-3 rounded-full bg-[#0E5A46]" />
-                    <div className="text-xs font-extrabold uppercase text-[#0E5A46]">
+                    <span className="absolute -left-[25px] top-1 h-3 w-3 rounded-full bg-[var(--brand)]" />
+                    <div className="text-xs font-extrabold uppercase text-[var(--brand-text)]">
                       {step.status.replace(/_/g, ' ')}
                     </div>
-                    <div className="text-sm text-[#141917]">{step.note}</div>
-                    <div className="text-[11px] text-[#5B645F]">
+                    <div className="text-sm text-[var(--ink)]">{step.note}</div>
+                    <div className="text-[11px] text-[var(--muted)]">
                       {new Date(step.at).toLocaleString()}
                     </div>
                   </li>
@@ -206,22 +206,22 @@ export default function OrderDetailsPage() {
 
             {/* Review Section (Only once delivered) */}
             {isBuyer && order.status === 'delivered' && (
-              <div id="review" className="rounded-2xl border border-[#E4DFD4] bg-white p-6">
-                <h3 className="text-base font-extrabold text-[#141917]">Seller Review</h3>
+              <div id="review" className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
+                <h3 className="text-base font-extrabold text-[var(--ink)]">Seller Review</h3>
                 {data?.review ? (
-                  <div className="mt-3 rounded-xl bg-[#FAF9F6] p-4">
-                    <div className="text-sm font-bold text-[#C85A28]">
+                  <div className="mt-3 rounded-xl bg-[var(--surface-soft)] p-4">
+                    <div className="text-sm font-bold text-[var(--accent)]">
                       {'★'.repeat(data.review.rating)} ({data.review.rating}/5)
                     </div>
-                    <p className="mt-1 text-sm text-[#141917]">{data.review.comment}</p>
-                    <p className="mt-2 text-xs text-[#5B645F]">
+                    <p className="mt-1 text-sm text-[var(--ink)]">{data.review.comment}</p>
+                    <p className="mt-2 text-xs text-[var(--muted)]">
                       Submitted on {new Date(data.review.createdAt).toLocaleDateString()}
                     </p>
                   </div>
                 ) : (
                   <form onSubmit={handleReviewSubmit} className="mt-4 space-y-4">
                     <div>
-                      <label className="text-xs font-bold text-[#5B645F]">Rating (1–5)</label>
+                      <label className="text-xs font-bold text-[var(--muted)]">Rating (1–5)</label>
                       <div className="mt-2 flex gap-1.5">
                         {[1, 2, 3, 4, 5].map((n) => (
                           <button
@@ -232,7 +232,7 @@ export default function OrderDetailsPage() {
                           >
                             <Star
                               className={`h-6 w-6 ${
-                                n <= rating ? 'fill-[#C85A28] text-[#C85A28]' : 'text-[#D5CFC2]'
+                                n <= rating ? 'fill-[var(--accent)] text-[var(--accent)]' : 'text-[#D5CFC2]'
                               }`}
                             />
                           </button>
@@ -240,7 +240,7 @@ export default function OrderDetailsPage() {
                       </div>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-[#5B645F]">Your Feedback *</label>
+                      <label className="text-xs font-bold text-[var(--muted)]">Your Feedback *</label>
                       <textarea
                         required
                         minLength={5}
@@ -248,7 +248,7 @@ export default function OrderDetailsPage() {
                         value={comment}
                         onChange={(e) => setComment(e.target.value)}
                         placeholder="Share how the item condition, communication, and delivery went..."
-                        className="mt-1.5 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] p-3 text-sm focus:border-[#0E5A46] focus:outline-none"
+                        className="mt-1.5 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] p-3 text-sm focus:border-[var(--brand)] focus:outline-none"
                       />
                     </div>
                     <Button type="submit" disabled={submittingReview}>
@@ -262,22 +262,22 @@ export default function OrderDetailsPage() {
 
           {/* Side Metadata */}
           <div className="space-y-5 lg:col-span-4">
-            <div className="rounded-2xl border border-[#E4DFD4] bg-white p-5">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#5B645F]">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
                 Seller Information
               </h3>
-              <div className="mt-3 text-sm font-bold text-[#141917]">
+              <div className="mt-3 text-sm font-bold text-[var(--ink)]">
                 {seller?.businessName || seller?.name || 'Verified Seller'}
               </div>
-              <div className="text-xs text-[#5B645F]">{seller?.email}</div>
-              {seller?.phone && <div className="text-xs text-[#5B645F]">{seller.phone}</div>}
+              <div className="text-xs text-[var(--muted)]">{seller?.email}</div>
+              {seller?.phone && <div className="text-xs text-[var(--muted)]">{seller.phone}</div>}
             </div>
 
-            <div className="rounded-2xl border border-[#E4DFD4] bg-white p-5">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#5B645F]">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
                 Shipping Address
               </h3>
-              <div className="mt-3 space-y-1 text-xs text-[#141917]">
+              <div className="mt-3 space-y-1 text-xs text-[var(--ink)]">
                 <div className="font-bold">{order.shippingAddress.fullName}</div>
                 <div>{order.shippingAddress.phone}</div>
                 <div>
@@ -289,12 +289,12 @@ export default function OrderDetailsPage() {
             </div>
 
             {data?.payment && (
-              <div className="rounded-2xl border border-[#E4DFD4] bg-white p-5">
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#5B645F]">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
                   Payment Transaction
                 </h3>
                 <div className="mt-3 space-y-1.5 text-xs">
-                  <div className="font-mono font-bold text-[#0E5A46]">
+                  <div className="font-mono font-bold text-[var(--brand-text)]">
                     {data.payment.transactionId}
                   </div>
                   <div>

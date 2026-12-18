@@ -12,14 +12,14 @@ function CheckoutFailedInner() {
 
   return (
     <div className="mx-auto max-w-lg px-4 py-20 text-center">
-      <div className="rounded-3xl border border-[#E4DFD4] bg-white p-8">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FEE2E2] text-[#B42318]">
+      <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-8">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FEE2E2] text-[#D92D20] dark:text-[#FCA5A5]">
           <XCircle className="h-8 w-8" />
         </div>
-        <h1 className="mt-4 text-2xl font-extrabold text-[#141917]">
+        <h1 className="mt-4 text-2xl font-extrabold text-[var(--ink)]">
           {cancelled ? 'Payment Cancelled' : 'Payment Unsuccessful'}
         </h1>
-        <p className="mt-2 text-sm text-[#5B645F]">
+        <p className="mt-2 text-sm text-[var(--muted)]">
           No charges were finalized. You can retry checkout from your orders or continue browsing.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">

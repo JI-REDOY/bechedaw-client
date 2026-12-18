@@ -85,12 +85,12 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
       title={roleScope === 'seller' ? 'My Purchases' : 'My Orders'}
       subtitle="Track payments, delivery progress, receipts, and reviews"
     >
-      <div className="overflow-hidden rounded-2xl border border-[#E4DFD4] bg-white">
+      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
         {loading ? (
-          <div className="p-8 text-center text-sm text-[#5B645F]">Loading your orders...</div>
+          <div className="p-8 text-center text-sm text-[var(--muted)]">Loading your orders...</div>
         ) : orders.length === 0 ? (
           <div className="p-12 text-center">
-            <p className="font-bold text-[#141917]">No orders placed yet</p>
+            <p className="font-bold text-[var(--ink)]">No orders placed yet</p>
             <Link href="/listings" className="mt-4 inline-block">
               <Button>Browse Marketplace</Button>
             </Link>
@@ -98,7 +98,7 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[780px] text-left text-sm tabular-nums">
-              <thead className="border-b border-[#E4DFD4] bg-[#FAF9F6] text-[11px] font-extrabold uppercase tracking-wider text-[#5B645F]">
+              <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
                 <tr>
                   <th className="px-4 py-3.5">Order / Item</th>
                   <th className="px-4 py-3.5">Amount</th>
@@ -107,9 +107,9 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
                   <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EFECE5]">
+              <tbody className="divide-y divide-[var(--border-soft)]">
                 {orders.map((order) => (
-                  <tr key={order._id} className="hover:bg-[#FAF9F6]">
+                  <tr key={order._id} className="hover:bg-[var(--surface-soft)]">
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-3">
                         {order.listingSnapshot?.image && (
@@ -120,17 +120,17 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
                           />
                         )}
                         <div className="min-w-0">
-                          <div className="max-w-[260px] truncate font-bold text-[#141917]">
+                          <div className="max-w-[260px] truncate font-bold text-[var(--ink)]">
                             {order.listingSnapshot?.title}
                           </div>
-                          <div className="font-mono text-[11px] text-[#5B645F]">
+                          <div className="font-mono text-[11px] text-[var(--muted)]">
                             #{order._id.slice(-8).toUpperCase()} &middot;{' '}
                             {new Date(order.createdAt).toLocaleDateString()}
                           </div>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 font-extrabold text-[#0E5A46]">
+                    <td className="px-4 py-3.5 font-extrabold text-[var(--brand-text)]">
                       {formatBDT(order.amount)}
                     </td>
                     <td className="px-4 py-3.5">

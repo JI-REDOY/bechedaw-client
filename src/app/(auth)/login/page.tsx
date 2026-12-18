@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/shared/BrandLogo';
+import { ThemeToggle } from '@/components/shared/ThemeToggle';
+import { LanguageToggle } from '@/components/shared/LanguageToggle';
 import { Button } from '@/components/ui/Button';
 import { authClient, fetchAndStoreJwt } from '@/lib/auth-client';
 import { useAuth } from '@/components/providers/AuthProvider';
@@ -83,22 +85,26 @@ function LoginFormInner() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F7F5F0] px-4 py-12">
-      <div className="w-full max-w-md rounded-3xl border border-[#E4DFD4] bg-white p-8 shadow-sm">
+    <div className="hero-bg relative flex min-h-screen items-center justify-center px-4 py-12">
+      <div className="fixed right-4 top-4 flex items-center gap-2">
+        <LanguageToggle compact />
+        <ThemeToggle className="h-8 w-8" />
+      </div>
+      <div className="w-full max-w-md rounded-[26px] border border-[var(--border)] bg-[var(--surface)] p-8 shadow-[var(--shadow-float)]">
         <div className="flex justify-center">
           <BrandLogo size="lg" />
         </div>
 
-        <h1 className="mt-6 text-center text-2xl font-extrabold tracking-tight text-[#141917]">
+        <h1 className="mt-6 text-center text-2xl font-extrabold tracking-tight text-[var(--ink)]">
           Sign in to your account
         </h1>
-        <p className="mt-1.5 text-center text-sm text-[#5B645F]">
+        <p className="mt-1.5 text-center text-sm text-[var(--muted)]">
           Access your orders, listings, wishlist, and real-time chats.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label className="text-xs font-bold text-[#5B645F]">Email Address</label>
+            <label className="text-xs font-bold text-[var(--muted)]">Email Address</label>
             <input
               type="email"
               required
@@ -106,12 +112,12 @@ function LoginFormInner() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="mt-1.5 h-11 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3.5 text-sm focus:border-[#0E5A46] focus:outline-none"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm focus:border-[var(--brand)] focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="text-xs font-bold text-[#5B645F]">Password</label>
+            <label className="text-xs font-bold text-[var(--muted)]">Password</label>
             <div className="relative mt-1.5">
               <input
                 type={showPass ? 'text' : 'password'}
@@ -119,13 +125,13 @@ function LoginFormInner() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="h-11 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] pl-3.5 pr-10 text-sm focus:border-[#0E5A46] focus:outline-none"
+                className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] pl-3.5 pr-10 text-sm focus:border-[var(--brand)] focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setShowPass((s) => !s)}
                 aria-label="Toggle password visibility"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#5B645F] cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted)] cursor-pointer"
               >
                 {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -138,10 +144,10 @@ function LoginFormInner() {
           </Button>
         </form>
 
-        <div className="my-5 flex items-center gap-3 text-xs text-[#7A847E]">
-          <div className="h-px flex-1 bg-[#E4DFD4]" />
+        <div className="my-5 flex items-center gap-3 text-xs text-[var(--subtle)]">
+          <div className="h-px flex-1 bg-[var(--border)]" />
           <span>or</span>
-          <div className="h-px flex-1 bg-[#E4DFD4]" />
+          <div className="h-px flex-1 bg-[var(--border)]" />
         </div>
 
         <Button variant="secondary" className="w-full" onClick={handleGoogleLogin}>
@@ -149,8 +155,8 @@ function LoginFormInner() {
         </Button>
 
         {/* Quick Demo Credential Buttons */}
-        <div className="mt-6 rounded-2xl border border-[#EFECE5] bg-[#FAF9F6] p-3.5">
-          <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#5B645F]">
+        <div className="mt-6 rounded-2xl border border-[var(--border-soft)] bg-[var(--surface-soft)] p-3.5">
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
             Quick Test Credentials
           </div>
           <div className="mt-2 grid grid-cols-3 gap-2">
@@ -162,7 +168,7 @@ function LoginFormInner() {
                   setEmail(acc.email);
                   setPassword(acc.pass);
                 }}
-                className="rounded-lg border border-[#E4DFD4] bg-white py-1.5 text-xs font-bold text-[#0E5A46] hover:border-[#0E5A46] hover:bg-[#E6F2EE] cursor-pointer"
+                className="rounded-lg border border-[var(--border)] bg-[var(--surface)] py-1.5 text-xs font-bold text-[var(--brand-text)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] cursor-pointer"
               >
                 {acc.label}
               </button>
@@ -170,9 +176,9 @@ function LoginFormInner() {
           </div>
         </div>
 
-        <p className="mt-6 text-center text-sm text-[#5B645F]">
+        <p className="mt-6 text-center text-sm text-[var(--muted)]">
           New to Bechedaw.com?{' '}
-          <Link href="/register" className="font-bold text-[#0E5A46] hover:underline">
+          <Link href="/register" className="font-bold text-[var(--brand-text)] hover:underline">
             Create an account
           </Link>
         </p>

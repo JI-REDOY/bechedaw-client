@@ -27,12 +27,12 @@ export default function UserWishlistPage() {
       subtitle="Saved listings — you automatically receive notifications when a seller drops the price"
     >
       {loading ? (
-        <div className="text-sm text-[#5B645F]">Loading wishlist...</div>
+        <div className="text-sm text-[var(--muted)]">Loading wishlist...</div>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-[#E4DFD4] bg-white p-14 text-center">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-14 text-center">
           <Heart className="mx-auto h-10 w-10 text-[#C9C1B2]" />
-          <h2 className="mt-3 text-base font-extrabold text-[#141917]">No saved listings yet</h2>
-          <p className="mt-1 text-sm text-[#5B645F]">
+          <h2 className="mt-3 text-base font-extrabold text-[var(--ink)]">No saved listings yet</h2>
+          <p className="mt-1 text-sm text-[var(--muted)]">
             Tap the heart icon on any listing to save it and get price-drop alerts.
           </p>
           <Link href="/listings" className="mt-5 inline-block">

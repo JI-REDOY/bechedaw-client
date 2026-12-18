@@ -122,14 +122,14 @@ function MessagesInner() {
       title="Real-Time Messages"
       subtitle="Live buyer & seller chat powered by Socket.io"
     >
-      <div className="grid h-[calc(100vh-165px)] min-h-[500px] grid-cols-1 overflow-hidden rounded-2xl border border-[#E4DFD4] bg-white lg:grid-cols-12">
+      <div className="grid h-[calc(100vh-165px)] min-h-[500px] grid-cols-1 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] lg:grid-cols-12">
         {/* Conversations List */}
-        <div className="border-b border-[#E4DFD4] overflow-y-auto lg:col-span-4 lg:border-b-0 lg:border-r">
-          <div className="border-b border-[#EFECE5] px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-[#5B645F]">
+        <div className="border-b border-[var(--border)] overflow-y-auto lg:col-span-4 lg:border-b-0 lg:border-r">
+          <div className="border-b border-[var(--border-soft)] px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
             Conversations ({conversations.length})
           </div>
           {conversations.length === 0 ? (
-            <div className="p-8 text-center text-sm text-[#5B645F]">
+            <div className="p-8 text-center text-sm text-[var(--muted)]">
               <MessageSquare className="mx-auto h-8 w-8 text-[#C9C1B2]" />
               <p className="mt-2 font-semibold">No messages yet</p>
               <p className="mt-1 text-xs">Click &ldquo;Message Seller&rdquo; on any listing to start chatting.</p>
@@ -143,8 +143,8 @@ function MessagesInner() {
                   key={conv._id}
                   type="button"
                   onClick={() => setActiveId(conv._id)}
-                  className={`flex w-full items-center gap-3 border-b border-[#EFECE5] p-3.5 text-left transition-colors cursor-pointer ${
-                    isSelected ? 'bg-[#E6F2EE]/70' : 'hover:bg-[#FAF9F6]'
+                  className={`flex w-full items-center gap-3 border-b border-[var(--border-soft)] p-3.5 text-left transition-colors cursor-pointer ${
+                    isSelected ? 'bg-[var(--brand-soft)]/70' : 'hover:bg-[var(--surface-soft)]'
                   }`}
                 >
                   <img
@@ -156,13 +156,13 @@ function MessagesInner() {
                     className="h-11 w-11 shrink-0 rounded-xl object-cover"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-bold text-[#141917]">
+                    <div className="truncate text-sm font-bold text-[var(--ink)]">
                       {other?.businessName || other?.name}
                     </div>
-                    <div className="truncate text-xs font-medium text-[#0E5A46]">
+                    <div className="truncate text-xs font-medium text-[var(--brand-text)]">
                       {conv.listingId?.title}
                     </div>
-                    <div className="truncate text-xs text-[#5B645F]">
+                    <div className="truncate text-xs text-[var(--muted)]">
                       {conv.lastMessage || 'Conversation started'}
                     </div>
                   </div>
@@ -175,18 +175,18 @@ function MessagesInner() {
         {/* Message Thread */}
         <div className="flex flex-col lg:col-span-8 min-h-0">
           {!activeConv ? (
-            <div className="flex flex-1 items-center justify-center p-8 text-sm text-[#5B645F]">
+            <div className="flex flex-1 items-center justify-center p-8 text-sm text-[var(--muted)]">
               Select a conversation to start messaging.
             </div>
           ) : (
             <>
-              <div className="flex items-center justify-between border-b border-[#E4DFD4] bg-[#FAF9F6] px-5 py-3.5">
+              <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-soft)] px-5 py-3.5">
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-extrabold text-[#141917]">
+                  <div className="truncate text-sm font-extrabold text-[var(--ink)]">
                     {activeConv.listingId?.title}
                   </div>
                   {activeConv.listingId?.price && (
-                    <div className="text-xs font-bold text-[#0E5A46] tabular-nums">
+                    <div className="text-xs font-bold text-[var(--brand-text)] tabular-nums">
                       {formatBDT(activeConv.listingId.price)}
                     </div>
                   )}
@@ -201,13 +201,13 @@ function MessagesInner() {
                       <div
                         className={`max-w-[78%] rounded-2xl px-4 py-2.5 text-sm ${
                           mine
-                            ? 'rounded-br-sm bg-[#0E5A46] text-white'
-                            : 'rounded-bl-sm border border-[#E4DFD4] bg-[#F7F5F0] text-[#141917]'
+                            ? 'rounded-br-sm bg-[var(--brand)] text-[var(--brand-ink)]'
+                            : 'rounded-bl-sm border border-[var(--border)] bg-[var(--band)] text-[var(--ink)]'
                         }`}
                       >
                         <p className="leading-relaxed">{m.text}</p>
                         <div
-                          className={`mt-1 text-[10px] ${mine ? 'text-[#A7F3D0]' : 'text-[#5B645F]'}`}
+                          className={`mt-1 text-[10px] ${mine ? 'text-[#A7F3D0]' : 'text-[var(--muted)]'}`}
                         >
                           {new Date(m.createdAt).toLocaleTimeString([], {
                             hour: '2-digit',
@@ -223,18 +223,18 @@ function MessagesInner() {
 
               <form
                 onSubmit={handleSend}
-                className="flex items-center gap-2.5 border-t border-[#E4DFD4] p-3.5"
+                className="flex items-center gap-2.5 border-t border-[var(--border)] p-3.5"
               >
                 <input
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   placeholder="Write a message..."
-                  className="h-10 flex-1 rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3.5 text-sm focus:border-[#0E5A46] focus:outline-none"
+                  className="h-10 flex-1 rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm focus:border-[var(--brand)] focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={sending || !text.trim()}
-                  className="flex h-10 items-center gap-1.5 rounded-xl bg-[#0E5A46] px-4 text-sm font-bold text-white hover:bg-[#094032] disabled:opacity-50 cursor-pointer"
+                  className="flex h-10 items-center gap-1.5 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-white hover:bg-[var(--brand-dark)] disabled:opacity-50 cursor-pointer"
                 >
                   <Send className="h-4 w-4" /> Send
                 </button>

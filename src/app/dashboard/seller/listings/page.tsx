@@ -76,12 +76,12 @@ export default function SellerListingsPage() {
       }
     >
       <SellerApprovalGate>
-        <div className="overflow-hidden rounded-2xl border border-[#E4DFD4] bg-white">
+        <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
           {loading ? (
-            <div className="p-8 text-center text-sm text-[#5B645F]">Loading listings...</div>
+            <div className="p-8 text-center text-sm text-[var(--muted)]">Loading listings...</div>
           ) : listings.length === 0 ? (
             <div className="p-12 text-center">
-              <p className="font-bold text-[#141917]">No listings created yet</p>
+              <p className="font-bold text-[var(--ink)]">No listings created yet</p>
               <Link href="/dashboard/seller/listings/create" className="mt-4 inline-block">
                 <Button>Create Your First Listing</Button>
               </Link>
@@ -89,7 +89,7 @@ export default function SellerListingsPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[780px] text-left text-sm tabular-nums">
-                <thead className="border-b border-[#E4DFD4] bg-[#FAF9F6] text-[11px] font-extrabold uppercase tracking-wider text-[#5B645F]">
+                <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
                   <tr>
                     <th className="px-4 py-3.5">Product</th>
                     <th className="px-4 py-3.5">Price</th>
@@ -99,9 +99,9 @@ export default function SellerListingsPage() {
                     <th className="px-4 py-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EFECE5]">
+                <tbody className="divide-y divide-[var(--border-soft)]">
                   {listings.map((item) => (
-                    <tr key={item._id} className="hover:bg-[#FAF9F6]">
+                    <tr key={item._id} className="hover:bg-[var(--surface-soft)]">
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-3">
                           <img
@@ -110,30 +110,30 @@ export default function SellerListingsPage() {
                             className="h-11 w-11 rounded-lg object-cover"
                           />
                           <div className="min-w-0">
-                            <div className="max-w-[260px] truncate font-bold text-[#141917]">
+                            <div className="max-w-[260px] truncate font-bold text-[var(--ink)]">
                               {item.title}
                             </div>
                             {item.isFeatured && (
-                              <span className="text-[10px] font-extrabold text-[#0E5A46]">
+                              <span className="text-[10px] font-extrabold text-[var(--brand-text)]">
                                 ★ Featured
                               </span>
                             )}
                             {!item.isFeatured && item.featureRequested && (
-                              <span className="text-[10px] font-bold text-[#C85A28]">
+                              <span className="text-[10px] font-bold text-[var(--accent)]">
                                 Feature Requested
                               </span>
                             )}
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 font-extrabold text-[#0E5A46]">
+                      <td className="px-4 py-3.5 font-extrabold text-[var(--brand-text)]">
                         {formatBDT(item.price)}
                       </td>
                       <td className="px-4 py-3.5">
                         <StatusBadge status={item.status} />
                       </td>
-                      <td className="px-4 py-3.5 text-[#5B645F]">{item.views}</td>
-                      <td className="px-4 py-3.5 text-xs text-[#5B645F]">
+                      <td className="px-4 py-3.5 text-[var(--muted)]">{item.views}</td>
+                      <td className="px-4 py-3.5 text-xs text-[var(--muted)]">
                         {new Date(item.createdAt).toLocaleDateString()}
                       </td>
                       <td className="px-4 py-3.5">
@@ -146,7 +146,7 @@ export default function SellerListingsPage() {
                                 size="sm"
                                 onClick={() => handlePromote(item._id)}
                               >
-                                <Sparkles className="h-3.5 w-3.5 text-[#C85A28]" /> Promote
+                                <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" /> Promote
                               </Button>
                             )}
                           <Link href={`/dashboard/seller/listings/${item._id}/edit`}>

@@ -114,28 +114,28 @@ export function ListingForm({ mode, initialListing }: ListingFormProps) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="max-w-3xl space-y-5 rounded-2xl border border-[#E4DFD4] bg-white p-6 sm:p-8"
+      className="max-w-3xl space-y-5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8"
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <label className="text-xs font-bold text-[#5B645F]">Product Title *</label>
+          <label className="text-xs font-bold text-[var(--muted)]">Product Title *</label>
           <input
             required
             minLength={4}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g., iPhone 13 128GB Midnight — 89% Battery"
-            className="mt-1.5 h-11 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3.5 text-sm focus:border-[#0E5A46] focus:outline-none"
+            className="mt-1.5 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm focus:border-[var(--brand)] focus:outline-none"
           />
         </div>
 
         <div>
-          <label className="text-xs font-bold text-[#5B645F]">Category *</label>
+          <label className="text-xs font-bold text-[var(--muted)]">Category *</label>
           <select
             required
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
-            className="mt-1.5 h-11 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3 text-sm focus:border-[#0E5A46] focus:outline-none"
+            className="mt-1.5 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
           >
             {categories.map((c) => (
               <option key={c._id} value={c._id}>
@@ -146,12 +146,12 @@ export function ListingForm({ mode, initialListing }: ListingFormProps) {
         </div>
 
         <div>
-          <label className="text-xs font-bold text-[#5B645F]">Condition *</label>
+          <label className="text-xs font-bold text-[var(--muted)]">Condition *</label>
           <select
             required
             value={condition}
             onChange={(e) => setCondition(e.target.value as ListingCondition)}
-            className="mt-1.5 h-11 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3 text-sm focus:border-[#0E5A46] focus:outline-none"
+            className="mt-1.5 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
           >
             <option value="new">New</option>
             <option value="like-new">Like New</option>
@@ -161,7 +161,7 @@ export function ListingForm({ mode, initialListing }: ListingFormProps) {
         </div>
 
         <div>
-          <label className="text-xs font-bold text-[#5B645F]">Price (BDT ৳) *</label>
+          <label className="text-xs font-bold text-[var(--muted)]">Price (BDT ৳) *</label>
           <input
             type="number"
             required
@@ -169,28 +169,28 @@ export function ListingForm({ mode, initialListing }: ListingFormProps) {
             value={price}
             onChange={(e) => setPrice(e.target.value)}
             placeholder="25000"
-            className="mt-1.5 h-11 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3.5 text-sm tabular-nums focus:border-[#0E5A46] focus:outline-none"
+            className="mt-1.5 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm tabular-nums focus:border-[var(--brand)] focus:outline-none"
           />
           {mode === 'edit' && (
-            <p className="mt-1 text-[11px] text-[#0E5A46]">
+            <p className="mt-1 text-[11px] text-[var(--brand-text)]">
               Tip: Lowering price automatically sends Wishlist Price-Drop alerts to saved buyers!
             </p>
           )}
         </div>
 
         <div>
-          <label className="text-xs font-bold text-[#5B645F]">Location *</label>
+          <label className="text-xs font-bold text-[var(--muted)]">Location *</label>
           <input
             required
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder="e.g., Dhanmondi, Dhaka"
-            className="mt-1.5 h-11 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3.5 text-sm focus:border-[#0E5A46] focus:outline-none"
+            className="mt-1.5 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm focus:border-[var(--brand)] focus:outline-none"
           />
         </div>
 
         <div className="sm:col-span-2">
-          <label className="text-xs font-bold text-[#5B645F]">Description *</label>
+          <label className="text-xs font-bold text-[var(--muted)]">Description *</label>
           <textarea
             required
             minLength={15}
@@ -198,13 +198,13 @@ export function ListingForm({ mode, initialListing }: ListingFormProps) {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Include age, accessories, wear & tear, warranty, and pickup/delivery notes..."
-            className="mt-1.5 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] p-3.5 text-sm focus:border-[#0E5A46] focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] p-3.5 text-sm focus:border-[var(--brand)] focus:outline-none"
           />
         </div>
 
         {/* Multi-image upload / URL */}
         <div className="sm:col-span-2">
-          <label className="text-xs font-bold text-[#5B645F]">
+          <label className="text-xs font-bold text-[var(--muted)]">
             Product Images * ({images.length}/6)
           </label>
           <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
@@ -213,13 +213,13 @@ export function ListingForm({ mode, initialListing }: ListingFormProps) {
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               placeholder="Paste image URL (https://...)"
-              className="h-10 flex-1 rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3 text-sm focus:border-[#0E5A46] focus:outline-none"
+              className="h-10 flex-1 rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
             />
             <Button type="button" variant="secondary" onClick={addImageUrl}>
               <ImagePlus className="h-4 w-4" /> Add URL
             </Button>
-            <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#E4DFD4] bg-white px-4 text-xs font-bold hover:bg-[#EFECE5]">
-              <Upload className="h-4 w-4 text-[#0E5A46]" />
+            <label className="inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-bold hover:bg-[var(--surface-soft)]">
+              <Upload className="h-4 w-4 text-[var(--brand-text)]" />
               {uploading ? 'Uploading...' : 'Upload'}
               <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
             </label>
@@ -230,7 +230,7 @@ export function ListingForm({ mode, initialListing }: ListingFormProps) {
               {images.map((img, i) => (
                 <div
                   key={i}
-                  className="group relative aspect-square overflow-hidden rounded-xl border border-[#E4DFD4]"
+                  className="group relative aspect-square overflow-hidden rounded-xl border border-[var(--border)]"
                 >
                   <img src={img} alt="" className="h-full w-full object-cover" />
                   <button

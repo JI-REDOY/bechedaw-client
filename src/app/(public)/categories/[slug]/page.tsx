@@ -40,39 +40,39 @@ export default function CategoryDetailPage() {
     <div className="mx-auto max-w-[1260px] px-4 py-10 sm:px-6 lg:px-8">
       <Link
         href="/categories"
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#5B645F] hover:text-[#0E5A46]"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--muted)] hover:text-[var(--brand-text)]"
       >
         <ArrowLeft className="h-4 w-4" /> All Categories
       </Link>
 
-      <div className="mt-4 rounded-2xl border border-[#E4DFD4] bg-white p-6 sm:p-8">
-        <div className="text-xs font-extrabold uppercase tracking-wider text-[#0E5A46]">
+      <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
+        <div className="text-xs font-extrabold uppercase tracking-wider text-[var(--brand-text)]">
           Category Department
         </div>
-        <h1 className="mt-1 text-3xl font-extrabold text-[#141917]">
+        <h1 className="mt-1 text-3xl font-extrabold text-[var(--ink)]">
           {category?.name || String(slug || '').replace(/-/g, ' ')}
         </h1>
         {category?.description && (
-          <p className="mt-2 max-w-2xl text-sm text-[#5B645F]">{category.description}</p>
+          <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">{category.description}</p>
         )}
       </div>
 
       <div className="mt-8">
         {loading ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-5 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <ListingCardSkeleton key={i} />
             ))}
           </div>
         ) : listings.length === 0 ? (
-          <div className="rounded-2xl border border-[#E4DFD4] bg-white p-12 text-center">
-            <p className="font-bold text-[#141917]">No approved listings in this category yet.</p>
+          <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-12 text-center shadow-[var(--shadow-card)]">
+            <p className="font-bold text-[var(--ink)]">No approved listings in this category yet.</p>
             <Link href="/listings" className="mt-4 inline-block">
               <Button>Browse All Listings</Button>
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-5 lg:grid-cols-4">
             {listings.map((item) => (
               <ListingCard key={item._id} listing={item} />
             ))}

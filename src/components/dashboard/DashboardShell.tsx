@@ -26,6 +26,8 @@ import {
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/shared/BrandLogo';
 import { RouteGuard } from '@/components/shared/RouteGuard';
+import { ThemeToggle } from '@/components/shared/ThemeToggle';
+import { LanguageToggle } from '@/components/shared/LanguageToggle';
 import { useAuth } from '@/components/providers/AuthProvider';
 import type { UserRole } from '@/types';
 import { cn } from '@/lib/utils';
@@ -136,7 +138,7 @@ function DashboardShellInner({
   };
 
   const SidebarContent = (
-    <div className="flex h-full flex-col bg-[#10211B] px-4 py-5 text-[#A6BDB4]">
+    <div className="flex h-full flex-col bg-[var(--sidebar)] px-4 py-5 text-[#A6BDB4]">
       <div className="px-2">
         <BrandLogo variant="dark" size="sm" />
         <div className="mt-2.5 inline-block rounded-md bg-[#6EE7B7]/12 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#6EE7B7]">
@@ -164,7 +166,7 @@ function DashboardShellInner({
               className={cn(
                 'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors',
                 active
-                  ? 'bg-[#0E5A46] text-white'
+                  ? 'bg-[#136656] text-white dark:bg-[#32C2A2] dark:text-[#06211B]'
                   : 'text-[#A6BDB4] hover:bg-white/6 hover:text-white',
               )}
             >
@@ -202,7 +204,7 @@ function DashboardShellInner({
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F7F5F0]">
+    <div className="flex min-h-screen bg-[var(--band)]">
       {/* Desktop Sidebar */}
       <aside className="hidden w-64 shrink-0 lg:block">
         <div className="sticky top-0 h-screen">{SidebarContent}</div>
@@ -228,27 +230,29 @@ function DashboardShellInner({
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex min-h-[68px] flex-wrap items-center justify-between gap-3 border-b border-[#E4DFD4] bg-white px-4 py-3 sm:px-7">
+        <header className="sticky top-0 z-30 flex min-h-[68px] flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:px-7">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open menu"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E4DFD4] text-[#141917] lg:hidden cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] text-[var(--ink)] lg:hidden cursor-pointer"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div>
-              <h1 className="text-lg font-extrabold tracking-tight text-[#141917] sm:text-xl">
+              <h1 className="text-lg font-extrabold tracking-tight text-[var(--ink)] sm:text-xl">
                 {title}
               </h1>
-              {subtitle && <p className="text-xs text-[#5B645F]">{subtitle}</p>}
+              {subtitle && <p className="text-xs text-[var(--muted)]">{subtitle}</p>}
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             {actions}
-            <span className="hidden items-center gap-1.5 rounded-full bg-[#E6F2EE] px-3 py-1 text-xs font-bold text-[#0E5A46] sm:inline-flex">
+            <LanguageToggle compact className="hidden sm:inline-flex" />
+            <ThemeToggle className="h-8 w-8" />
+            <span className="hidden items-center gap-1.5 rounded-full bg-[var(--brand-soft)] px-3 py-1 text-xs font-bold text-[var(--brand-text)] md:inline-flex">
               <Receipt className="h-3.5 w-3.5" />
               {user?.role?.toUpperCase()}
             </span>

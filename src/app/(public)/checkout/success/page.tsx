@@ -56,34 +56,34 @@ function CheckoutSuccessInner() {
 
   return (
     <div className="mx-auto max-w-lg px-4 py-20 text-center">
-      <div className="rounded-3xl border border-[#E4DFD4] bg-white p-8 shadow-sm">
+      <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-8 shadow-sm">
         {status === 'verifying' ? (
           <>
-            <Loader2 className="mx-auto h-12 w-12 animate-spin text-[#0E5A46]" />
-            <h1 className="mt-4 text-2xl font-extrabold text-[#141917]">
+            <Loader2 className="mx-auto h-12 w-12 animate-spin text-[var(--brand-text)]" />
+            <h1 className="mt-4 text-2xl font-extrabold text-[var(--ink)]">
               Verifying Payment Server-Side...
             </h1>
-            <p className="mt-2 text-sm text-[#5B645F]">
+            <p className="mt-2 text-sm text-[var(--muted)]">
               Please wait while we confirm your transaction with the payment gateway.
             </p>
           </>
         ) : status === 'error' ? (
           <>
-            <h1 className="text-2xl font-extrabold text-[#B42318]">Verification Failed</h1>
-            <p className="mt-2 text-sm text-[#5B645F]">{message}</p>
+            <h1 className="text-2xl font-extrabold text-[#D92D20] dark:text-[#FCA5A5]">Verification Failed</h1>
+            <p className="mt-2 text-sm text-[var(--muted)]">{message}</p>
             <Link href="/dashboard/user/orders" className="mt-6 inline-block">
               <Button>Check My Orders</Button>
             </Link>
           </>
         ) : (
           <>
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E6F2EE] text-[#0E5A46]">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--brand-soft)] text-[var(--brand-text)]">
               <CheckCircle2 className="h-8 w-8" />
             </div>
-            <h1 className="mt-4 text-2xl font-extrabold text-[#141917]">Payment Confirmed!</h1>
-            <p className="mt-2 text-sm text-[#5B645F]">{message}</p>
+            <h1 className="mt-4 text-2xl font-extrabold text-[var(--ink)]">Payment Confirmed!</h1>
+            <p className="mt-2 text-sm text-[var(--muted)]">{message}</p>
             {tranId && (
-              <div className="mt-4 rounded-xl bg-[#F7F5F0] px-4 py-2 text-xs font-mono font-bold text-[#0E5A46]">
+              <div className="mt-4 rounded-xl bg-[var(--band)] px-4 py-2 text-xs font-mono font-bold text-[var(--brand-text)]">
                 TXN: {tranId}
               </div>
             )}

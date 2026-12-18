@@ -15,22 +15,22 @@ export function KpiCard({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-[#E4DFD4] bg-white p-5">
-      <div className="flex items-center justify-between text-xs font-bold text-[#5B645F]">
+    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+      <div className="flex items-center justify-between text-xs font-bold text-[var(--muted)]">
         <span>{label}</span>
         {icon && (
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E6F2EE] text-[#0E5A46]">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--brand-soft)] text-[var(--brand-text)]">
             {icon}
           </span>
         )}
       </div>
-      <div className="mt-2 text-2xl font-extrabold tracking-tight text-[#141917] tabular-nums">
+      <div className="mt-2 text-2xl font-extrabold tracking-tight text-[var(--ink)] tabular-nums">
         {value}
       </div>
       {sub && (
         <div
           className={`mt-1 text-xs font-bold ${
-            tone === 'accent' ? 'text-[#C85A28]' : 'text-[#0E5A46]'
+            tone === 'accent' ? 'text-[var(--accent)]' : 'text-[var(--brand-text)]'
           }`}
         >
           {sub}

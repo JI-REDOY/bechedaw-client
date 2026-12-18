@@ -17,6 +17,7 @@ import { SellerApprovalGate } from '@/components/dashboard/SellerApprovalGate';
 import { KpiCard, StatusBadge } from '@/components/dashboard/DashboardWidgets';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { useTheme } from '@/components/providers/ThemeProvider';
 import { apiFetch } from '@/lib/api';
 import { formatBDT } from '@/lib/utils';
 import type { Order } from '@/types';
@@ -35,6 +36,18 @@ interface SellerAnalytics {
 }
 
 export default function SellerOverviewPage() {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+  const chartBrand = isDark ? '#32C2A2' : '#136656';
+  const chartGrid = isDark ? '#23342F' : '#EBF1EE';
+  const chartTick = isDark ? '#93A7A1' : '#5A6D67';
+  const tooltipStyle = {
+    backgroundColor: isDark ? '#14201D' : '#FFFFFF',
+    border: `1px solid ${isDark ? '#23342F' : '#DFEAE5'}`,
+    borderRadius: 12,
+    color: isDark ? '#EEF4F2' : '#102521',
+  };
+
   const [data, setData] = useState<SellerAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -96,53 +109,53 @@ export default function SellerOverviewPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="rounded-2xl border border-[#E4DFD4] bg-white p-6 lg:col-span-7">
-                <h2 className="text-base font-extrabold text-[#141917]">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 lg:col-span-7">
+                <h2 className="text-base font-extrabold text-[var(--ink)]">
                   Monthly Sales Revenue Trend
                 </h2>
                 <div className="mt-4 h-64 w-full">
                   {data?.monthlyTrends && data.monthlyTrends.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={data.monthlyTrends}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#EFECE5" />
-                        <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#5B645F' }} />
-                        <YAxis tick={{ fontSize: 12, fill: '#5B645F' }} />
-                        <Tooltip formatter={(val: number) => formatBDT(val)} />
-                        <Bar dataKey="revenue" fill="#0E5A46" radius={[8, 8, 0, 0]} />
+                        <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} />
+                        <XAxis dataKey="label" tick={{ fontSize: 12, fill: chartTick }} />
+                        <YAxis tick={{ fontSize: 12, fill: chartTick }} />
+                        <Tooltip contentStyle={tooltipStyle} formatter={(val: number) => formatBDT(val)} />
+                        <Bar dataKey="revenue" fill={chartBrand} radius={[8, 8, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="flex h-full items-center justify-center text-sm text-[#5B645F]">
+                    <div className="flex h-full items-center justify-center text-sm text-[var(--muted)]">
                       Completed sales revenue will appear here.
                     </div>
                   )}
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[#E4DFD4] bg-white p-6 lg:col-span-5">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 lg:col-span-5">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-base font-extrabold text-[#141917]">Recent Orders</h2>
+                  <h2 className="text-base font-extrabold text-[var(--ink)]">Recent Orders</h2>
                   <Link
                     href="/dashboard/seller/sales"
-                    className="text-xs font-bold text-[#0E5A46] hover:underline"
+                    className="text-xs font-bold text-[var(--brand-text)] hover:underline"
                   >
                     Manage sales
                   </Link>
                 </div>
                 <div className="mt-4 space-y-3">
                   {!data?.recentOrders?.length ? (
-                    <p className="text-sm text-[#5B645F]">No sales orders received yet.</p>
+                    <p className="text-sm text-[var(--muted)]">No sales orders received yet.</p>
                   ) : (
                     data.recentOrders.map((o) => (
                       <div
                         key={o._id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-[#EFECE5] p-3"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-soft)] p-3"
                       >
                         <div className="min-w-0">
-                          <div className="truncate text-sm font-bold text-[#141917]">
+                          <div className="truncate text-sm font-bold text-[var(--ink)]">
                             {o.listingSnapshot?.title}
                           </div>
-                          <div className="text-xs text-[#5B645F] tabular-nums">
+                          <div className="text-xs text-[var(--muted)] tabular-nums">
                             {formatBDT(o.amount)} &middot;{' '}
                             {typeof o.buyerId === 'object' ? o.buyerId.name : 'Buyer'}
                           </div>

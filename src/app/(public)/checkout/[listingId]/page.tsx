@@ -125,97 +125,97 @@ function CheckoutInner() {
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
       <Link
         href={`/listings/${listing._id}`}
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#5B645F] hover:text-[#0E5A46]"
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--muted)] hover:text-[var(--brand-text)]"
       >
         <ArrowLeft className="h-4 w-4" /> Back to Listing
       </Link>
 
-      <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#141917]">
+      <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[var(--ink)]">
         Protected Checkout
       </h1>
 
       <form onSubmit={handleCheckout} className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Shipping & Gateway Selection */}
         <div className="space-y-6 lg:col-span-7">
-          <div className="rounded-2xl border border-[#E4DFD4] bg-white p-6">
-            <h2 className="text-base font-extrabold text-[#141917]">1. Shipping Details</h2>
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
+            <h2 className="text-base font-extrabold text-[var(--ink)]">1. Shipping Details</h2>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-xs font-bold text-[#5B645F]">Full Name *</label>
+                <label className="text-xs font-bold text-[var(--muted)]">Full Name *</label>
                 <input
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="mt-1.5 h-10 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3 text-sm focus:border-[#0E5A46] focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-[#5B645F]">Phone Number *</label>
+                <label className="text-xs font-bold text-[var(--muted)]">Phone Number *</label>
                 <input
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+8801XXXXXXXXX"
-                  className="mt-1.5 h-10 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3 text-sm focus:border-[#0E5A46] focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="text-xs font-bold text-[#5B645F]">Street Address *</label>
+                <label className="text-xs font-bold text-[var(--muted)]">Street Address *</label>
                 <input
                   required
                   value={street}
                   onChange={(e) => setStreet(e.target.value)}
                   placeholder="House, Road, Block"
-                  className="mt-1.5 h-10 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3 text-sm focus:border-[#0E5A46] focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-[#5B645F]">Area / Thana</label>
+                <label className="text-xs font-bold text-[var(--muted)]">Area / Thana</label>
                 <input
                   value={area}
                   onChange={(e) => setArea(e.target.value)}
                   placeholder="e.g., Dhanmondi, Uttara"
-                  className="mt-1.5 h-10 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3 text-sm focus:border-[#0E5A46] focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-[#5B645F]">City *</label>
+                <label className="text-xs font-bold text-[var(--muted)]">City *</label>
                 <input
                   required
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="mt-1.5 h-10 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3 text-sm focus:border-[#0E5A46] focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="text-xs font-bold text-[#5B645F]">Delivery Notes (Optional)</label>
+                <label className="text-xs font-bold text-[var(--muted)]">Delivery Notes (Optional)</label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] p-3 text-sm focus:border-[#0E5A46] focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] p-3 text-sm focus:border-[var(--brand)] focus:outline-none"
                 />
               </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#E4DFD4] bg-white p-6">
-            <h2 className="text-base font-extrabold text-[#141917]">2. Select Payment Gateway</h2>
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
+            <h2 className="text-base font-extrabold text-[var(--ink)]">2. Select Payment Gateway</h2>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => setGateway('stripe')}
                 className={`rounded-xl border-2 p-4 text-left transition-all cursor-pointer ${
                   gateway === 'stripe'
-                    ? 'border-[#0E5A46] bg-[#E6F2EE]/50'
-                    : 'border-[#E4DFD4] bg-[#F7F5F0]'
+                    ? 'border-[var(--brand)] bg-[var(--brand-soft)]/60'
+                    : 'border-[var(--border)] bg-[var(--band)]'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-extrabold text-[#141917]">Stripe</span>
-                  <CreditCard className="h-4 w-4 text-[#0E5A46]" />
+                  <span className="text-sm font-extrabold text-[var(--ink)]">Stripe</span>
+                  <CreditCard className="h-4 w-4 text-[var(--brand-text)]" />
                 </div>
-                <p className="mt-1 text-xs text-[#5B645F]">
+                <p className="mt-1 text-xs text-[var(--muted)]">
                   International Cards (Visa, Mastercard) — Instant Server Verification
                 </p>
               </button>
@@ -225,15 +225,15 @@ function CheckoutInner() {
                 onClick={() => setGateway('sslcommerz')}
                 className={`rounded-xl border-2 p-4 text-left transition-all cursor-pointer ${
                   gateway === 'sslcommerz'
-                    ? 'border-[#0E5A46] bg-[#E6F2EE]/50'
-                    : 'border-[#E4DFD4] bg-[#F7F5F0]'
+                    ? 'border-[var(--brand)] bg-[var(--brand-soft)]/60'
+                    : 'border-[var(--border)] bg-[var(--band)]'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-extrabold text-[#141917]">SSLCommerz</span>
-                  <ShieldCheck className="h-4 w-4 text-[#0E5A46]" />
+                  <span className="text-sm font-extrabold text-[var(--ink)]">SSLCommerz</span>
+                  <ShieldCheck className="h-4 w-4 text-[var(--brand-text)]" />
                 </div>
-                <p className="mt-1 text-xs text-[#5B645F]">
+                <p className="mt-1 text-xs text-[var(--muted)]">
                   bKash, Nagad, Rocket &amp; Local BD Bank Cards (BDT)
                 </p>
               </button>
@@ -243,35 +243,35 @@ function CheckoutInner() {
 
         {/* Order Summary */}
         <div className="lg:col-span-5">
-          <div className="sticky top-24 rounded-2xl border border-[#E4DFD4] bg-white p-6">
-            <h2 className="text-base font-extrabold text-[#141917]">Order Summary</h2>
-            <div className="mt-4 flex gap-3.5 border-b border-[#EFECE5] pb-4">
+          <div className="sticky top-24 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
+            <h2 className="text-base font-extrabold text-[var(--ink)]">Order Summary</h2>
+            <div className="mt-4 flex gap-3.5 border-b border-[var(--border-soft)] pb-4">
               <img
                 src={listing.images[0]}
                 alt={listing.title}
                 className="h-20 w-20 shrink-0 rounded-xl object-cover"
               />
               <div className="min-w-0">
-                <div className="line-clamp-2 text-sm font-bold text-[#141917]">{listing.title}</div>
-                <div className="mt-1 text-xs text-[#5B645F]">
+                <div className="line-clamp-2 text-sm font-bold text-[var(--ink)]">{listing.title}</div>
+                <div className="mt-1 text-xs text-[var(--muted)]">
                   Condition: <strong className="capitalize">{listing.condition}</strong>
                 </div>
-                <div className="text-xs text-[#5B645F]">{listing.location}</div>
+                <div className="text-xs text-[var(--muted)]">{listing.location}</div>
               </div>
             </div>
 
             <div className="mt-4 space-y-2 text-sm tabular-nums">
-              <div className="flex justify-between text-[#5B645F]">
+              <div className="flex justify-between text-[var(--muted)]">
                 <span>Item Price (DB Verified)</span>
-                <span className="font-semibold text-[#141917]">{formatBDT(listing.price)}</span>
+                <span className="font-semibold text-[var(--ink)]">{formatBDT(listing.price)}</span>
               </div>
-              <div className="flex justify-between text-[#5B645F]">
+              <div className="flex justify-between text-[var(--muted)]">
                 <span>Platform Protection Fee</span>
-                <span className="font-semibold text-[#0E5A46]">Free</span>
+                <span className="font-semibold text-[var(--brand-text)]">Free</span>
               </div>
-              <div className="flex justify-between border-t border-[#EFECE5] pt-3 text-base font-extrabold text-[#141917]">
+              <div className="flex justify-between border-t border-[var(--border-soft)] pt-3 text-base font-extrabold text-[var(--ink)]">
                 <span>Total Payable</span>
-                <span className="text-[#0E5A46]">{formatBDT(listing.price)}</span>
+                <span className="text-[var(--brand-text)]">{formatBDT(listing.price)}</span>
               </div>
             </div>
 
@@ -282,7 +282,7 @@ function CheckoutInner() {
                 : `Pay ${formatBDT(listing.price)} via ${gateway === 'stripe' ? 'Stripe' : 'SSLCommerz'}`}
             </Button>
 
-            <p className="mt-3 text-center text-[11px] text-[#5B645F]">
+            <p className="mt-3 text-center text-[11px] text-[var(--muted)]">
               Prices are retrieved directly from the backend database to prevent tampering.
             </p>
           </div>

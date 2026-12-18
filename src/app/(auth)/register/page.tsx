@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { ShoppingBag, Store, Upload, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/shared/BrandLogo';
+import { ThemeToggle } from '@/components/shared/ThemeToggle';
+import { LanguageToggle } from '@/components/shared/LanguageToggle';
 import { Button } from '@/components/ui/Button';
 import { authClient, fetchAndStoreJwt } from '@/lib/auth-client';
 import { useAuth } from '@/components/providers/AuthProvider';
@@ -75,16 +77,20 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F7F5F0] px-4 py-12">
-      <div className="w-full max-w-lg rounded-3xl border border-[#E4DFD4] bg-white p-8 shadow-sm">
+    <div className="hero-bg relative flex min-h-screen items-center justify-center px-4 py-12">
+      <div className="fixed right-4 top-4 flex items-center gap-2">
+        <LanguageToggle compact />
+        <ThemeToggle className="h-8 w-8" />
+      </div>
+      <div className="w-full max-w-lg rounded-[26px] border border-[var(--border)] bg-[var(--surface)] p-8 shadow-[var(--shadow-float)]">
         <div className="flex justify-center">
           <BrandLogo size="lg" />
         </div>
 
-        <h1 className="mt-5 text-center text-2xl font-extrabold tracking-tight text-[#141917]">
+        <h1 className="mt-5 text-center text-2xl font-extrabold tracking-tight text-[var(--ink)]">
           Create your Bechedaw account
         </h1>
-        <p className="mt-1 text-center text-sm text-[#5B645F]">
+        <p className="mt-1 text-center text-sm text-[var(--muted)]">
           Choose how you want to participate in our verified community marketplace.
         </p>
 
@@ -95,13 +101,13 @@ export default function RegisterPage() {
             onClick={() => setRoleChoice('user')}
             className={`rounded-2xl border-2 p-4 text-left transition-all cursor-pointer ${
               roleChoice === 'user'
-                ? 'border-[#0E5A46] bg-[#E6F2EE]/60'
-                : 'border-[#E4DFD4] bg-[#F7F5F0]'
+                ? 'border-[var(--brand)] bg-[var(--brand-soft)]/70'
+                : 'border-[var(--border)] bg-[var(--band)]'
             }`}
           >
-            <ShoppingBag className="h-5 w-5 text-[#0E5A46]" />
-            <div className="mt-2 text-sm font-extrabold text-[#141917]">I want to Buy</div>
-            <div className="text-[11px] text-[#5B645F]">Active immediately</div>
+            <ShoppingBag className="h-5 w-5 text-[var(--brand-text)]" />
+            <div className="mt-2 text-sm font-extrabold text-[var(--ink)]">I want to Buy</div>
+            <div className="text-[11px] text-[var(--muted)]">Active immediately</div>
           </button>
 
           <button
@@ -109,42 +115,42 @@ export default function RegisterPage() {
             onClick={() => setRoleChoice('seller')}
             className={`rounded-2xl border-2 p-4 text-left transition-all cursor-pointer ${
               roleChoice === 'seller'
-                ? 'border-[#0E5A46] bg-[#E6F2EE]/60'
-                : 'border-[#E4DFD4] bg-[#F7F5F0]'
+                ? 'border-[var(--brand)] bg-[var(--brand-soft)]/70'
+                : 'border-[var(--border)] bg-[var(--band)]'
             }`}
           >
-            <Store className="h-5 w-5 text-[#0E5A46]" />
-            <div className="mt-2 text-sm font-extrabold text-[#141917]">I want to Sell</div>
-            <div className="text-[11px] text-[#C85A28] font-semibold">Requires Admin Approval</div>
+            <Store className="h-5 w-5 text-[var(--brand-text)]" />
+            <div className="mt-2 text-sm font-extrabold text-[var(--ink)]">I want to Sell</div>
+            <div className="text-[11px] text-[var(--accent)] font-semibold">Requires Admin Approval</div>
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <label className="text-xs font-bold text-[#5B645F]">Full Name *</label>
+            <label className="text-xs font-bold text-[var(--muted)]">Full Name *</label>
             <input
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g., Rafiq Ahmed"
-              className="mt-1.5 h-11 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3.5 text-sm focus:border-[#0E5A46] focus:outline-none"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm focus:border-[var(--brand)] focus:outline-none"
             />
           </div>
 
           {roleChoice === 'seller' && (
             <div>
-              <label className="text-xs font-bold text-[#5B645F]">Store / Business Name</label>
+              <label className="text-xs font-bold text-[var(--muted)]">Store / Business Name</label>
               <input
                 value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)}
                 placeholder="e.g., Dhaka Tech Vault"
-                className="mt-1.5 h-11 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3.5 text-sm focus:border-[#0E5A46] focus:outline-none"
+                className="mt-1.5 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm focus:border-[var(--brand)] focus:outline-none"
               />
             </div>
           )}
 
           <div>
-            <label className="text-xs font-bold text-[#5B645F]">Email Address *</label>
+            <label className="text-xs font-bold text-[var(--muted)]">Email Address *</label>
             <input
               type="email"
               required
@@ -152,12 +158,12 @@ export default function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="mt-1.5 h-11 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3.5 text-sm focus:border-[#0E5A46] focus:outline-none"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm focus:border-[var(--brand)] focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="text-xs font-bold text-[#5B645F]">
+            <label className="text-xs font-bold text-[var(--muted)]">
               Password * (min 6 chars, 1 uppercase, 1 lowercase)
             </label>
             <input
@@ -166,12 +172,12 @@ export default function RegisterPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Create a strong password"
-              className="mt-1.5 h-11 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3.5 text-sm focus:border-[#0E5A46] focus:outline-none"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm focus:border-[var(--brand)] focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="flex items-center gap-1.5 text-xs font-bold text-[#5B645F]">
+            <label className="flex items-center gap-1.5 text-xs font-bold text-[var(--muted)]">
               <Upload className="h-3.5 w-3.5" /> Profile Image URL (Optional)
             </label>
             <input
@@ -179,7 +185,7 @@ export default function RegisterPage() {
               value={profileImage}
               onChange={(e) => setProfileImage(e.target.value)}
               placeholder="https://images.unsplash.com/..."
-              className="mt-1.5 h-11 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3.5 text-sm focus:border-[#0E5A46] focus:outline-none"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm focus:border-[var(--brand)] focus:outline-none"
             />
           </div>
 
@@ -189,9 +195,9 @@ export default function RegisterPage() {
           </Button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-[#5B645F]">
+        <p className="mt-6 text-center text-sm text-[var(--muted)]">
           Already registered?{' '}
-          <Link href="/login" className="font-bold text-[#0E5A46] hover:underline">
+          <Link href="/login" className="font-bold text-[var(--brand-text)] hover:underline">
             Sign in
           </Link>
         </p>

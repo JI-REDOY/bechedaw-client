@@ -52,33 +52,33 @@ export default function AdminReviewsPage() {
       title="Manage Reviews"
       subtitle="Monitor buyer ratings and remove abusive or fraudulent reviews"
     >
-      <div className="overflow-hidden rounded-2xl border border-[#E4DFD4] bg-white">
+      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
         {loading ? (
-          <div className="p-8 text-center text-sm text-[#5B645F]">Loading reviews...</div>
+          <div className="p-8 text-center text-sm text-[var(--muted)]">Loading reviews...</div>
         ) : reviews.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#5B645F]">No reviews found.</div>
+          <div className="p-10 text-center text-sm text-[var(--muted)]">No reviews found.</div>
         ) : (
-          <div className="divide-y divide-[#EFECE5]">
+          <div className="divide-y divide-[var(--border-soft)]">
             {reviews.map((r) => (
               <div
                 key={r._id}
-                className="flex flex-wrap items-start justify-between gap-4 p-5 hover:bg-[#FAF9F6]"
+                className="flex flex-wrap items-start justify-between gap-4 p-5 hover:bg-[var(--surface-soft)]"
               >
                 <div className="max-w-2xl">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="font-extrabold text-[#141917]">
+                    <span className="font-extrabold text-[var(--ink)]">
                       {r.reviewerId?.name || 'Buyer'}
                     </span>
-                    <span className="text-[#5B645F]">
+                    <span className="text-[var(--muted)]">
                       reviewed <strong>{r.sellerId?.businessName || r.sellerId?.name}</strong>
                     </span>
-                    <span className="font-bold text-[#C85A28]">{'★'.repeat(r.rating)}</span>
+                    <span className="font-bold text-[var(--accent)]">{'★'.repeat(r.rating)}</span>
                   </div>
-                  <div className="mt-1 text-xs font-semibold text-[#0E5A46]">
+                  <div className="mt-1 text-xs font-semibold text-[var(--brand-text)]">
                     Item: {r.listingId?.title || 'Listing'}
                   </div>
                   <p className="mt-2 text-sm text-[#47524D]">{r.comment}</p>
-                  <div className="mt-1.5 text-[11px] text-[#7A847E]">
+                  <div className="mt-1.5 text-[11px] text-[var(--subtle)]">
                     {new Date(r.createdAt).toLocaleString()}
                   </div>
                 </div>

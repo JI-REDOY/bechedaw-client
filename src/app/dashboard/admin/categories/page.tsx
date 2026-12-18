@@ -105,46 +105,46 @@ export default function AdminCategoriesPage() {
         {/* Form */}
         <form
           onSubmit={handleSubmit}
-          className="h-fit space-y-4 rounded-2xl border border-[#E4DFD4] bg-white p-6 lg:col-span-4"
+          className="h-fit space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 lg:col-span-4"
         >
-          <h2 className="text-base font-extrabold text-[#141917]">
+          <h2 className="text-base font-extrabold text-[var(--ink)]">
             {editing ? `Edit: ${editing.name}` : 'Create Category'}
           </h2>
           <div>
-            <label className="text-xs font-bold text-[#5B645F]">Category Name *</label>
+            <label className="text-xs font-bold text-[var(--muted)]">Category Name *</label>
             <input
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g., Musical Instruments"
-              className="mt-1 h-10 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3 text-sm focus:border-[#0E5A46] focus:outline-none"
+              className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
             />
           </div>
           <div>
-            <label className="text-xs font-bold text-[#5B645F]">Description</label>
+            <label className="text-xs font-bold text-[var(--muted)]">Description</label>
             <textarea
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] p-3 text-sm focus:border-[#0E5A46] focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] p-3 text-sm focus:border-[var(--brand)] focus:outline-none"
             />
           </div>
           <div>
-            <label className="text-xs font-bold text-[#5B645F]">Cover Image URL</label>
+            <label className="text-xs font-bold text-[var(--muted)]">Cover Image URL</label>
             <input
               type="url"
               value={image}
               onChange={(e) => setImage(e.target.value)}
               placeholder="https://images.unsplash.com/..."
-              className="mt-1 h-10 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3 text-sm focus:border-[#0E5A46] focus:outline-none"
+              className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
             />
           </div>
-          <label className="flex items-center gap-2 text-xs font-bold text-[#141917] cursor-pointer">
+          <label className="flex items-center gap-2 text-xs font-bold text-[var(--ink)] cursor-pointer">
             <input
               type="checkbox"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="h-4 w-4 accent-[#0E5A46]"
+              className="h-4 w-4 accent-[var(--brand)]"
             />
             Active on public marketplace
           </label>
@@ -162,13 +162,13 @@ export default function AdminCategoriesPage() {
         </form>
 
         {/* Table */}
-        <div className="overflow-hidden rounded-2xl border border-[#E4DFD4] bg-white lg:col-span-8">
+        <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] lg:col-span-8">
           {loading ? (
-            <div className="p-8 text-center text-sm text-[#5B645F]">Loading categories...</div>
+            <div className="p-8 text-center text-sm text-[var(--muted)]">Loading categories...</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-left text-sm tabular-nums">
-                <thead className="border-b border-[#E4DFD4] bg-[#FAF9F6] text-[11px] font-extrabold uppercase text-[#5B645F]">
+                <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
                   <tr>
                     <th className="px-4 py-3.5">Category</th>
                     <th className="px-4 py-3.5">Listings</th>
@@ -176,14 +176,14 @@ export default function AdminCategoriesPage() {
                     <th className="px-4 py-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EFECE5]">
+                <tbody className="divide-y divide-[var(--border-soft)]">
                   {categories.map((c) => (
-                    <tr key={c._id} className="hover:bg-[#FAF9F6]">
+                    <tr key={c._id} className="hover:bg-[var(--surface-soft)]">
                       <td className="px-4 py-3.5">
-                        <div className="font-bold text-[#141917]">{c.name}</div>
-                        <div className="text-xs text-[#5B645F] line-clamp-1">{c.description}</div>
+                        <div className="font-bold text-[var(--ink)]">{c.name}</div>
+                        <div className="text-xs text-[var(--muted)] line-clamp-1">{c.description}</div>
                       </td>
-                      <td className="px-4 py-3.5 font-bold text-[#0E5A46]">
+                      <td className="px-4 py-3.5 font-bold text-[var(--brand-text)]">
                         {c.listingCount ?? 0}
                       </td>
                       <td className="px-4 py-3.5">

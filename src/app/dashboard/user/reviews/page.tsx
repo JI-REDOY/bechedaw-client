@@ -37,17 +37,17 @@ export default function UserReviewsPage() {
     >
       <div className="space-y-6">
         {pendingOrders.length > 0 && (
-          <div className="rounded-2xl border border-[#C9E4DA] bg-[#E6F2EE]/60 p-5">
-            <h2 className="text-sm font-extrabold text-[#0E5A46]">
+          <div className="rounded-2xl border border-[var(--brand)]/25 bg-[var(--brand-soft)]/70 p-5">
+            <h2 className="text-sm font-extrabold text-[var(--brand-text)]">
               Delivered Orders Ready for Review ({pendingOrders.length})
             </h2>
             <div className="mt-3 space-y-2.5">
               {pendingOrders.map((o) => (
                 <div
                   key={o._id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-3.5"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--surface)] p-3.5"
                 >
-                  <div className="text-sm font-bold text-[#141917]">{o.listingSnapshot?.title}</div>
+                  <div className="text-sm font-bold text-[var(--ink)]">{o.listingSnapshot?.title}</div>
                   <Link href={`/dashboard/user/orders/${o._id}#review`}>
                     <Button size="sm">
                       <Star className="h-3.5 w-3.5" /> Leave Review
@@ -59,26 +59,26 @@ export default function UserReviewsPage() {
           </div>
         )}
 
-        <div className="rounded-2xl border border-[#E4DFD4] bg-white p-6">
-          <h2 className="text-base font-extrabold text-[#141917]">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
+          <h2 className="text-base font-extrabold text-[var(--ink)]">
             Submitted Reviews ({reviews.length})
           </h2>
           {loading ? (
-            <p className="mt-4 text-sm text-[#5B645F]">Loading reviews...</p>
+            <p className="mt-4 text-sm text-[var(--muted)]">Loading reviews...</p>
           ) : reviews.length === 0 ? (
-            <p className="mt-4 text-sm text-[#5B645F]">You haven&apos;t submitted any reviews yet.</p>
+            <p className="mt-4 text-sm text-[var(--muted)]">You haven&apos;t submitted any reviews yet.</p>
           ) : (
             <div className="mt-4 space-y-3">
               {reviews.map((r) => (
-                <div key={r._id} className="rounded-xl border border-[#EFECE5] bg-[#FAF9F6] p-4">
+                <div key={r._id} className="rounded-xl border border-[var(--border-soft)] bg-[var(--surface-soft)] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-sm font-bold text-[#141917]">
+                    <div className="text-sm font-bold text-[var(--ink)]">
                       {r.listingId?.title || 'Purchased Item'}
                     </div>
-                    <span className="font-bold text-[#C85A28]">{'★'.repeat(r.rating)}</span>
+                    <span className="font-bold text-[var(--accent)]">{'★'.repeat(r.rating)}</span>
                   </div>
-                  <p className="mt-2 text-sm text-[#5B645F]">{r.comment}</p>
-                  <div className="mt-2 text-xs text-[#7A847E]">
+                  <p className="mt-2 text-sm text-[var(--muted)]">{r.comment}</p>
+                  <div className="mt-2 text-xs text-[var(--subtle)]">
                     Seller: {r.sellerId?.businessName || r.sellerId?.name} &middot;{' '}
                     {new Date(r.createdAt).toLocaleDateString()}
                   </div>

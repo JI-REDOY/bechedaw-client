@@ -48,15 +48,15 @@ export default function AdminTransactionsPage() {
         <KpiCard label="Total Payment Logs" value={payments.length} sub="Including pending/failed" />
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[#E4DFD4] bg-white">
+      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
         {loading ? (
-          <div className="p-8 text-center text-sm text-[#5B645F]">Loading transactions...</div>
+          <div className="p-8 text-center text-sm text-[var(--muted)]">Loading transactions...</div>
         ) : payments.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#5B645F]">No transactions recorded yet.</div>
+          <div className="p-10 text-center text-sm text-[var(--muted)]">No transactions recorded yet.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm tabular-nums">
-              <thead className="border-b border-[#E4DFD4] bg-[#FAF9F6] text-[11px] font-extrabold uppercase text-[#5B645F]">
+              <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
                 <tr>
                   <th className="px-4 py-3.5">Transaction ID</th>
                   <th className="px-4 py-3.5">Order / Parties</th>
@@ -66,34 +66,34 @@ export default function AdminTransactionsPage() {
                   <th className="px-4 py-3.5">Date</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EFECE5]">
+              <tbody className="divide-y divide-[var(--border-soft)]">
                 {payments.map((p) => {
                   const ord = typeof p.orderId === 'object' ? (p.orderId as Order) : null;
                   const buyer = ord && typeof ord.buyerId === 'object' ? ord.buyerId : null;
                   const seller = ord && typeof ord.sellerId === 'object' ? ord.sellerId : null;
                   return (
-                    <tr key={p._id} className="hover:bg-[#FAF9F6]">
-                      <td className="px-4 py-3.5 font-mono text-xs font-bold text-[#0E5A46]">
+                    <tr key={p._id} className="hover:bg-[var(--surface-soft)]">
+                      <td className="px-4 py-3.5 font-mono text-xs font-bold text-[var(--brand-text)]">
                         {p.transactionId}
                       </td>
                       <td className="px-4 py-3.5 text-xs">
-                        <div className="font-bold text-[#141917]">
+                        <div className="font-bold text-[var(--ink)]">
                           {ord ? `#${ord._id.slice(-8).toUpperCase()}` : String(p.orderId)}
                         </div>
-                        <div className="text-[#5B645F]">
+                        <div className="text-[var(--muted)]">
                           {buyer?.name || 'Buyer'} &rarr; {seller?.businessName || seller?.name || 'Seller'}
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 text-xs font-bold uppercase text-[#141917]">
+                      <td className="px-4 py-3.5 text-xs font-bold uppercase text-[var(--ink)]">
                         {p.method}
                       </td>
-                      <td className="px-4 py-3.5 font-extrabold text-[#141917]">
+                      <td className="px-4 py-3.5 font-extrabold text-[var(--ink)]">
                         {formatBDT(p.amount)}
                       </td>
                       <td className="px-4 py-3.5">
                         <StatusBadge status={p.status} />
                       </td>
-                      <td className="px-4 py-3.5 text-xs text-[#5B645F]">
+                      <td className="px-4 py-3.5 text-xs text-[var(--muted)]">
                         {new Date(p.createdAt).toLocaleDateString()}
                       </td>
                     </tr>

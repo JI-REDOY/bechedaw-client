@@ -20,14 +20,14 @@ export default function CategoriesPage() {
 
   return (
     <div className="mx-auto max-w-[1260px] px-4 py-12 sm:px-6 lg:px-8">
-      <div className="border-b border-[#E4DFD4] pb-6">
-        <div className="text-xs font-extrabold uppercase tracking-wider text-[#0E5A46]">
+      <div className="border-b border-[var(--border)] pb-6">
+        <div className="text-xs font-extrabold uppercase tracking-wider text-[var(--brand-text)]">
           Structured Marketplace
         </div>
-        <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-[#141917]">
+        <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-[var(--ink)]">
           Browse by Category
         </h1>
-        <p className="mt-2 text-sm text-[#5B645F]">
+        <p className="mt-2 text-sm text-[var(--muted)]">
           Explore verified pre-owned items organized into moderated categories across Bangladesh.
         </p>
       </div>
@@ -44,9 +44,9 @@ export default function CategoriesPage() {
             <Link
               key={cat._id}
               href={`/categories/${cat.slug}`}
-              className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#E4DFD4] bg-white transition-all hover:-translate-y-0.5 hover:border-[#0E5A46] hover:shadow-md"
+              className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] transition-all hover:-translate-y-0.5 hover:border-[var(--brand)] hover:shadow-md"
             >
-              <div className="aspect-[16/9] w-full overflow-hidden bg-[#EFECE5]">
+              <div className="aspect-[16/9] w-full overflow-hidden bg-[var(--surface-soft)]">
                 <img
                   src={
                     cat.image ||
@@ -58,17 +58,17 @@ export default function CategoriesPage() {
               </div>
               <div className="flex flex-1 flex-col p-5">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-extrabold text-[#141917] group-hover:text-[#0E5A46]">
+                  <h2 className="text-lg font-extrabold text-[var(--ink)] group-hover:text-[var(--brand-text)]">
                     {cat.name}
                   </h2>
-                  <span className="rounded-full bg-[#E6F2EE] px-2.5 py-0.5 text-xs font-bold text-[#0E5A46] tabular-nums">
+                  <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-xs font-bold text-[var(--brand-text)] tabular-nums">
                     {cat.listingCount ?? 0} items
                   </span>
                 </div>
-                <p className="mt-2 flex-1 text-sm text-[#5B645F] line-clamp-2">
+                <p className="mt-2 flex-1 text-sm text-[var(--muted)] line-clamp-2">
                   {cat.description || `Browse verified pre-owned ${cat.name.toLowerCase()} listings.`}
                 </p>
-                <div className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#0E5A46]">
+                <div className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[var(--brand-text)]">
                   Explore {cat.name} <ArrowRight className="h-3.5 w-3.5" />
                 </div>
               </div>

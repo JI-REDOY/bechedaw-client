@@ -62,15 +62,15 @@ export default function SellerSalesPage() {
       subtitle="Orders received for your listings — mark paid orders as shipped or delivered"
     >
       <SellerApprovalGate>
-        <div className="overflow-hidden rounded-2xl border border-[#E4DFD4] bg-white">
+        <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
           {loading ? (
-            <div className="p-8 text-center text-sm text-[#5B645F]">Loading sales...</div>
+            <div className="p-8 text-center text-sm text-[var(--muted)]">Loading sales...</div>
           ) : sales.length === 0 ? (
-            <div className="p-12 text-center text-sm text-[#5B645F]">No sales received yet.</div>
+            <div className="p-12 text-center text-sm text-[var(--muted)]">No sales received yet.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[780px] text-left text-sm tabular-nums">
-                <thead className="border-b border-[#E4DFD4] bg-[#FAF9F6] text-[11px] font-extrabold uppercase tracking-wider text-[#5B645F]">
+                <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
                   <tr>
                     <th className="px-4 py-3.5">Item</th>
                     <th className="px-4 py-3.5">Buyer</th>
@@ -80,28 +80,28 @@ export default function SellerSalesPage() {
                     <th className="px-4 py-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EFECE5]">
+                <tbody className="divide-y divide-[var(--border-soft)]">
                   {sales.map((order) => {
                     const buyer = typeof order.buyerId === 'object' ? order.buyerId : null;
                     return (
-                      <tr key={order._id} className="hover:bg-[#FAF9F6]">
+                      <tr key={order._id} className="hover:bg-[var(--surface-soft)]">
                         <td className="px-4 py-3.5">
-                          <div className="max-w-[230px] truncate font-bold text-[#141917]">
+                          <div className="max-w-[230px] truncate font-bold text-[var(--ink)]">
                             {order.listingSnapshot?.title}
                           </div>
-                          <div className="font-mono text-[11px] text-[#5B645F]">
+                          <div className="font-mono text-[11px] text-[var(--muted)]">
                             #{order._id.slice(-8).toUpperCase()}
                           </div>
                         </td>
                         <td className="px-4 py-3.5">
-                          <div className="font-semibold text-[#141917]">
+                          <div className="font-semibold text-[var(--ink)]">
                             {buyer?.name || order.shippingAddress.fullName}
                           </div>
-                          <div className="text-xs text-[#5B645F]">
+                          <div className="text-xs text-[var(--muted)]">
                             {order.shippingAddress.city} &middot; {order.shippingAddress.phone}
                           </div>
                         </td>
-                        <td className="px-4 py-3.5 font-extrabold text-[#0E5A46]">
+                        <td className="px-4 py-3.5 font-extrabold text-[var(--brand-text)]">
                           {formatBDT(order.amount)}
                         </td>
                         <td className="px-4 py-3.5">

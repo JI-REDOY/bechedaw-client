@@ -69,18 +69,18 @@ export default function AdminOrdersPage() {
     >
       <div className="mb-5 flex flex-wrap gap-3">
         <div className="relative flex-1 min-w-[220px] max-w-md">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5B645F]" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by Order ID, item, or buyer..."
-            className="h-10 w-full rounded-xl border border-[#E4DFD4] bg-white pl-10 pr-4 text-sm focus:border-[#0E5A46] focus:outline-none"
+            className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-10 pr-4 text-sm focus:border-[var(--brand)] focus:outline-none"
           />
         </div>
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
-          className="h-10 rounded-xl border border-[#E4DFD4] bg-white px-3 text-xs font-bold"
+          className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold"
         >
           <option value="">All Order Status</option>
           <option value="pending">Pending</option>
@@ -93,7 +93,7 @@ export default function AdminOrdersPage() {
         <select
           value={paymentStatus}
           onChange={(e) => setPaymentStatus(e.target.value)}
-          className="h-10 rounded-xl border border-[#E4DFD4] bg-white px-3 text-xs font-bold"
+          className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold"
         >
           <option value="">All Payment Status</option>
           <option value="paid">Paid</option>
@@ -103,15 +103,15 @@ export default function AdminOrdersPage() {
         </select>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[#E4DFD4] bg-white">
+      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
         {loading ? (
-          <div className="p-8 text-center text-sm text-[#5B645F]">Loading orders...</div>
+          <div className="p-8 text-center text-sm text-[var(--muted)]">Loading orders...</div>
         ) : orders.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#5B645F]">No orders found.</div>
+          <div className="p-10 text-center text-sm text-[var(--muted)]">No orders found.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[840px] text-left text-sm tabular-nums">
-              <thead className="border-b border-[#E4DFD4] bg-[#FAF9F6] text-[11px] font-extrabold uppercase text-[#5B645F]">
+              <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
                 <tr>
                   <th className="px-4 py-3.5">Order / Item</th>
                   <th className="px-4 py-3.5">Buyer &rarr; Seller</th>
@@ -121,32 +121,32 @@ export default function AdminOrdersPage() {
                   <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EFECE5]">
+              <tbody className="divide-y divide-[var(--border-soft)]">
                 {orders.map((o) => {
                   const buyer = typeof o.buyerId === 'object' ? o.buyerId : null;
                   const seller = typeof o.sellerId === 'object' ? o.sellerId : null;
                   return (
-                    <tr key={o._id} className="hover:bg-[#FAF9F6]">
+                    <tr key={o._id} className="hover:bg-[var(--surface-soft)]">
                       <td className="px-4 py-3.5">
-                        <div className="max-w-[230px] truncate font-bold text-[#141917]">
+                        <div className="max-w-[230px] truncate font-bold text-[var(--ink)]">
                           {o.listingSnapshot?.title}
                         </div>
-                        <div className="font-mono text-[11px] text-[#5B645F]">
+                        <div className="font-mono text-[11px] text-[var(--muted)]">
                           #{o._id.slice(-8).toUpperCase()}
                           {o.refundRequested && (
-                            <span className="ml-2 font-sans font-bold text-[#B42318]">
+                            <span className="ml-2 font-sans font-bold text-[#D92D20] dark:text-[#FCA5A5]">
                               • Refund Requested
                             </span>
                           )}
                         </div>
                       </td>
                       <td className="px-4 py-3.5 text-xs">
-                        <div className="font-semibold text-[#141917]">{buyer?.name || 'Buyer'}</div>
-                        <div className="text-[#5B645F]">
+                        <div className="font-semibold text-[var(--ink)]">{buyer?.name || 'Buyer'}</div>
+                        <div className="text-[var(--muted)]">
                           &rarr; {seller?.businessName || seller?.name || 'Seller'}
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 font-extrabold text-[#0E5A46]">
+                      <td className="px-4 py-3.5 font-extrabold text-[var(--brand-text)]">
                         {formatBDT(o.amount)}
                       </td>
                       <td className="px-4 py-3.5">
