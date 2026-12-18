@@ -83,6 +83,7 @@ export default function ContactPage() {
                 <input
                   type="email"
                   required
+                  suppressHydrationWarning
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="mt-1.5 h-11 w-full rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3.5 text-sm focus:border-[#0E5A46] focus:outline-none"

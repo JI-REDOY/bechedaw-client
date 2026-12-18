@@ -23,8 +23,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={jakarta.variable}>
-      <body className="min-h-screen bg-[#F7F5F0] text-[#141917] antialiased">
+    <html lang="en" className={jakarta.variable} suppressHydrationWarning>
+      <body className="min-h-screen bg-[#F7F5F0] text-[#141917] antialiased" suppressHydrationWarning>
         <AuthProvider>
           {children}
           <BechedawAssistant />

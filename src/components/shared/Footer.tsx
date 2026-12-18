@@ -114,6 +114,7 @@ export function Footer() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
                 aria-label="Newsletter email address"
+                suppressHydrationWarning
                 className="h-10 min-w-0 flex-1 rounded-lg border border-[#2C3D38] bg-[#1A2622] px-3 text-sm text-white placeholder:text-[#748A82] focus:border-[#6EE7B7] focus:outline-none"
               />
               <Button type="submit" size="sm" className="h-10 shrink-0 px-4">
