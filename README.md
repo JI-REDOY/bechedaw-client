@@ -1,5 +1,77 @@
-# Bechedaw.com — Client Web App
+# Bechedaw.com — Community Buy & Sell Marketplace (Client)
 
-Frontend application for **Bechedaw.com** (Community Buy & Sell Marketplace for Pre-Owned Goods).
+> **Purpose:** A full-stack, role-based community marketplace for buying and selling pre-owned goods safely across Bangladesh — replacing unverified social media buy-and-sell groups with admin-verified sellers, moderated listings, server-verified online payments, buyer reviews, real-time messaging, and an AI shopping assistant.
 
-> Built with Next.js (App Router), TypeScript, Tailwind CSS, ShadCN UI, Framer Motion, Recharts, BetterAuth Client, and Socket.io Client.
+## Live & Repository Links
+- **Live Site URL:** `https://your-bechedaw-client-url.vercel.app` *(update once live)*
+- **Client Repository:** https://github.com/JI-REDOY/bechedaw-client
+- **Server Repository:** https://github.com/JI-REDOY/bechedaw-server
+
+---
+
+## Test Credentials (All 3 Roles + Pending Seller)
+
+| Role | Email | Password | Access |
+| :--- | :--- | :--- | :--- |
+| **Admin** | `admin@bechedaw.com` | `Admin123` | Full platform analytics, user/seller/listing/order/category/review management |
+| **Seller (Approved)** | `seller@bechedaw.com` | `Seller123` | Seller Dashboard, Create/Edit/Delete/Promote listings, My Sales & Purchases |
+| **Seller (Pending)** | `pending.seller@bechedaw.com` | `Seller123` | Sees Pending Approval status gate; blocked from creating listings until approved |
+| **User (Buyer)** | `buyer@bechedaw.com` | `Buyer123` | Buyer Dashboard, Orders, Wishlist Price-Drop alerts, Reviews, Become a Seller |
+
+---
+
+## Key Features
+
+### Core Marketplace & RBAC
+- **3-Role Architecture (`admin`, `seller`, `user`)** powered by BetterAuth + MongoDB Adapter + JWT verification.
+- **Seller Verification Workflow:** Register as Seller (`pending`) or upgrade via **Become a Seller** (business profile + NID upload via Cloudinary) until approved by an Admin.
+- **Moderated Listings:** All seller listings start as `pending` until reviewed and approved by an Admin.
+- **Dual Protected Payment Gateways:** **Stripe** Checkout + **SSLCommerz** (BDT) with server-side price lookup, duplicate-payment prevention, and transaction logging.
+- **Verified Delivery & Reviews:** Buyers mark shipped orders as delivered and leave one verified review per delivered order.
+- **3 Role-Specific Responsive Dashboards:** `/dashboard/user`, `/dashboard/seller`, `/dashboard/admin` with charts, confirmation dialogs, skeletons, and toast notifications.
+
+### 4 Mandatory Challenges
+1. **Bechedaw Assistant (Google Gemini AI):** Conversational shopping drawer grounded strictly in real live MongoDB listings (zero fabricated listings/prices) + platform FAQs.
+2. **Backend Search, Filtering, Sorting & Pagination:** MongoDB query operators across keyword search, category, min/max BDT price, condition pills, location, sort (price/newest/views), and multi-page pagination.
+3. **BetterAuth JWT Verification & Express RBAC:** Bearer JWT verified via JWKS on Express middleware, blocking pending sellers and preventing cross-user resource tampering.
+4. **MongoDB Aggregation Analytics:** Dashboard KPIs, monthly revenue/order/listing trends, and popular categories powered by `$match`, `$group`, `$project`, `$lookup`, and `$sort`.
+
+### 5 Optional Distinction Features
+- **Real-Time Messaging (`Socket.io`):** Live Buyer ↔ Seller chat per listing (`/dashboard/messages`).
+- **Wishlist + Price-Drop Notifications:** Automatic buyer notifications when a seller lowers the price on a saved listing.
+- **Downloadable PDF Receipts (`PDFKit`):** Official branded PDF invoice/receipt for every paid order.
+- **Featured Listing Promotion:** Sellers can request Featured placement; Admins approve/toggle featured items.
+- **Email Notifications (`Nodemailer`):** Automated email alerts for seller/listing approvals, payments, shipments, and price drops.
+
+---
+
+## Tech Stack & npm Packages (Client)
+- **Framework:** `next` (App Router), `react`, `react-dom`, `typescript`
+- **Styling & UI:** `tailwindcss`, `@tailwindcss/postcss`, `lucide-react`, `class-variance-authority`, `clsx`, `tailwind-merge`
+- **Motion & Charts:** `framer-motion`, `recharts`
+- **Auth & Realtime:** `better-auth`, `socket.io-client`
+- **Forms, Validation & Toasts:** `react-hook-form`, `@hookform/resolvers`, `zod`, `sonner`
+
+---
+
+## Local Setup
+
+```bash
+git clone https://github.com/JI-REDOY/bechedaw-client.git
+cd bechedaw-client
+npm install
+```
+
+Create `.env` in the root:
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5000/api
+NEXT_PUBLIC_AUTH_URL=http://localhost:5000
+NEXT_PUBLIC_SOCKET_URL=http://localhost:5000
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
+NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=your_cloud_name
+```
+
+Run the development server:
+```bash
+npm run dev
+```
