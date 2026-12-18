@@ -1,0 +1,256 @@
+'use client';
+
+import React, { Suspense, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { io, type Socket } from 'socket.io-client';
+import { MessageSquare, Send } from 'lucide-react';
+import { toast } from 'sonner';
+import { DashboardShell } from '@/components/dashboard/DashboardShell';
+import { useAuth } from '@/components/providers/AuthProvider';
+import { apiFetch } from '@/lib/api';
+import { formatBDT } from '@/lib/utils';
+
+interface ChatConversation {
+  _id: string;
+  listingId?: { _id: string; title: string; images?: string[]; price?: number };
+  participants: { _id: string; name: string; businessName?: string; profileImage?: string }[];
+  lastMessage: string;
+  lastMessageAt: string;
+}
+
+interface ChatMessage {
+  _id: string;
+  conversationId: string;
+  senderId: { _id: string; name: string; profileImage?: string };
+  text: string;
+  createdAt: string;
+}
+
+const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:5000';
+
+function MessagesInner() {
+  const { user } = useAuth();
+  const searchParams = useSearchParams();
+  const initialConv = searchParams.get('conv');
+
+  const [conversations, setConversations] = useState<ChatConversation[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(initialConv);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const socketRef = useRef<Socket | null>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    apiFetch<{ success: boolean; data: ChatConversation[] }>('/chat/conversations')
+      .then((res) => {
+        setConversations(res.data || []);
+        if (!activeId && res.data?.[0]?._id) {
+          setActiveId(res.data[0]._id);
+        }
+      })
+      .catch(() => {});
+  }, [activeId]);
+
+  useEffect(() => {
+    if (!user) return;
+    const socket = io(SOCKET_URL, { withCredentials: true });
+    socketRef.current = socket;
+    socket.emit('user:join', user._id);
+
+    socket.on('chat:message', (msg: ChatMessage) => {
+      setMessages((prev) => (prev.some((m) => m._id === msg._id) ? prev : [...prev, msg]));
+      setConversations((prev) =>
+        prev.map((c) =>
+          c._id === msg.conversationId
+            ? { ...c, lastMessage: msg.text, lastMessageAt: msg.createdAt }
+            : c,
+        ),
+      );
+      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [user]);
+
+  useEffect(() => {
+    if (!activeId) return;
+    socketRef.current?.emit('chat:join', activeId);
+    apiFetch<{ success: boolean; data: ChatMessage[] }>(`/chat/conversations/${activeId}/messages`)
+      .then((res) => {
+        setMessages(res.data || []);
+        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'auto' }), 50);
+      })
+      .catch(() => setMessages([]));
+
+    return () => {
+      socketRef.current?.emit('chat:leave', activeId);
+    };
+  }, [activeId]);
+
+  const handleSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeId || !text.trim() || sending) return;
+    setSending(true);
+    try {
+      const res = await apiFetch<{ success: boolean; data: ChatMessage }>(
+        `/chat/conversations/${activeId}/messages`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ text: text.trim() }),
+        },
+      );
+      setMessages((prev) =>
+        prev.some((m) => m._id === res.data._id) ? prev : [...prev, res.data],
+      );
+      setText('');
+      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
+    } catch {
+      toast.error('Failed to send message');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const activeConv = conversations.find((c) => c._id === activeId);
+
+  return (
+    <DashboardShell
+      roleScope="any"
+      title="Real-Time Messages"
+      subtitle="Live buyer & seller chat powered by Socket.io"
+    >
+      <div className="grid h-[calc(100vh-165px)] min-h-[500px] grid-cols-1 overflow-hidden rounded-2xl border border-[#E4DFD4] bg-white lg:grid-cols-12">
+        {/* Conversations List */}
+        <div className="border-b border-[#E4DFD4] overflow-y-auto lg:col-span-4 lg:border-b-0 lg:border-r">
+          <div className="border-b border-[#EFECE5] px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-[#5B645F]">
+            Conversations ({conversations.length})
+          </div>
+          {conversations.length === 0 ? (
+            <div className="p-8 text-center text-sm text-[#5B645F]">
+              <MessageSquare className="mx-auto h-8 w-8 text-[#C9C1B2]" />
+              <p className="mt-2 font-semibold">No messages yet</p>
+              <p className="mt-1 text-xs">Click &ldquo;Message Seller&rdquo; on any listing to start chatting.</p>
+            </div>
+          ) : (
+            conversations.map((conv) => {
+              const other = conv.participants.find((p) => p._id !== user?._id) || conv.participants[0];
+              const isSelected = conv._id === activeId;
+              return (
+                <button
+                  key={conv._id}
+                  type="button"
+                  onClick={() => setActiveId(conv._id)}
+                  className={`flex w-full items-center gap-3 border-b border-[#EFECE5] p-3.5 text-left transition-colors cursor-pointer ${
+                    isSelected ? 'bg-[#E6F2EE]/70' : 'hover:bg-[#FAF9F6]'
+                  }`}
+                >
+                  <img
+                    src={
+                      conv.listingId?.images?.[0] ||
+                      'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=120&q=80'
+                    }
+                    alt=""
+                    className="h-11 w-11 shrink-0 rounded-xl object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-bold text-[#141917]">
+                      {other?.businessName || other?.name}
+                    </div>
+                    <div className="truncate text-xs font-medium text-[#0E5A46]">
+                      {conv.listingId?.title}
+                    </div>
+                    <div className="truncate text-xs text-[#5B645F]">
+                      {conv.lastMessage || 'Conversation started'}
+                    </div>
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        {/* Message Thread */}
+        <div className="flex flex-col lg:col-span-8 min-h-0">
+          {!activeConv ? (
+            <div className="flex flex-1 items-center justify-center p-8 text-sm text-[#5B645F]">
+              Select a conversation to start messaging.
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between border-b border-[#E4DFD4] bg-[#FAF9F6] px-5 py-3.5">
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-extrabold text-[#141917]">
+                    {activeConv.listingId?.title}
+                  </div>
+                  {activeConv.listingId?.price && (
+                    <div className="text-xs font-bold text-[#0E5A46] tabular-nums">
+                      {formatBDT(activeConv.listingId.price)}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex-1 space-y-3 overflow-y-auto p-5">
+                {messages.map((m) => {
+                  const mine = m.senderId?._id === user?._id;
+                  return (
+                    <div key={m._id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+                      <div
+                        className={`max-w-[78%] rounded-2xl px-4 py-2.5 text-sm ${
+                          mine
+                            ? 'rounded-br-sm bg-[#0E5A46] text-white'
+                            : 'rounded-bl-sm border border-[#E4DFD4] bg-[#F7F5F0] text-[#141917]'
+                        }`}
+                      >
+                        <p className="leading-relaxed">{m.text}</p>
+                        <div
+                          className={`mt-1 text-[10px] ${mine ? 'text-[#A7F3D0]' : 'text-[#5B645F]'}`}
+                        >
+                          {new Date(m.createdAt).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+                <div ref={bottomRef} />
+              </div>
+
+              <form
+                onSubmit={handleSend}
+                className="flex items-center gap-2.5 border-t border-[#E4DFD4] p-3.5"
+              >
+                <input
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder="Write a message..."
+                  className="h-10 flex-1 rounded-xl border border-[#E4DFD4] bg-[#F7F5F0] px-3.5 text-sm focus:border-[#0E5A46] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={sending || !text.trim()}
+                  className="flex h-10 items-center gap-1.5 rounded-xl bg-[#0E5A46] px-4 text-sm font-bold text-white hover:bg-[#094032] disabled:opacity-50 cursor-pointer"
+                >
+                  <Send className="h-4 w-4" /> Send
+                </button>
+              </form>
+            </>
+          )}
+        </div>
+      </div>
+    </DashboardShell>
+  );
+}
+
+export default function MessagesPage() {
+  return (
+    <Suspense fallback={null}>
+      <MessagesInner />
+    </Suspense>
+  );
+}
