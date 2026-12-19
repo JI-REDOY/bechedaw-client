@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, Download, Loader2, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { useLanguage } from '@/components/providers/LanguageProvider';
 import { apiFetch } from '@/lib/api';
 import { API_BASE_URL, getStoredJwt } from '@/lib/auth-client';
 
 function CheckoutSuccessInner() {
   const searchParams = useSearchParams();
+  const { tr } = useLanguage();
   const provider = searchParams.get('provider');
   const sessionId = searchParams.get('session_id');
   const orderId = searchParams.get('orderId');
@@ -18,7 +20,7 @@ function CheckoutSuccessInner() {
   const [status, setStatus] = useState<'verifying' | 'verified' | 'error'>(
     provider === 'stripe' && sessionId ? 'verifying' : 'verified',
   );
-  const [message, setMessage] = useState('Payment verified and order confirmed!');
+  const [message, setMessage] = useState('');
 
   useEffect(() => {
     if (provider === 'stripe' && sessionId) {
@@ -28,7 +30,7 @@ function CheckoutSuccessInner() {
       })
         .then((res) => {
           setStatus('verified');
-          setMessage(res.message || 'Stripe payment verified and order confirmed!');
+          setMessage(res.message || '');
         })
         .catch((err) => {
           setStatus('error');
@@ -56,23 +58,28 @@ function CheckoutSuccessInner() {
 
   return (
     <div className="mx-auto max-w-lg px-4 py-20 text-center">
-      <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-8 shadow-sm">
+      <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-8 shadow-[var(--shadow-card)]">
         {status === 'verifying' ? (
           <>
             <Loader2 className="mx-auto h-12 w-12 animate-spin text-[var(--brand-text)]" />
-            <h1 className="mt-4 text-2xl font-extrabold text-[var(--ink)]">
-              Verifying Payment Server-Side...
+            <h1 className="font-display mt-4 text-2xl font-extrabold text-[var(--ink)]">
+              {tr('Verifying Payment Server-Side...', 'সার্ভার-সাইডে পেমেন্ট যাচাই হচ্ছে...')}
             </h1>
             <p className="mt-2 text-sm text-[var(--muted)]">
-              Please wait while we confirm your transaction with the payment gateway.
+              {tr(
+                'Please wait while we confirm your transaction with the payment gateway.',
+                'পেমেন্ট গেটওয়ের সাথে লেনদেন নিশ্চিত করা হচ্ছে, একটু অপেক্ষা করুন।',
+              )}
             </p>
           </>
         ) : status === 'error' ? (
           <>
-            <h1 className="text-2xl font-extrabold text-[#D92D20] dark:text-[#FCA5A5]">Verification Failed</h1>
+            <h1 className="font-display text-2xl font-extrabold text-[#D92D20] dark:text-[#FCA5A5]">
+              {tr('Verification Failed', 'যাচাই ব্যর্থ হয়েছে')}
+            </h1>
             <p className="mt-2 text-sm text-[var(--muted)]">{message}</p>
             <Link href="/dashboard/user/orders" className="mt-6 inline-block">
-              <Button>Check My Orders</Button>
+              <Button>{tr('Check My Orders', 'আমার অর্ডার দেখুন')}</Button>
             </Link>
           </>
         ) : (
@@ -80,10 +87,18 @@ function CheckoutSuccessInner() {
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--brand-soft)] text-[var(--brand-text)]">
               <CheckCircle2 className="h-8 w-8" />
             </div>
-            <h1 className="mt-4 text-2xl font-extrabold text-[var(--ink)]">Payment Confirmed!</h1>
-            <p className="mt-2 text-sm text-[var(--muted)]">{message}</p>
+            <h1 className="font-display mt-4 text-2xl font-extrabold text-[var(--ink)]">
+              {tr('Payment Confirmed!', 'পেমেন্ট নিশ্চিত হয়েছে!')}
+            </h1>
+            <p className="mt-2 text-sm text-[var(--muted)]">
+              {message ||
+                tr(
+                  'Payment verified server-side and your order is confirmed.',
+                  'পেমেন্ট সার্ভার-সাইডে যাচাই হয়েছে এবং আপনার অর্ডার নিশ্চিত করা হয়েছে।',
+                )}
+            </p>
             {tranId && (
-              <div className="mt-4 rounded-xl bg-[var(--band)] px-4 py-2 text-xs font-mono font-bold text-[var(--brand-text)]">
+              <div className="mt-4 inline-block rounded-xl bg-[var(--band)] px-4 py-2 font-mono text-xs font-bold text-[var(--brand-text)]">
                 TXN: {tranId}
               </div>
             )}
@@ -91,12 +106,12 @@ function CheckoutSuccessInner() {
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
               {orderId && (
                 <Button variant="secondary" onClick={handleDownloadReceipt}>
-                  <Download className="h-4 w-4" /> Download PDF Receipt
+                  <Download className="h-4 w-4" /> {tr('Download PDF Receipt', 'PDF রসিদ ডাউনলোড')}
                 </Button>
               )}
               <Link href={orderId ? `/dashboard/user/orders/${orderId}` : '/dashboard/user/orders'}>
                 <Button className="w-full sm:w-auto">
-                  <ShoppingBag className="h-4 w-4" /> Track Order
+                  <ShoppingBag className="h-4 w-4" /> {tr('Track Order', 'অর্ডার ট্র্যাক করুন')}
                 </Button>
               </Link>
             </div>

@@ -2,10 +2,11 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Download, Eye, Star, XCircle } from 'lucide-react';
+import { CheckCircle2, CreditCard, Download, Eye, Star, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
+import { StripePaymentModal } from '@/components/payment/StripePaymentModal';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
@@ -20,6 +21,26 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
   const [loading, setLoading] = useState(true);
   const [cancelId, setCancelId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
+  const [stripeModal, setStripeModal] = useState<{
+    open: boolean;
+    orderId: string;
+    itemTitle: string;
+    itemImage: string;
+    amount: number;
+    customerName: string;
+    customerEmail: string;
+    clientSecret: string | null;
+  }>({
+    open: false,
+    orderId: '',
+    itemTitle: '',
+    itemImage: '',
+    amount: 0,
+    customerName: '',
+    customerEmail: '',
+    clientSecret: null,
+  });
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -59,6 +80,43 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
       toast.error(err instanceof Error ? err.message : 'Could not cancel order');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handlePayNow = async (order: Order) => {
+    setPayingOrderId(order._id);
+    try {
+      const payRes = await apiFetch<{
+        success: boolean;
+        data: {
+          clientSecret: string;
+          amount: number;
+          customerName: string;
+          customerEmail: string;
+        };
+      }>('/payments/stripe/create-payment-intent', {
+        method: 'POST',
+        body: JSON.stringify({ orderId: order._id }),
+      });
+
+      if (!payRes.data?.clientSecret) {
+        throw new Error(tr('Could not initialize payment form.', 'পেমেন্ট ফর্ম চালু করা যায়নি।'));
+      }
+
+      setStripeModal({
+        open: true,
+        orderId: order._id,
+        itemTitle: order.listingSnapshot?.title || 'Order',
+        itemImage: order.listingSnapshot?.image || '',
+        amount: payRes.data.amount || order.amount,
+        customerName: payRes.data.customerName || order.shippingAddress?.fullName || '',
+        customerEmail: payRes.data.customerEmail || '',
+        clientSecret: payRes.data.clientSecret,
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : tr('Payment failed to start', 'পেমেন্ট শুরু করা যায়নি'));
+    } finally {
+      setPayingOrderId(null);
     }
   };
 
@@ -177,13 +235,25 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
                           </Link>
                         )}
                         {order.status === 'pending' && order.paymentStatus === 'unpaid' && (
-                          <Button
-                            variant="dangerOutline"
-                            size="sm"
-                            onClick={() => setCancelId(order._id)}
-                          >
-                            <XCircle className="h-3.5 w-3.5" /> Cancel
-                          </Button>
+                          <>
+                            <Button
+                              size="sm"
+                              disabled={payingOrderId === order._id}
+                              onClick={() => handlePayNow(order)}
+                            >
+                              <CreditCard className="h-3.5 w-3.5" />{' '}
+                              {payingOrderId === order._id
+                                ? tr('Opening...', 'খুলছে...')
+                                : tr('Pay Now', 'পে করুন')}
+                            </Button>
+                            <Button
+                              variant="dangerOutline"
+                              size="sm"
+                              onClick={() => setCancelId(order._id)}
+                            >
+                              <XCircle className="h-3.5 w-3.5" /> {tr('Cancel', 'বাতিল')}
+                            </Button>
+                          </>
                         )}
                       </div>
                     </td>
@@ -203,6 +273,24 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
         loading={busy}
         onConfirm={handleCancelOrder}
         onCancel={() => setCancelId(null)}
+      />
+
+      <StripePaymentModal
+        open={stripeModal.open}
+        orderId={stripeModal.orderId}
+        itemTitle={stripeModal.itemTitle}
+        itemImage={stripeModal.itemImage}
+        amount={stripeModal.amount}
+        customerName={stripeModal.customerName}
+        customerEmail={stripeModal.customerEmail}
+        clientSecret={stripeModal.clientSecret}
+        onClose={() =>
+          setStripeModal((prev) => ({ ...prev, open: false, clientSecret: null }))
+        }
+        onSuccess={() => {
+          setStripeModal((prev) => ({ ...prev, open: false, clientSecret: null }));
+          void loadOrders();
+        }}
       />
     </DashboardShell>
   );

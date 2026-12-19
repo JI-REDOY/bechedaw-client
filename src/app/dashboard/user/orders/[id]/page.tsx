@@ -3,10 +3,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, CheckCircle2, Download, RotateCcw, Star } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, CreditCard, Download, RotateCcw, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
+import { StripePaymentModal } from '@/components/payment/StripePaymentModal';
 import { Button } from '@/components/ui/Button';
 import { apiFetch } from '@/lib/api';
 import { API_BASE_URL, getStoredJwt } from '@/lib/auth-client';
@@ -30,6 +31,20 @@ export default function OrderDetailsPage() {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [openingPayment, setOpeningPayment] = useState(false);
+  const [stripeModal, setStripeModal] = useState<{
+    open: boolean;
+    clientSecret: string | null;
+    amount: number;
+    customerName: string;
+    customerEmail: string;
+  }>({
+    open: false,
+    clientSecret: null,
+    amount: 0,
+    customerName: '',
+    customerEmail: '',
+  });
 
   const loadOrder = useCallback(async () => {
     if (!params?.id) return;
@@ -91,6 +106,41 @@ export default function OrderDetailsPage() {
       toast.error(err instanceof Error ? err.message : 'Could not submit review');
     } finally {
       setSubmittingReview(false);
+    }
+  };
+
+  const handlePayNow = async () => {
+    if (!data?.order) return;
+    setOpeningPayment(true);
+    try {
+      const payRes = await apiFetch<{
+        success: boolean;
+        data: {
+          clientSecret: string;
+          amount: number;
+          customerName: string;
+          customerEmail: string;
+        };
+      }>('/payments/stripe/create-payment-intent', {
+        method: 'POST',
+        body: JSON.stringify({ orderId: data.order._id }),
+      });
+
+      if (!payRes.data?.clientSecret) {
+        throw new Error(tr('Could not initialize payment form.', 'পেমেন্ট ফর্ম চালু করা যায়নি।'));
+      }
+
+      setStripeModal({
+        open: true,
+        clientSecret: payRes.data.clientSecret,
+        amount: payRes.data.amount || data.order.amount,
+        customerName: payRes.data.customerName || data.order.shippingAddress.fullName || '',
+        customerEmail: payRes.data.customerEmail || user?.email || '',
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : tr('Payment failed to start', 'পেমেন্ট শুরু করা যায়নি'));
+    } finally {
+      setOpeningPayment(false);
     }
   };
 
@@ -170,6 +220,14 @@ export default function OrderDetailsPage() {
                 </div>
 
                 <div className="flex flex-wrap gap-2">
+                  {isBuyer && order.status === 'pending' && order.paymentStatus === 'unpaid' && (
+                    <Button size="sm" disabled={openingPayment} onClick={handlePayNow}>
+                      <CreditCard className="h-4 w-4" />{' '}
+                      {openingPayment
+                        ? tr('Opening Card Form...', 'কার্ড ফর্ম খুলছে...')
+                        : tr('Pay Now (Stripe)', 'পেমেন্ট করুন (Stripe)')}
+                    </Button>
+                  )}
                   {order.paymentStatus === 'paid' && (
                     <Button variant="secondary" size="sm" onClick={downloadReceipt}>
                       <Download className="h-4 w-4" /> Download Receipt
@@ -315,6 +373,26 @@ export default function OrderDetailsPage() {
             )}
           </div>
         </div>
+      )}
+
+      {order && (
+        <StripePaymentModal
+          open={stripeModal.open}
+          orderId={order._id}
+          itemTitle={order.listingSnapshot?.title || 'Order'}
+          itemImage={order.listingSnapshot?.image}
+          amount={stripeModal.amount || order.amount}
+          customerName={stripeModal.customerName}
+          customerEmail={stripeModal.customerEmail}
+          clientSecret={stripeModal.clientSecret}
+          onClose={() =>
+            setStripeModal((prev) => ({ ...prev, open: false, clientSecret: null }))
+          }
+          onSuccess={() => {
+            setStripeModal((prev) => ({ ...prev, open: false, clientSecret: null }));
+            void loadOrder();
+          }}
+        />
       )}
     </DashboardShell>
   );

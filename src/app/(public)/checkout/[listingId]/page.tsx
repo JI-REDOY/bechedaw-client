@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, CreditCard, Lock, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { RouteGuard } from '@/components/shared/RouteGuard';
+import { StripePaymentModal } from '@/components/payment/StripePaymentModal';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/components/providers/AuthProvider';
@@ -24,6 +25,22 @@ function CheckoutInner() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [gateway, setGateway] = useState<'stripe' | 'sslcommerz'>('stripe');
+
+  const [stripeModal, setStripeModal] = useState<{
+    open: boolean;
+    orderId: string;
+    clientSecret: string | null;
+    amount: number;
+    customerName: string;
+    customerEmail: string;
+  }>({
+    open: false,
+    orderId: '',
+    clientSecret: null,
+    amount: 0,
+    customerName: '',
+    customerEmail: '',
+  });
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -53,13 +70,15 @@ function CheckoutInner() {
     if (!listing) return;
 
     if (!fullName.trim() || !phone.trim() || !street.trim() || !city.trim()) {
-      toast.error('Please complete all required shipping fields.');
+      toast.error(
+        tr('Please complete all required shipping fields.', 'প্রয়োজনীয় ডেলিভারি তথ্য পূরণ করুন।'),
+      );
       return;
     }
 
     setSubmitting(true);
     try {
-      // Step 1: Create server-verified order (price strictly taken from DB)
+      // Step 1: Create or update server-verified order (price strictly taken from DB)
       const orderRes = await apiFetch<{ success: boolean; data: Order }>('/orders', {
         method: 'POST',
         body: JSON.stringify({
@@ -70,35 +89,55 @@ function CheckoutInner() {
 
       const orderId = orderRes.data._id;
 
-      // Step 2: Initialize selected payment gateway
+      // Step 2: Embedded in-app Stripe PaymentIntent modal (no redirect to stripe.com)
       if (gateway === 'stripe') {
-        const payRes = await apiFetch<{ success: boolean; data: { checkoutUrl: string } }>(
-          '/payments/stripe/create-session',
-          {
-            method: 'POST',
-            body: JSON.stringify({ orderId }),
-          },
-        );
-        if (payRes.data.checkoutUrl) {
-          window.location.href = payRes.data.checkoutUrl;
-          return;
+        const payRes = await apiFetch<{
+          success: boolean;
+          data: {
+            clientSecret: string;
+            amount: number;
+            customerName: string;
+            customerEmail: string;
+          };
+        }>('/payments/stripe/create-payment-intent', {
+          method: 'POST',
+          body: JSON.stringify({ orderId }),
+        });
+
+        if (!payRes.data?.clientSecret) {
+          throw new Error(
+            tr('Could not initialize card payment form.', 'কার্ড পেমেন্ট ফর্ম চালু করা যায়নি।'),
+          );
         }
-      } else {
-        const payRes = await apiFetch<{ success: boolean; data: { gatewayUrl: string } }>(
-          '/payments/sslcommerz/init',
-          {
-            method: 'POST',
-            body: JSON.stringify({ orderId }),
-          },
-        );
-        if (payRes.data.gatewayUrl) {
-          window.location.href = payRes.data.gatewayUrl;
-          return;
-        }
+
+        setStripeModal({
+          open: true,
+          orderId,
+          clientSecret: payRes.data.clientSecret,
+          amount: payRes.data.amount || orderRes.data.amount || listing.price,
+          customerName: payRes.data.customerName || fullName,
+          customerEmail: payRes.data.customerEmail || user?.email || '',
+        });
+        return;
       }
-      toast.error('Payment gateway did not return a redirect URL.');
+
+      // SSLCommerz gateway redirect (when configured)
+      const payRes = await apiFetch<{ success: boolean; data: { gatewayUrl: string } }>(
+        '/payments/sslcommerz/init',
+        {
+          method: 'POST',
+          body: JSON.stringify({ orderId }),
+        },
+      );
+      if (payRes.data.gatewayUrl) {
+        window.location.href = payRes.data.gatewayUrl;
+        return;
+      }
+      toast.error(
+        tr('Payment gateway did not return a redirect URL.', 'পেমেন্ট গেটওয়ে কোনো লিঙ্ক দেয়নি।'),
+      );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Checkout failed');
+      toast.error(err instanceof Error ? err.message : tr('Checkout failed', 'চেকআউট ব্যর্থ হয়েছে'));
     } finally {
       setSubmitting(false);
     }
@@ -106,7 +145,7 @@ function CheckoutInner() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-10">
+      <div className="mx-auto max-w-5xl px-4 py-10">
         <Skeleton className="h-96 w-full rounded-2xl" />
       </div>
     );
@@ -115,9 +154,11 @@ function CheckoutInner() {
   if (!listing) {
     return (
       <div className="mx-auto max-w-lg px-4 py-20 text-center">
-        <h1 className="text-xl font-extrabold">Listing not available</h1>
+        <h1 className="text-xl font-extrabold text-[var(--ink)]">
+          {tr('Listing not available', 'লিস্টিংটি পাওয়া যায়নি')}
+        </h1>
         <Button className="mt-4" onClick={() => router.push('/listings')}>
-          Back to Listings
+          {tr('Back to Listings', 'লিস্টিংয়ে ফিরুন')}
         </Button>
       </div>
     );
@@ -145,65 +186,77 @@ function CheckoutInner() {
             </h2>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-xs font-bold text-[var(--muted)]">Full Name *</label>
+                <label className="text-xs font-bold text-[var(--muted)]">
+                  {tr('Full Name *', 'পূর্ণ নাম *')}
+                </label>
                 <input
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="mt-1.5 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-[var(--muted)]">Phone Number *</label>
+                <label className="text-xs font-bold text-[var(--muted)]">
+                  {tr('Phone Number *', 'ফোন নম্বর *')}
+                </label>
                 <input
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+8801XXXXXXXXX"
-                  className="mt-1.5 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="text-xs font-bold text-[var(--muted)]">Street Address *</label>
+                <label className="text-xs font-bold text-[var(--muted)]">
+                  {tr('Street Address *', 'বিস্তারিত ঠিকানা *')}
+                </label>
                 <input
                   required
                   value={street}
                   onChange={(e) => setStreet(e.target.value)}
-                  placeholder="House, Road, Block"
-                  className="mt-1.5 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
+                  placeholder={tr('House, Road, Block', 'বাসা, রোড, ব্লক')}
+                  className="mt-1.5 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-[var(--muted)]">Area / Thana</label>
+                <label className="text-xs font-bold text-[var(--muted)]">
+                  {tr('Area / Thana', 'এলাকা / থানা')}
+                </label>
                 <input
                   value={area}
                   onChange={(e) => setArea(e.target.value)}
-                  placeholder="e.g., Dhanmondi, Uttara"
-                  className="mt-1.5 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
+                  placeholder={tr('e.g., Dhanmondi, Uttara', 'যেমন: ধানমন্ডি, উত্তরা')}
+                  className="mt-1.5 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-[var(--muted)]">City *</label>
+                <label className="text-xs font-bold text-[var(--muted)]">
+                  {tr('City *', 'শহর *')}
+                </label>
                 <input
                   required
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="mt-1.5 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="text-xs font-bold text-[var(--muted)]">Delivery Notes (Optional)</label>
+                <label className="text-xs font-bold text-[var(--muted)]">
+                  {tr('Delivery Notes (Optional)', 'ডেলিভারি নোট (ঐচ্ছিক)')}
+                </label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] p-3 text-sm focus:border-[var(--brand)] focus:outline-none"
+                  className="mt-1.5 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] p-3 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
                 />
               </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
+          <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-6 shadow-[var(--shadow-card)]">
             <h2 className="text-base font-extrabold text-[var(--ink)]">
               {tr('2. Select Payment Gateway', '২. পেমেন্ট মাধ্যম বাছুন')}
             </h2>
@@ -211,28 +264,33 @@ function CheckoutInner() {
               <button
                 type="button"
                 onClick={() => setGateway('stripe')}
-                className={`rounded-xl border-2 p-4 text-left transition-all cursor-pointer ${
+                className={`cursor-pointer rounded-xl border-2 p-4 text-left transition-all ${
                   gateway === 'stripe'
                     ? 'border-[var(--brand)] bg-[var(--brand-soft)]/60'
-                    : 'border-[var(--border)] bg-[var(--band)]'
+                    : 'border-[var(--border)] bg-[var(--band)] hover:border-[var(--brand)]/40'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-extrabold text-[var(--ink)]">Stripe</span>
+                  <span className="text-sm font-extrabold text-[var(--ink)]">
+                    {tr('Stripe Card', 'Stripe কার্ড')}
+                  </span>
                   <CreditCard className="h-4 w-4 text-[var(--brand-text)]" />
                 </div>
                 <p className="mt-1 text-xs text-[var(--muted)]">
-                  International Cards (Visa, Mastercard) — Instant Server Verification
+                  {tr(
+                    'Pay right here in-app (Visa, Mastercard) — instant server verification',
+                    'এখানেই অ্যাপের ভেতরে পেমেন্ট করুন (Visa, Mastercard) — তাৎক্ষণিক যাচাই',
+                  )}
                 </p>
               </button>
 
               <button
                 type="button"
                 onClick={() => setGateway('sslcommerz')}
-                className={`rounded-xl border-2 p-4 text-left transition-all cursor-pointer ${
+                className={`cursor-pointer rounded-xl border-2 p-4 text-left transition-all ${
                   gateway === 'sslcommerz'
                     ? 'border-[var(--brand)] bg-[var(--brand-soft)]/60'
-                    : 'border-[var(--border)] bg-[var(--band)]'
+                    : 'border-[var(--border)] bg-[var(--band)] hover:border-[var(--brand)]/40'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -240,7 +298,10 @@ function CheckoutInner() {
                   <ShieldCheck className="h-4 w-4 text-[var(--brand-text)]" />
                 </div>
                 <p className="mt-1 text-xs text-[var(--muted)]">
-                  bKash, Nagad, Rocket &amp; Local BD Bank Cards (BDT)
+                  {tr(
+                    'bKash, Nagad, Rocket & Local BD Bank Cards (BDT)',
+                    'বিকাশ, নগদ, রকেট ও দেশীয় ব্যাংক কার্ড (BDT)',
+                  )}
                 </p>
               </button>
             </div>
@@ -249,7 +310,7 @@ function CheckoutInner() {
 
         {/* Order Summary */}
         <div className="lg:col-span-5">
-          <div className="sticky top-24 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
+          <div className="sticky top-24 rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-6 shadow-[var(--shadow-card)]">
             <h2 className="text-base font-extrabold text-[var(--ink)]">
               {tr('Order Summary', 'অর্ডার সারাংশ')}
             </h2>
@@ -292,10 +353,12 @@ function CheckoutInner() {
               </div>
             </div>
 
-            <Button size="lg" type="submit" disabled={submitting} className="mt-6 w-full">
+            <Button size="lg" type="submit" disabled={submitting} className="font-price mt-6 w-full">
               <Lock className="h-4 w-4" />
               {submitting
-                ? tr('Connecting to Gateway...', 'গেটওয়েতে যুক্ত হচ্ছে...')
+                ? gateway === 'stripe'
+                  ? tr('Opening Card Checkout...', 'কার্ড ফর্ম খোলা হচ্ছে...')
+                  : tr('Connecting to Gateway...', 'গেটওয়েতে যুক্ত হচ্ছে...')
                 : tr(
                     `Pay ${formatPrice(listing.price)} via ${gateway === 'stripe' ? 'Stripe' : 'SSLCommerz'}`,
                     `${gateway === 'stripe' ? 'Stripe' : 'SSLCommerz'} দিয়ে ${formatPrice(listing.price)} পে করুন`,
@@ -303,11 +366,38 @@ function CheckoutInner() {
             </Button>
 
             <p className="mt-3 text-center text-[11px] text-[var(--muted)]">
-              Prices are retrieved directly from the backend database to prevent tampering.
+              {tr(
+                gateway === 'stripe'
+                  ? 'Card entry opens inside this page — no redirect to external sites.'
+                  : 'Prices are retrieved directly from the backend database to prevent tampering.',
+                gateway === 'stripe'
+                  ? 'কার্ড ফর্ম এই পেজেই খুলবে — বাইরে রিডাইরেক্ট হবে না।'
+                  : 'দাম সরাসরি সার্ভার ডেটাবেস থেকে নেওয়া হয় যাতে কোনো পরিবর্তন সম্ভব না হয়।',
+              )}
             </p>
           </div>
         </div>
       </form>
+
+      <StripePaymentModal
+        open={stripeModal.open}
+        orderId={stripeModal.orderId}
+        itemTitle={listing.title}
+        itemImage={listing.images[0]}
+        amount={stripeModal.amount || listing.price}
+        customerName={stripeModal.customerName}
+        customerEmail={stripeModal.customerEmail}
+        clientSecret={stripeModal.clientSecret}
+        onClose={() =>
+          setStripeModal((prev) => ({ ...prev, open: false, clientSecret: null }))
+        }
+        onSuccess={({ orderId, transactionId }) => {
+          setStripeModal((prev) => ({ ...prev, open: false, clientSecret: null }));
+          router.push(
+            `/checkout/success?provider=stripe&orderId=${encodeURIComponent(orderId)}&tranId=${encodeURIComponent(transactionId)}`,
+          );
+        }}
+      />
     </div>
   );
 }
