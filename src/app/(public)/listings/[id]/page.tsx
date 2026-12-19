@@ -22,10 +22,11 @@ import {
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/components/providers/AuthProvider';
+import { useLanguage } from '@/components/providers/LanguageProvider';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { formatBDT } from '@/lib/utils';
+import { formatDateLocale, toBanglaDigits, translateCategory, translateCondition, translateLocation } from '@/lib/i18n';
 import type { Category, Listing, Review } from '@/types';
 
 interface ListingDetailResponse {
@@ -45,6 +46,8 @@ export default function ListingDetailsPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { user, refreshUser } = useAuth();
+  const { lang, tr, formatPrice } = useLanguage();
+  const num = (v: number | string) => (lang === 'bn' ? toBanglaDigits(v) : String(v));
 
   const [data, setData] = useState<ListingDetailResponse | null>(null);
   const [selectedImage, setSelectedImage] = useState(0);
@@ -84,13 +87,16 @@ export default function ListingDetailsPage() {
     return (
       <div className="mx-auto flex min-h-[calc(100vh-220px)] max-w-xl flex-col items-center justify-center px-4 py-16 text-center">
         <h1 className="font-display text-2xl font-extrabold text-[var(--ink)]">
-          Listing not found
+          {tr('Listing not found', 'লিস্টিং পাওয়া যায়নি')}
         </h1>
         <p className="mt-2 text-sm text-[var(--muted)]">
-          This listing may have been removed or is still awaiting moderation.
+          {tr(
+            'This listing may have been removed or is still awaiting moderation.',
+            'এই লিস্টিংটি সরিয়ে ফেলা হয়েছে অথবা এখনো অনুমোদনের অপেক্ষায় আছে।',
+          )}
         </p>
         <Link href="/listings" className="mt-6 inline-block">
-          <Button>Back to Browse Listings</Button>
+          <Button>{tr('Back to Browse Listings', 'লিস্টিং পেজে ফিরে যান')}</Button>
         </Link>
       </div>
     );
@@ -175,7 +181,7 @@ export default function ListingDetailsPage() {
             href="/listings"
             className="inline-flex shrink-0 items-center gap-1.5 font-bold text-[var(--muted)] transition-colors hover:text-[var(--brand-text)]"
           >
-            <ArrowLeft className="h-4 w-4" /> Back to Listings
+            <ArrowLeft className="h-4 w-4" /> {tr('Back to Listings', 'লিস্টিংয়ে ফিরুন')}
           </Link>
           <span className="text-[var(--border)]">/</span>
           {categorySlug ? (
@@ -183,26 +189,24 @@ export default function ListingDetailsPage() {
               href={`/categories/${categorySlug}`}
               className="truncate font-semibold text-[var(--brand-text)] hover:underline"
             >
-              {categoryName}
+              {translateCategory(categoryName, lang)}
             </Link>
           ) : (
-            <span className="truncate font-semibold text-[var(--brand-text)]">{categoryName}</span>
+            <span className="truncate font-semibold text-[var(--brand-text)]">
+              {translateCategory(categoryName, lang)}
+            </span>
           )}
         </div>
 
         <div className="flex items-center gap-3 text-[11.5px] font-semibold text-[var(--muted)] tabular-nums">
           <span className="inline-flex items-center gap-1">
             <Eye className="h-3.5 w-3.5 text-[var(--brand-text)]" />
-            {listing.views} views
+            {num(listing.views)} {tr('views', 'বার দেখা হয়েছে')}
           </span>
           <span className="hidden h-3 w-px bg-[var(--border)] sm:inline-block" />
           <span className="hidden sm:inline-flex sm:items-center sm:gap-1">
             <Calendar className="h-3.5 w-3.5 text-[var(--brand-text)]" />
-            {new Date(listing.createdAt).toLocaleDateString('en-GB', {
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric',
-            })}
+            {formatDateLocale(listing.createdAt, lang)}
           </span>
         </div>
       </div>
@@ -228,16 +232,16 @@ export default function ListingDetailsPage() {
               {/* Top-left floating pills */}
               <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
                 <span className="rounded-full bg-[var(--glass)] px-3 py-1 text-[11px] font-bold text-[var(--ink)] backdrop-blur-md">
-                  {CONDITION_LABEL[listing.condition] || listing.condition}
+                  {translateCondition(listing.condition, lang)}
                 </span>
                 {hasPriceDrop && dropPercent > 0 && (
                   <span className="rounded-full bg-[var(--terra)] px-2.5 py-1 text-[11px] font-bold text-white">
-                    -{dropPercent}% OFF
+                    -{num(dropPercent)}% {tr('OFF', 'ছাড়')}
                   </span>
                 )}
                 {listing.isFeatured && (
                   <span className="rounded-full bg-[#102B26]/85 px-2.5 py-1 text-[11px] font-bold text-[#F5C76A] backdrop-blur-md">
-                    ★ Featured
+                    ★ {tr('Featured', 'ফিচার্ড')}
                   </span>
                 )}
               </div>
@@ -310,8 +314,8 @@ export default function ListingDetailsPage() {
               <div className="inline-flex items-center gap-0.5 rounded-full border border-[var(--border-soft)] bg-[var(--surface-soft)] p-[3px]">
                 {(
                   [
-                    { key: 'description', label: 'Description' },
-                    { key: 'reviews', label: `Seller Reviews (${sellerRating.reviewCount})` },
+                    { key: 'description', label: tr('Description', 'বিবরণ') },
+                    { key: 'reviews', label: tr(`Seller Reviews (${sellerRating.reviewCount})`, `সেলার রিভিউ (${num(sellerRating.reviewCount)})`) },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -386,11 +390,11 @@ export default function ListingDetailsPage() {
           <div className="flex flex-col justify-between overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] lg:min-h-0 lg:flex-1">
             <div>
               <div className="flex flex-wrap items-center gap-1.5">
-                <Badge tone="brand">{categoryName}</Badge>
+                <Badge tone="brand">{translateCategory(categoryName, lang)}</Badge>
                 <Badge tone={listing.condition === 'used' ? 'accent' : 'neutral'}>
-                  {CONDITION_LABEL[listing.condition] || listing.condition}
+                  {translateCondition(listing.condition, lang)}
                 </Badge>
-                {listing.status === 'sold' && <Badge tone="danger">SOLD</Badge>}
+                {listing.status === 'sold' && <Badge tone="danger">{tr('SOLD', 'বিক্রিত')}</Badge>}
               </div>
 
               <h1 className="font-display mt-3 text-xl font-extrabold leading-snug tracking-[-0.025em] text-[var(--ink)] sm:text-[24px] lg:line-clamp-2">
@@ -399,16 +403,16 @@ export default function ListingDetailsPage() {
 
               {/* Price Block */}
               <div className="mt-3 flex flex-wrap items-baseline gap-2.5">
-                <span className="font-display text-3xl font-extrabold tracking-[-0.03em] text-[var(--brand-text)] tabular-nums sm:text-[34px]">
-                  {formatBDT(listing.price)}
+                <span className="font-price text-3xl font-extrabold text-[var(--brand-text)] sm:text-[34px]">
+                  {formatPrice(listing.price)}
                 </span>
                 {hasPriceDrop && listing.previousPrice && (
                   <>
-                    <span className="text-base font-medium text-[var(--subtle)] line-through tabular-nums">
-                      {formatBDT(listing.previousPrice)}
+                    <span className="font-price text-base font-medium text-[var(--subtle)] line-through">
+                      {formatPrice(listing.previousPrice)}
                     </span>
                     <span className="rounded-full bg-[var(--terra-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--terra)]">
-                      Save {formatBDT(listing.previousPrice - listing.price)}
+                      {tr(`Save ${formatPrice(listing.previousPrice - listing.price)}`, `সাশ্রয় ${formatPrice(listing.previousPrice - listing.price)}`)}
                     </span>
                   </>
                 )}
@@ -418,43 +422,43 @@ export default function ListingDetailsPage() {
               <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl border border-[var(--border-soft)] bg-[var(--band)] p-3 text-xs">
                 <div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                    Location
+                    {tr('Location', 'অবস্থান')}
                   </div>
                   <div className="mt-0.5 flex items-center gap-1 truncate font-bold text-[var(--ink)]">
                     <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--brand-text)]" />
-                    <span className="truncate">{listing.location}</span>
+                    <span className="truncate">{translateLocation(listing.location, lang)}</span>
                   </div>
                 </div>
                 <div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                    Condition
+                    {tr('Condition', 'অবস্থা')}
                   </div>
                   <div className="mt-0.5 font-bold text-[var(--ink)]">
-                    {CONDITION_LABEL[listing.condition] || listing.condition}
+                    {translateCondition(listing.condition, lang)}
                   </div>
                 </div>
                 <div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                    Status
+                    {tr('Status', 'স্ট্যাটাস')}
                   </div>
-                  <div className="mt-0.5 font-bold capitalize text-[var(--brand-text)]">
-                    {listing.status === 'sold' ? 'Sold Out' : 'Available Now'}
+                  <div className="mt-0.5 font-bold text-[var(--brand-text)]">
+                    {listing.status === 'sold' ? tr('Sold Out', 'বিক্রিত') : tr('Available Now', 'পাওয়া যাচ্ছে')}
                   </div>
                 </div>
                 <div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                    Checkout
+                    {tr('Checkout', 'পেমেন্ট')}
                   </div>
                   <div className="mt-0.5 font-bold text-[var(--ink)]">Stripe / SSLCommerz</div>
                 </div>
               </div>
 
-              {/* Clean Quick-Trust Checklist (balances card height evenly) */}
+              {/* Clean Quick-Trust Checklist */}
               <div className="mt-4 hidden space-y-2 lg:block">
                 {[
-                  'Admin-moderated listing & NID-verified seller',
-                  'Server-verified price with downloadable PDF receipt',
-                  'Direct real-time in-app chat before handover',
+                  tr('Admin-moderated listing & NID-verified seller', 'অ্যাডমিন-মডারেটেড লিস্টিং ও এনআইডি-যাচাইকৃত সেলার'),
+                  tr('Server-verified price with downloadable PDF receipt', 'সার্ভার-যাচাইকৃত দাম ও ডাউনলোডযোগ্য PDF রসিদ'),
+                  tr('Direct real-time in-app chat before handover', 'হ্যান্ডওভারের আগে সরাসরি রিয়েল-টাইম চ্যাট'),
                 ].map((line) => (
                   <div key={line} className="flex items-center gap-2 text-xs text-[var(--muted)]">
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--brand-text)]" />
@@ -468,17 +472,17 @@ export default function ListingDetailsPage() {
             <div className="mt-5 space-y-2.5">
               {isAvailable && !isOwner ? (
                 <Button size="lg" className="w-full" onClick={handleBuyNow}>
-                  <ShoppingBag className="h-4 w-4" /> Buy Now — Protected Checkout
+                  <ShoppingBag className="h-4 w-4" /> {tr('Buy Now — Protected Checkout', 'এখনই কিনুন — নিরাপদ চেকআউট')}
                 </Button>
               ) : isOwner ? (
                 <Link href={`/dashboard/seller/listings/${listing._id}/edit`} className="block">
                   <Button size="lg" variant="secondary" className="w-full">
-                    Edit Your Listing
+                    {tr('Edit Your Listing', 'আপনার লিস্টিং এডিট করুন')}
                   </Button>
                 </Link>
               ) : (
                 <Button size="lg" disabled className="w-full">
-                  Currently Unavailable ({listing.status})
+                  {tr(`Currently Unavailable (${listing.status})`, 'এই মুহূর্তে পাওয়া যাচ্ছে না')}
                 </Button>
               )}
 
@@ -491,7 +495,7 @@ export default function ListingDetailsPage() {
                     disabled={startingChat}
                   >
                     <MessageSquare className="h-4 w-4" />
-                    {startingChat ? 'Opening...' : 'Message Seller'}
+                    {startingChat ? tr('Opening...', 'খুলছে...') : tr('Message Seller', 'মেসেজ দিন')}
                   </Button>
                 )}
                 <Button
@@ -505,15 +509,18 @@ export default function ListingDetailsPage() {
                       isSaved ? 'h-4 w-4 fill-[var(--terra)] text-[var(--terra)]' : 'h-4 w-4'
                     }
                   />
-                  {isSaved ? 'Saved' : 'Save Wishlist'}
+                  {isSaved ? tr('Saved', 'সেভ করা') : tr('Save Wishlist', 'উইশলিস্টে রাখুন')}
                 </Button>
               </div>
 
               <div className="flex items-start gap-2.5 rounded-2xl border border-[var(--brand)]/15 bg-[var(--brand-soft)]/70 p-3 text-[11.5px] leading-snug text-[var(--brand-text)]">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>
-                  <strong>Buyer Protection:</strong> Price verified server-side via Stripe or
-                  SSLCommerz with downloadable PDF receipt. Confirm delivery after handover.
+                  <strong>{tr('Buyer Protection:', 'ক্রেতা সুরক্ষা:')}</strong>{' '}
+                  {tr(
+                    'Price verified server-side via Stripe or SSLCommerz with downloadable PDF receipt. Confirm delivery after handover.',
+                    'Stripe বা SSLCommerz-এ সার্ভার-যাচাইকৃত পেমেন্ট ও PDF রসিদ। পণ্য বুঝে পাওয়ার পর ডেলিভারি কনফার্ম করুন।',
+                  )}
                 </span>
               </div>
             </div>
@@ -548,7 +555,7 @@ export default function ListingDetailsPage() {
                     {sellerRating.avgRating > 0 ? sellerRating.avgRating.toFixed(1) : 'New'}
                   </span>
                   <span>&middot;</span>
-                  <span className="truncate">{listing.sellerId?.address || listing.location}</span>
+                  <span className="truncate">{translateLocation(listing.sellerId?.address || listing.location, lang)}</span>
                 </div>
                 {listing.sellerId?.businessDescription && (
                   <p className="mt-0.5 truncate text-[11px] text-[var(--muted)]">
@@ -566,7 +573,7 @@ export default function ListingDetailsPage() {
                 disabled={startingChat}
                 className="shrink-0"
               >
-                <MessageSquare className="h-3.5 w-3.5" /> Chat
+                <MessageSquare className="h-3.5 w-3.5" /> {tr('Chat', 'চ্যাট')}
               </Button>
             )}
           </div>

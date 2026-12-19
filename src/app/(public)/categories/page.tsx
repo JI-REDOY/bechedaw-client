@@ -5,10 +5,13 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { useLanguage } from '@/components/providers/LanguageProvider';
+import { toBanglaDigits, translateCategory } from '@/lib/i18n';
 import { Skeleton } from '@/components/ui/Skeleton';
 import type { Category } from '@/types';
 
 export default function CategoriesPage() {
+  const { lang, tr } = useLanguage();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -24,14 +27,17 @@ export default function CategoriesPage() {
       <div className="flex shrink-0 flex-wrap items-end justify-between gap-2 border-b border-[var(--border-soft)] pb-3.5">
         <div>
           <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--brand-text)]">
-            Structured Marketplace
+            {tr('Structured Marketplace', 'সাজানো মার্কেটপ্লেস')}
           </div>
           <h1 className="font-display mt-0.5 text-2xl font-extrabold tracking-tight text-[var(--ink)] sm:text-[28px]">
-            Browse by Category
+            {tr('Browse by Category', 'ক্যাটাগরি অনুযায়ী দেখুন')}
           </h1>
         </div>
         <p className="text-xs font-medium text-[var(--muted)] sm:text-sm">
-          Verified pre-owned goods organized into moderated departments.
+          {tr(
+            'Verified pre-owned goods organized into moderated departments.',
+            'মডারেটেড বিভাগ অনুযায়ী সাজানো ভেরিফায়েড পুরোনো পণ্য।',
+          )}
         </p>
       </div>
 
@@ -67,13 +73,17 @@ export default function CategoriesPage() {
                 <div className="relative z-10 flex items-end justify-between gap-2 p-3.5 text-white sm:p-5">
                   <div className="min-w-0">
                     <div className="mb-1 inline-flex rounded-full border border-white/25 bg-[#0A1C18]/65 px-2 py-0.5 text-[10px] font-bold text-[#5CE0C1] backdrop-blur-md tabular-nums">
-                      {cat.listingCount ?? 0} items
+                      {lang === 'bn'
+                        ? `${toBanglaDigits(cat.listingCount ?? 0)}টি পণ্য`
+                        : `${cat.listingCount ?? 0} items`}
                     </div>
                     <h2 className="font-display truncate text-base font-extrabold leading-tight sm:text-xl">
-                      {cat.name}
+                      {translateCategory(cat.name, lang)}
                     </h2>
                     <p className="mt-0.5 hidden line-clamp-1 text-xs text-white/80 sm:block">
-                      {cat.description || `Explore verified ${cat.name.toLowerCase()} listings.`}
+                      {lang === 'bn'
+                        ? `${translateCategory(cat.name, lang)}-এর ভেরিফায়েড লিস্টিং দেখুন।`
+                        : cat.description || `Explore verified ${cat.name.toLowerCase()} listings.`}
                     </p>
                   </div>
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/18 backdrop-blur-md transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-9 sm:w-9">

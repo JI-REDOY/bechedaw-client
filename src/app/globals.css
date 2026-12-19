@@ -24,8 +24,8 @@
   --color-accent: var(--terra);
   --color-accent-soft: var(--terra-soft);
   --color-sidebar: var(--footer-bg);
-  --font-sans: var(--font-inter), "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: var(--font-jakarta), var(--font-inter), "Segoe UI", sans-serif;
+  --font-sans: var(--font-inter), var(--font-bengali), "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-jakarta), var(--font-bengali), var(--font-inter), "Segoe UI", sans-serif;
   --font-bn: var(--font-bengali), var(--font-inter), "Segoe UI", sans-serif;
 }
 
@@ -131,6 +131,12 @@ html[lang="bn"] .font-display {
 
 .font-display {
   font-family: var(--font-display);
+}
+
+.font-price {
+  font-family: var(--font-jakarta), var(--font-bengali), var(--font-inter), sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
 }
 
 .font-bn {

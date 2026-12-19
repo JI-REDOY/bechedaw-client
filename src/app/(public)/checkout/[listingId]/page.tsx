@@ -9,14 +9,16 @@ import { RouteGuard } from '@/components/shared/RouteGuard';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/components/providers/AuthProvider';
+import { useLanguage } from '@/components/providers/LanguageProvider';
 import { apiFetch } from '@/lib/api';
-import { formatBDT } from '@/lib/utils';
+import { translateCondition, translateLocation } from '@/lib/i18n';
 import type { Listing, Order } from '@/types';
 
 function CheckoutInner() {
   const params = useParams<{ listingId: string }>();
   const router = useRouter();
   const { user } = useAuth();
+  const { lang, tr, formatPrice } = useLanguage();
 
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
@@ -127,18 +129,20 @@ function CheckoutInner() {
         href={`/listings/${listing._id}`}
         className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--muted)] hover:text-[var(--brand-text)]"
       >
-        <ArrowLeft className="h-4 w-4" /> Back to Listing
+        <ArrowLeft className="h-4 w-4" /> {tr('Back to Listing', 'লিস্টিংয়ে ফিরুন')}
       </Link>
 
-      <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[var(--ink)]">
-        Protected Checkout
+      <h1 className="font-display mt-4 text-3xl font-extrabold tracking-tight text-[var(--ink)]">
+        {tr('Protected Checkout', 'সুরক্ষিত চেকআউট')}
       </h1>
 
       <form onSubmit={handleCheckout} className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Shipping & Gateway Selection */}
         <div className="space-y-6 lg:col-span-7">
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
-            <h2 className="text-base font-extrabold text-[var(--ink)]">1. Shipping Details</h2>
+          <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-6 shadow-[var(--shadow-card)]">
+            <h2 className="text-base font-extrabold text-[var(--ink)]">
+              {tr('1. Shipping Details', '১. ডেলিভারি ঠিকানা')}
+            </h2>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="text-xs font-bold text-[var(--muted)]">Full Name *</label>
@@ -200,7 +204,9 @@ function CheckoutInner() {
           </div>
 
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
-            <h2 className="text-base font-extrabold text-[var(--ink)]">2. Select Payment Gateway</h2>
+            <h2 className="text-base font-extrabold text-[var(--ink)]">
+              {tr('2. Select Payment Gateway', '২. পেমেন্ট মাধ্যম বাছুন')}
+            </h2>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <button
                 type="button"
@@ -244,7 +250,9 @@ function CheckoutInner() {
         {/* Order Summary */}
         <div className="lg:col-span-5">
           <div className="sticky top-24 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
-            <h2 className="text-base font-extrabold text-[var(--ink)]">Order Summary</h2>
+            <h2 className="text-base font-extrabold text-[var(--ink)]">
+              {tr('Order Summary', 'অর্ডার সারাংশ')}
+            </h2>
             <div className="mt-4 flex gap-3.5 border-b border-[var(--border-soft)] pb-4">
               <img
                 src={listing.images[0]}
@@ -254,32 +262,44 @@ function CheckoutInner() {
               <div className="min-w-0">
                 <div className="line-clamp-2 text-sm font-bold text-[var(--ink)]">{listing.title}</div>
                 <div className="mt-1 text-xs text-[var(--muted)]">
-                  Condition: <strong className="capitalize">{listing.condition}</strong>
+                  {tr('Condition:', 'অবস্থা:')}{' '}
+                  <strong>{translateCondition(listing.condition, lang)}</strong>
                 </div>
-                <div className="text-xs text-[var(--muted)]">{listing.location}</div>
+                <div className="text-xs text-[var(--muted)]">
+                  {translateLocation(listing.location, lang)}
+                </div>
               </div>
             </div>
 
             <div className="mt-4 space-y-2 text-sm tabular-nums">
               <div className="flex justify-between text-[var(--muted)]">
-                <span>Item Price (DB Verified)</span>
-                <span className="font-semibold text-[var(--ink)]">{formatBDT(listing.price)}</span>
+                <span>{tr('Item Price (DB Verified)', 'পণ্যের দাম (যাচাইকৃত)')}</span>
+                <span className="font-price font-semibold text-[var(--ink)]">
+                  {formatPrice(listing.price)}
+                </span>
               </div>
               <div className="flex justify-between text-[var(--muted)]">
-                <span>Platform Protection Fee</span>
-                <span className="font-semibold text-[var(--brand-text)]">Free</span>
+                <span>{tr('Platform Protection Fee', 'সুরক্ষা ফি')}</span>
+                <span className="font-semibold text-[var(--brand-text)]">
+                  {tr('Free', 'ফ্রি')}
+                </span>
               </div>
               <div className="flex justify-between border-t border-[var(--border-soft)] pt-3 text-base font-extrabold text-[var(--ink)]">
-                <span>Total Payable</span>
-                <span className="text-[var(--brand-text)]">{formatBDT(listing.price)}</span>
+                <span>{tr('Total Payable', 'মোট প্রদেয়')}</span>
+                <span className="font-price text-[var(--brand-text)]">
+                  {formatPrice(listing.price)}
+                </span>
               </div>
             </div>
 
             <Button size="lg" type="submit" disabled={submitting} className="mt-6 w-full">
               <Lock className="h-4 w-4" />
               {submitting
-                ? 'Connecting to Gateway...'
-                : `Pay ${formatBDT(listing.price)} via ${gateway === 'stripe' ? 'Stripe' : 'SSLCommerz'}`}
+                ? tr('Connecting to Gateway...', 'গেটওয়েতে যুক্ত হচ্ছে...')
+                : tr(
+                    `Pay ${formatPrice(listing.price)} via ${gateway === 'stripe' ? 'Stripe' : 'SSLCommerz'}`,
+                    `${gateway === 'stripe' ? 'Stripe' : 'SSLCommerz'} দিয়ে ${formatPrice(listing.price)} পে করুন`,
+                  )}
             </Button>
 
             <p className="mt-3 text-center text-[11px] text-[var(--muted)]">

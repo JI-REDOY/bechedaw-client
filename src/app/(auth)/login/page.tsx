@@ -11,12 +11,13 @@ import { LanguageToggle } from '@/components/shared/LanguageToggle';
 import { Button } from '@/components/ui/Button';
 import { authClient, setStoredJwt } from '@/lib/auth-client';
 import { useAuth } from '@/components/providers/AuthProvider';
+import { useLanguage } from '@/components/providers/LanguageProvider';
 import type { UserRole } from '@/types';
 
 const DEMO_ACCOUNTS = [
-  { label: 'Admin', email: 'admin@bechedaw.com', pass: 'Admin123' },
-  { label: 'Seller', email: 'seller@bechedaw.com', pass: 'Seller123' },
-  { label: 'Buyer', email: 'buyer@bechedaw.com', pass: 'Buyer123' },
+  { label: 'Admin', bn: 'অ্যাডমিন', email: 'admin@bechedaw.com', pass: 'Admin123' },
+  { label: 'Seller', bn: 'সেলার', email: 'seller@bechedaw.com', pass: 'Seller123' },
+  { label: 'Buyer', bn: 'ক্রেতা', email: 'buyer@bechedaw.com', pass: 'Buyer123' },
 ];
 
 function getRoleDefaultDashboard(role: UserRole): string {
@@ -47,6 +48,7 @@ function LoginFormInner() {
   const searchParams = useSearchParams();
   const nextPath = searchParams.get('next');
   const { refreshUser } = useAuth();
+  const { lang, tr } = useLanguage();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -112,15 +114,20 @@ function LoginFormInner() {
         </div>
 
         <h1 className="mt-6 text-center text-2xl font-extrabold tracking-tight text-[var(--ink)]">
-          Sign in to your account
+          {tr('Sign in to your account', 'আপনার অ্যাকাউন্টে লগইন করুন')}
         </h1>
         <p className="mt-1.5 text-center text-sm text-[var(--muted)]">
-          Access your orders, listings, wishlist, and real-time chats.
+          {tr(
+            'Access your orders, listings, wishlist, and real-time chats.',
+            'অর্ডার, লিস্টিং, উইশলিস্ট ও লাইভ চ্যাট দেখুন।',
+          )}
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label className="text-xs font-bold text-[var(--muted)]">Email Address</label>
+            <label className="text-xs font-bold text-[var(--muted)]">
+              {tr('Email Address', 'ইমেইল ঠিকানা')}
+            </label>
             <input
               type="email"
               required
@@ -133,14 +140,16 @@ function LoginFormInner() {
           </div>
 
           <div>
-            <label className="text-xs font-bold text-[var(--muted)]">Password</label>
+            <label className="text-xs font-bold text-[var(--muted)]">
+              {tr('Password', 'পাসওয়ার্ড')}
+            </label>
             <div className="relative mt-1.5">
               <input
                 type={showPass ? 'text' : 'password'}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
+                placeholder={tr('Enter your password', 'পাসওয়ার্ড লিখুন')}
                 className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] pl-3.5 pr-10 text-sm focus:border-[var(--brand)] focus:outline-none"
               />
               <button
@@ -156,24 +165,24 @@ function LoginFormInner() {
 
           <Button size="lg" type="submit" disabled={loading} className="w-full">
             <LogIn className="h-4 w-4" />
-            {loading ? 'Signing in...' : 'Log in'}
+            {loading ? tr('Signing in...', 'লগইন হচ্ছে...') : tr('Log in', 'লগইন করুন')}
           </Button>
         </form>
 
         <div className="my-5 flex items-center gap-3 text-xs text-[var(--subtle)]">
           <div className="h-px flex-1 bg-[var(--border)]" />
-          <span>or</span>
+          <span>{tr('or', 'অথবা')}</span>
           <div className="h-px flex-1 bg-[var(--border)]" />
         </div>
 
         <Button variant="secondary" className="w-full" onClick={handleGoogleLogin}>
-          Continue with Google
+          {tr('Continue with Google', 'Google দিয়ে চালিয়ে যান')}
         </Button>
 
         {/* Quick Demo Credential Buttons */}
         <div className="mt-6 rounded-2xl border border-[var(--border-soft)] bg-[var(--surface-soft)] p-3.5">
           <div className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
-            Quick Test Credentials
+            {tr('Quick Test Credentials', 'দ্রুত টেস্ট লগইন')}
           </div>
           <div className="mt-2 grid grid-cols-3 gap-2">
             {DEMO_ACCOUNTS.map((acc) => (
@@ -186,16 +195,16 @@ function LoginFormInner() {
                 }}
                 className="rounded-lg border border-[var(--border)] bg-[var(--surface)] py-1.5 text-xs font-bold text-[var(--brand-text)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] cursor-pointer"
               >
-                {acc.label}
+                {lang === 'bn' ? acc.bn : acc.label}
               </button>
             ))}
           </div>
         </div>
 
         <p className="mt-6 text-center text-sm text-[var(--muted)]">
-          New to Bechedaw.com?{' '}
+          {tr('New to Bechedaw.com?', 'Bechedaw.com-এ নতুন?')}{' '}
           <Link href="/register" className="font-bold text-[var(--brand-text)] hover:underline">
-            Create an account
+            {tr('Create an account', 'অ্যাকাউন্ট খুলুন')}
           </Link>
         </p>
       </div>

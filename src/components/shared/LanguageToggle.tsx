@@ -17,7 +17,8 @@ export function LanguageToggle({
   return (
     <div
       role="group"
-      aria-label="Language switcher"
+      aria-label="Language switcher: English or Bangla"
+      title="Switch language: English / বাংলা"
       className={cn(
         'relative inline-grid shrink-0 grid-cols-2 items-center rounded-full border border-[var(--border)] bg-[var(--surface-soft)] p-[3px]',
         compact ? 'h-8 w-[66px]' : 'h-9 w-[78px]',

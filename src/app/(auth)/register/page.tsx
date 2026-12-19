@@ -11,12 +11,14 @@ import { LanguageToggle } from '@/components/shared/LanguageToggle';
 import { Button } from '@/components/ui/Button';
 import { authClient, fetchAndStoreJwt, setStoredJwt } from '@/lib/auth-client';
 import { useAuth } from '@/components/providers/AuthProvider';
+import { useLanguage } from '@/components/providers/LanguageProvider';
 
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z]).{6,}$/;
 
 export default function RegisterPage() {
   const router = useRouter();
   const { refreshUser } = useAuth();
+  const { tr } = useLanguage();
 
   const [roleChoice, setRoleChoice] = useState<'user' | 'seller'>('user');
   const [name, setName] = useState('');
@@ -89,10 +91,13 @@ export default function RegisterPage() {
         </div>
 
         <h1 className="mt-5 text-center text-2xl font-extrabold tracking-tight text-[var(--ink)]">
-          Create your Bechedaw account
+          {tr('Create your Bechedaw account', 'Bechedaw অ্যাকাউন্ট খুলুন')}
         </h1>
         <p className="mt-1 text-center text-sm text-[var(--muted)]">
-          Choose how you want to participate in our verified community marketplace.
+          {tr(
+            'Choose how you want to participate in our verified community marketplace.',
+            'আপনি ক্রেতা নাকি বিক্রেতা হিসেবে যুক্ত হতে চান তা বেছে নিন।',
+          )}
         </p>
 
         {/* Role Selector */}
@@ -107,8 +112,12 @@ export default function RegisterPage() {
             }`}
           >
             <ShoppingBag className="h-5 w-5 text-[var(--brand-text)]" />
-            <div className="mt-2 text-sm font-extrabold text-[var(--ink)]">I want to Buy</div>
-            <div className="text-[11px] text-[var(--muted)]">Active immediately</div>
+            <div className="mt-2 text-sm font-extrabold text-[var(--ink)]">
+              {tr('I want to Buy', 'আমি কিনতে চাই')}
+            </div>
+            <div className="text-[11px] text-[var(--muted)]">
+              {tr('Active immediately', 'সাথে সাথেই সক্রিয়')}
+            </div>
           </button>
 
           <button
@@ -121,37 +130,47 @@ export default function RegisterPage() {
             }`}
           >
             <Store className="h-5 w-5 text-[var(--brand-text)]" />
-            <div className="mt-2 text-sm font-extrabold text-[var(--ink)]">I want to Sell</div>
-            <div className="text-[11px] text-[var(--accent)] font-semibold">Requires Admin Approval</div>
+            <div className="mt-2 text-sm font-extrabold text-[var(--ink)]">
+              {tr('I want to Sell', 'আমি বিক্রি করতে চাই')}
+            </div>
+            <div className="text-[11px] font-semibold text-[var(--accent)]">
+              {tr('Requires Admin Approval', 'অ্যাডমিন অনুমোদন প্রয়োজন')}
+            </div>
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <label className="text-xs font-bold text-[var(--muted)]">Full Name *</label>
+            <label className="text-xs font-bold text-[var(--muted)]">
+              {tr('Full Name *', 'পুরো নাম *')}
+            </label>
             <input
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g., Rafiq Ahmed"
+              placeholder={tr('e.g., Rafiq Ahmed', 'যেমন: রফিক আহমেদ')}
               className="mt-1.5 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm focus:border-[var(--brand)] focus:outline-none"
             />
           </div>
 
           {roleChoice === 'seller' && (
             <div>
-              <label className="text-xs font-bold text-[var(--muted)]">Store / Business Name</label>
+              <label className="text-xs font-bold text-[var(--muted)]">
+                {tr('Store / Business Name', 'দোকান / ব্যবসার নাম')}
+              </label>
               <input
                 value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)}
-                placeholder="e.g., Dhaka Tech Vault"
+                placeholder={tr('e.g., Dhaka Tech Vault', 'যেমন: ঢাকা টেক ভল্ট')}
                 className="mt-1.5 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm focus:border-[var(--brand)] focus:outline-none"
               />
             </div>
           )}
 
           <div>
-            <label className="text-xs font-bold text-[var(--muted)]">Email Address *</label>
+            <label className="text-xs font-bold text-[var(--muted)]">
+              {tr('Email Address *', 'ইমেইল ঠিকানা *')}
+            </label>
             <input
               type="email"
               required
@@ -165,21 +184,24 @@ export default function RegisterPage() {
 
           <div>
             <label className="text-xs font-bold text-[var(--muted)]">
-              Password * (min 6 chars, 1 uppercase, 1 lowercase)
+              {tr(
+                'Password * (min 6 chars, 1 uppercase, 1 lowercase)',
+                'পাসওয়ার্ড * (কমপক্ষে ৬ অক্ষর, ১টি বড় ও ১টি ছোট হাতের)',
+              )}
             </label>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Create a strong password"
+              placeholder={tr('Create a strong password', 'একটি শক্তিশালী পাসওয়ার্ড দিন')}
               className="mt-1.5 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm focus:border-[var(--brand)] focus:outline-none"
             />
           </div>
 
           <div>
             <label className="flex items-center gap-1.5 text-xs font-bold text-[var(--muted)]">
-              <Upload className="h-3.5 w-3.5" /> Profile Image URL (Optional)
+              <Upload className="h-3.5 w-3.5" /> {tr('Profile Image URL (Optional)', 'প্রোফাইল ছবির লিংক (ঐচ্ছিক)')}
             </label>
             <input
               type="url"
@@ -192,14 +214,14 @@ export default function RegisterPage() {
 
           <Button size="lg" type="submit" disabled={loading} className="w-full">
             <UserPlus className="h-4 w-4" />
-            {loading ? 'Creating Account...' : 'Create Account'}
+            {loading ? tr('Creating Account...', 'অ্যাকাউন্ট তৈরি হচ্ছে...') : tr('Create Account', 'অ্যাকাউন্ট খুলুন')}
           </Button>
         </form>
 
         <p className="mt-6 text-center text-sm text-[var(--muted)]">
-          Already registered?{' '}
+          {tr('Already registered?', 'আগেই অ্যাকাউন্ট আছে?')}{' '}
           <Link href="/login" className="font-bold text-[var(--brand-text)] hover:underline">
-            Sign in
+            {tr('Sign in', 'লগইন করুন')}
           </Link>
         </p>
       </div>

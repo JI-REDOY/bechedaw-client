@@ -310,3 +310,95 @@ export function formatNumberLocale(value: number, lang: LangCode): string {
 export function formatBDTLocale(amount: number, lang: LangCode): string {
   return `৳${formatNumberLocale(amount, lang)}`;
 }
+
+const CATEGORY_BN: Record<string, string> = {
+  electronics: 'ইলেকট্রনিক্স',
+  furniture: 'ফার্নিচার',
+  vehicles: 'যানবাহন',
+  books: 'বই',
+  fashion: 'ফ্যাশন',
+  'home appliances': 'হোম অ্যাপ্লায়েন্স',
+  sports: 'খেলাধুলা',
+  'musical instruments': 'বাদ্যযন্ত্র',
+  marketplace: 'মার্কেটপ্লেস',
+};
+
+export function translateCategory(name: string, lang: LangCode): string {
+  if (lang !== 'bn' || !name) return name;
+  return CATEGORY_BN[name.trim().toLowerCase()] || name;
+}
+
+const CONDITION_BN: Record<string, string> = {
+  new: 'নতুন',
+  'like-new': 'নতুনের মতো',
+  used: 'ব্যবহৃত',
+  refurbished: 'রিফার্বিশড',
+};
+
+export function translateCondition(cond: string, lang: LangCode): string {
+  const key = (cond || '').trim().toLowerCase();
+  if (lang === 'bn') return CONDITION_BN[key] || cond;
+  if (key === 'like-new') return 'Like New';
+  return key.charAt(0).toUpperCase() + key.slice(1);
+}
+
+const STATUS_BN: Record<string, string> = {
+  approved: 'অনুমোদিত',
+  active: 'সক্রিয়',
+  paid: 'পরিশোধিত',
+  unpaid: 'অপরিশোধিত',
+  delivered: 'ডেলিভার্ড',
+  confirmed: 'নিশ্চিত',
+  pending: 'অপেক্ষমাণ',
+  shipped: 'পাঠানো হয়েছে',
+  rejected: 'বাতিলকৃত',
+  cancelled: 'বাতিল',
+  failed: 'ব্যর্থ',
+  refunded: 'রিফান্ডকৃত',
+  sold: 'বিক্রিত',
+  inactive: 'নিষ্ক্রিয়',
+  banned: 'নিষিদ্ধ',
+  suspended: 'স্থগিত',
+  'good standing': 'ভালো অবস্থায়',
+};
+
+export function translateStatus(status: string, lang: LangCode): string {
+  const s = (status || '').trim().toLowerCase();
+  if (lang === 'bn') return STATUS_BN[s] || status.toUpperCase();
+  return s.toUpperCase();
+}
+
+const CITY_REPLACEMENTS: [RegExp, string][] = [
+  [/\bDhaka\b/gi, 'ঢাকা'],
+  [/\bChattogram\b|\bChittagong\b/gi, 'চট্টগ্রাম'],
+  [/\bSylhet\b/gi, 'সিলেট'],
+  [/\bRajshahi\b/gi, 'রাজশাহী'],
+  [/\bKhulna\b/gi, 'খুলনা'],
+  [/\bBarishal\b|\bBarisal\b/gi, 'বরিশাল'],
+  [/\bRangpur\b/gi, 'রংপুর'],
+  [/\bMymensingh\b/gi, 'ময়মনসিংহ'],
+  [/\bDhanmondi\b/gi, 'ধানমন্ডি'],
+  [/\bGulshan\b/gi, 'গুলশান'],
+  [/\bBanani\b/gi, 'বনানী'],
+  [/\bUttara\b/gi, 'উত্তরা'],
+  [/\bMirpur\b/gi, 'মিরপুর'],
+  [/\bMohammadpur\b/gi, 'মোহাম্মদপুর'],
+  [/\bAgrabad\b/gi, 'আগ্রাবাদ'],
+  [/\bSector\b/gi, 'সেক্টর'],
+];
+
+export function translateLocation(loc: string, lang: LangCode): string {
+  if (lang !== 'bn' || !loc) return loc;
+  let out = loc;
+  for (const [rx, bn] of CITY_REPLACEMENTS) {
+    out = out.replace(rx, bn);
+  }
+  return toBanglaDigits(out);
+}
+
+export function formatDateLocale(value: string | Date, lang: LangCode): string {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const str = d.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-US');
+  return lang === 'bn' ? toBanglaDigits(str) : str;
+}

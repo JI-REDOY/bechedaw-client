@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/Button';
 import { ListingCard } from '@/components/listings/ListingCard';
 import { ListingCardSkeleton, Skeleton } from '@/components/ui/Skeleton';
 import { useLanguage } from '@/components/providers/LanguageProvider';
-import { formatBDTLocale, formatNumberLocale } from '@/lib/i18n';
+import { formatBDTLocale, formatNumberLocale, translateCategory, translateLocation } from '@/lib/i18n';
 import { apiFetch } from '@/lib/api';
 import type { Category, Listing, Review } from '@/types';
 
@@ -356,9 +356,9 @@ export default function HomePage() {
                   <div className="truncate text-[13px] font-bold leading-tight sm:text-[14.5px]">
                     {heroTiles[0].title}
                   </div>
-                  <div className="truncate text-[11px] text-white/85">{heroTiles[0].location}</div>
+                  <div className="truncate text-[11px] text-white/85">{translateLocation(heroTiles[0].location, lang)}</div>
                 </div>
-                <span className="shrink-0 rounded-full border border-white/25 bg-[#0A1C18]/75 px-2.5 py-0.5 text-[11.5px] font-bold backdrop-blur-md tabular-nums sm:text-[13px]">
+                <span className="font-price shrink-0 rounded-full border border-white/25 bg-[#0A1C18]/75 px-2.5 py-0.5 text-[11.5px] font-bold backdrop-blur-md sm:text-[13px]">
                   {formatBDTLocale(heroTiles[0].price, lang)}
                 </span>
               </div>
@@ -383,10 +383,10 @@ export default function HomePage() {
                       {tile.title}
                     </div>
                     <div className="truncate text-[10.5px] text-white/85 sm:text-[11px]">
-                      {tile.location}
+                      {translateLocation(tile.location, lang)}
                     </div>
                   </div>
-                  <span className="shrink-0 rounded-full border border-white/25 bg-[#0A1C18]/75 px-2 py-0.5 text-[10.5px] font-bold backdrop-blur-md tabular-nums sm:text-[12px]">
+                  <span className="font-price shrink-0 rounded-full border border-white/25 bg-[#0A1C18]/75 px-2 py-0.5 text-[10.5px] font-bold backdrop-blur-md sm:text-[12px]">
                     {formatBDTLocale(tile.price, lang)}
                   </span>
                 </div>
@@ -466,7 +466,7 @@ export default function HomePage() {
                     <div className="absolute bottom-3 left-3.5 right-3.5 flex items-end justify-between text-white sm:bottom-4 sm:left-[18px] sm:right-[18px]">
                       <div className="min-w-0">
                         <div className="font-display truncate text-[15.5px] font-bold leading-tight sm:text-[18.5px]">
-                          {cat.name}
+                          {translateCategory(cat.name, lang)}
                         </div>
                         <div className="mt-0.5 truncate text-[11px] text-white/85 tabular-nums sm:text-[12px]">
                           {formatNumberLocale(cat.listingCount ?? 0, lang)}{' '}
@@ -704,11 +704,11 @@ export default function HomePage() {
                         {aiMatch.title}
                       </div>
                       <div className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-[#A9C4BC]">
-                        <span className="font-bold text-[#5CE0C1] tabular-nums">
+                        <span className="font-price font-bold text-[#5CE0C1]">
                           {formatBDTLocale(aiMatch.price, lang)}
                         </span>
                         <span>&middot;</span>
-                        <span className="truncate">{aiMatch.location}</span>
+                        <span className="truncate">{translateLocation(aiMatch.location, lang)}</span>
                         <span className="hidden sm:inline">&middot;</span>
                         <span className="hidden sm:inline">{t('aiDockLive')}</span>
                       </div>

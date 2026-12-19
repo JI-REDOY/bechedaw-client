@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { useLanguage } from '@/components/providers/LanguageProvider';
-import { formatBDTLocale, toBanglaDigits } from '@/lib/i18n';
+import { formatBDTLocale, toBanglaDigits, translateCategory, translateLocation } from '@/lib/i18n';
 import type { Category, Listing } from '@/types';
 import type { MessageKey } from '@/lib/i18n';
 
@@ -137,20 +137,20 @@ export function ListingCard({
         <div className="flex items-baseline justify-between gap-1.5">
           <div className="min-w-0 tabular-nums">
             <span
-              className={`font-extrabold tracking-[-0.025em] text-[var(--ink)] ${
+              className={`font-price font-extrabold text-[var(--ink)] ${
                 compact ? 'text-[14px] sm:text-[16.5px]' : 'text-[14px] sm:text-[18px]'
               }`}
             >
               {formatBDTLocale(listing.price, lang)}
             </span>
             {hasPriceDrop && listing.previousPrice && (
-              <span className="ml-1.5 hidden text-[11px] font-medium text-[var(--subtle)] line-through sm:inline">
+              <span className="font-price ml-1.5 hidden text-[11px] font-medium text-[var(--subtle)] line-through sm:inline">
                 {formatBDTLocale(listing.previousPrice, lang)}
               </span>
             )}
           </div>
           <span className="hidden shrink-0 truncate text-[10.5px] font-bold text-[var(--brand-text)] sm:inline">
-            {categoryName}
+            {translateCategory(categoryName, lang)}
           </span>
         </div>
 
@@ -181,7 +181,7 @@ export function ListingCard({
               compact ? 'mb-1.5 sm:text-[11px]' : 'mb-2 sm:mb-2.5 sm:text-[11.5px]'
             }`}
           >
-            <span className="min-w-0 truncate">{listing.location}</span>
+            <span className="min-w-0 truncate">{translateLocation(listing.location, lang)}</span>
             {listing.sellerId?.sellerStatus === 'approved' && (
               <span className="shrink-0 font-bold text-[var(--brand-text)]">
                 ✓ {t('verified')}

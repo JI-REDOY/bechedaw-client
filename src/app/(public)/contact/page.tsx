@@ -5,8 +5,10 @@ import { motion } from 'framer-motion';
 import { Clock, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
+import { useLanguage } from '@/components/providers/LanguageProvider';
 
 export default function ContactPage() {
+  const { tr } = useLanguage();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('');
@@ -15,10 +17,15 @@ export default function ContactPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !message.trim()) {
-      toast.error('Please fill in all required fields.');
+      toast.error(tr('Please fill in all required fields.', 'অনুগ্রহ করে প্রয়োজনীয় সব ঘর পূরণ করুন।'));
       return;
     }
-    toast.success('Message received! Our marketplace support team will reply within 24 hours.');
+    toast.success(
+      tr(
+        'Message received! Our marketplace support team will reply within 24 hours.',
+        'আপনার মেসেজ পেয়েছি! ২৪ ঘণ্টার মধ্যে আমাদের সাপোর্ট টিম উত্তর দেবে।',
+      ),
+    );
     setName('');
     setEmail('');
     setSubject('');
@@ -36,37 +43,39 @@ export default function ContactPage() {
         >
           <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--brand-text)]">
             <span className="h-[7px] w-[7px] rounded-full bg-[var(--honey)] shadow-[0_0_0_3px_var(--honey-soft)]" />
-            Contact &amp; Support
+            {tr('Contact & Support', 'যোগাযোগ ও সাপোর্ট')}
           </div>
           <h1 className="font-display mt-2 text-3xl font-extrabold tracking-tight text-[var(--ink)]">
-            How can we help you?
+            {tr('How can we help you?', 'আমরা কীভাবে সাহায্য করতে পারি?')}
           </h1>
           <p className="mt-2.5 text-sm leading-relaxed text-[var(--muted)]">
-            Questions about seller verification, order disputes, refunds, or listing moderation?
-            Reach out to the Bechedaw.com moderation team directly.
+            {tr(
+              'Questions about seller verification, order disputes, refunds, or listing moderation? Reach out to the Bechedaw.com moderation team directly.',
+              'সেলার ভেরিফিকেশন, অর্ডার সমস্যা, রিফান্ড বা লিস্টিং অনুমোদন নিয়ে কোনো প্রশ্ন? সরাসরি Bechedaw.com টিমের সাথে যোগাযোগ করুন।',
+            )}
           </p>
 
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
             {[
               {
                 icon: <MapPin className="h-4 w-4 text-[var(--brand-text)]" />,
-                label: 'Office',
-                val: 'Road 11, Banani, Dhaka, Bangladesh',
+                label: tr('Office', 'অফিস'),
+                val: tr('Road 11, Banani, Dhaka, Bangladesh', 'রোড ১১, বনানী, ঢাকা, বাংলাদেশ'),
               },
               {
                 icon: <Mail className="h-4 w-4 text-[var(--brand-text)]" />,
-                label: 'Email',
+                label: tr('Email', 'ইমেইল'),
                 val: 'support@bechedaw.com',
               },
               {
                 icon: <Phone className="h-4 w-4 text-[var(--brand-text)]" />,
-                label: 'Hotline',
+                label: tr('Hotline', 'হটলাইন'),
                 val: '+880 9612-004820',
               },
               {
                 icon: <Clock className="h-4 w-4 text-[var(--brand-text)]" />,
-                label: 'Support Hours',
-                val: 'Sat–Thu, 9:00 AM – 8:00 PM BST',
+                label: tr('Support Hours', 'সাপোর্ট সময়'),
+                val: tr('Sat–Thu, 9:00 AM – 8:00 PM BST', 'শনি–বৃহস্পতি, সকাল ৯:০০ – রাত ৮:০০'),
               },
             ].map((row) => (
               <div
@@ -96,11 +105,13 @@ export default function ContactPage() {
             className="space-y-3.5 rounded-[26px] border border-[var(--border-soft)] bg-[var(--surface)] p-6 shadow-[var(--shadow-float)] sm:p-7"
           >
             <h2 className="font-display text-xl font-extrabold text-[var(--ink)]">
-              Send us a message
+              {tr('Send us a message', 'আমাদের মেসেজ পাঠান')}
             </h2>
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
-                <label className="text-xs font-bold text-[var(--muted)]">Your Name *</label>
+                <label className="text-xs font-bold text-[var(--muted)]">
+                  {tr('Your Name *', 'আপনার নাম *')}
+                </label>
                 <input
                   required
                   value={name}
@@ -109,7 +120,9 @@ export default function ContactPage() {
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-[var(--muted)]">Email Address *</label>
+                <label className="text-xs font-bold text-[var(--muted)]">
+                  {tr('Email Address *', 'ইমেইল ঠিকানা *')}
+                </label>
                 <input
                   type="email"
                   required
@@ -121,27 +134,34 @@ export default function ContactPage() {
               </div>
             </div>
             <div>
-              <label className="text-xs font-bold text-[var(--muted)]">Subject</label>
+              <label className="text-xs font-bold text-[var(--muted)]">
+                {tr('Subject', 'বিষয়')}
+              </label>
               <input
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                placeholder="Order inquiry, Seller approval, Feedback..."
+                placeholder={tr(
+                  'Order inquiry, Seller approval, Feedback...',
+                  'অর্ডার সহায়তা, সেলার অনুমোদন, মতামত...',
+                )}
                 className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
               />
             </div>
             <div>
-              <label className="text-xs font-bold text-[var(--muted)]">Message *</label>
+              <label className="text-xs font-bold text-[var(--muted)]">
+                {tr('Message *', 'মেসেজ *')}
+              </label>
               <textarea
                 required
                 rows={4}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="Describe your question or issue..."
+                placeholder={tr('Describe your question or issue...', 'আপনার প্রশ্ন বা সমস্যা লিখুন...')}
                 className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] p-3.5 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
               />
             </div>
             <Button size="md" type="submit" className="px-6">
-              <Send className="h-4 w-4" /> Send Message
+              <Send className="h-4 w-4" /> {tr('Send Message', 'মেসেজ পাঠান')}
             </Button>
           </form>
         </motion.div>
