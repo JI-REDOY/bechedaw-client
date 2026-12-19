@@ -98,7 +98,7 @@ export function ListingCard({
       <Link
         href={`/listings/${listing._id}`}
         className={`relative block w-full overflow-hidden bg-[var(--surface-soft)] ${
-          compact ? 'aspect-[4/3] lg:aspect-auto lg:min-h-[150px] lg:flex-1' : 'aspect-[4/3]'
+          compact ? 'aspect-[4/3] lg:aspect-auto lg:min-h-[120px] lg:flex-1' : 'aspect-[4/3]'
         }`}
       >
         <img
@@ -133,12 +133,12 @@ export function ListingCard({
         </button>
       </Link>
 
-      <div className={`flex flex-col ${compact ? 'p-2.5 lg:shrink-0 lg:p-3.5' : 'flex-1 p-2.5 sm:p-[15px]'}`}>
+      <div className={`flex flex-col ${compact ? 'p-2.5 lg:shrink-0 lg:p-3' : 'flex-1 p-2.5 sm:p-[15px]'}`}>
         <div className="flex items-baseline justify-between gap-1.5">
           <div className="min-w-0 tabular-nums">
             <span
               className={`font-extrabold tracking-[-0.025em] text-[var(--ink)] ${
-                compact ? 'text-[14px] sm:text-[17px]' : 'text-[14px] sm:text-[18px]'
+                compact ? 'text-[14px] sm:text-[16.5px]' : 'text-[14px] sm:text-[18px]'
               }`}
             >
               {formatBDTLocale(listing.price, lang)}
@@ -156,8 +156,8 @@ export function ListingCard({
 
         <Link href={`/listings/${listing._id}`}>
           <h3
-            className={`line-clamp-1 font-bold leading-snug text-[var(--ink)] transition-colors group-hover:text-[var(--brand-text)] ${
-              compact ? 'mt-1 text-[12px] sm:text-[14px]' : 'mt-1 text-[12px] sm:mt-1.5 sm:text-[14px]'
+            className={`truncate font-bold leading-snug text-[var(--ink)] transition-colors group-hover:text-[var(--brand-text)] ${
+              compact ? 'mt-0.5 text-[12px] sm:text-[13.5px]' : 'mt-1 text-[12px] sm:mt-1.5 sm:text-[14px]'
             }`}
           >
             {listing.title}
@@ -165,7 +165,7 @@ export function ListingCard({
         </Link>
 
         {compact ? (
-          <p className="mt-0.5 hidden line-clamp-1 text-[11.5px] leading-snug text-[var(--muted)] xl:block">
+          <p className="mt-0.5 hidden truncate text-[11px] leading-snug text-[var(--muted)] xl:block">
             {listing.description}
           </p>
         ) : (
@@ -174,11 +174,11 @@ export function ListingCard({
           </p>
         )}
 
-        <div className={compact ? 'pt-2' : 'mt-auto pt-2 sm:pt-3'}>
-          <div className={`h-px bg-[var(--border-soft)] ${compact ? 'mb-2' : 'mb-1.5 sm:mb-2.5'}`} />
+        <div className={compact ? 'pt-1.5' : 'mt-auto pt-2 sm:pt-3'}>
+          <div className={`h-px bg-[var(--border-soft)] ${compact ? 'mb-1.5' : 'mb-1.5 sm:mb-2.5'}`} />
           <div
             className={`flex items-center justify-between gap-1.5 text-[9.5px] text-[var(--muted)] ${
-              compact ? 'mb-2 sm:text-[11px]' : 'mb-2 sm:mb-2.5 sm:text-[11.5px]'
+              compact ? 'mb-1.5 sm:text-[11px]' : 'mb-2 sm:mb-2.5 sm:text-[11.5px]'
             }`}
           >
             <span className="min-w-0 truncate">{listing.location}</span>
@@ -192,7 +192,7 @@ export function ListingCard({
           <div
             className={`grid gap-1.5 ${
               compact
-                ? 'grid-cols-[1fr_30px] lg:grid-cols-[1fr_34px]'
+                ? 'grid-cols-[1fr_30px] lg:grid-cols-[1fr_32px]'
                 : 'grid-cols-[1fr_30px] sm:grid-cols-[1fr_38px] sm:gap-[7px]'
             }`}
           >
@@ -200,7 +200,7 @@ export function ListingCard({
               href={`/listings/${listing._id}`}
               className={`flex items-center justify-center rounded-[8px] border border-[var(--border-soft)] bg-[var(--surface-soft)] font-bold text-[var(--ink)] transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand)] hover:text-[var(--brand-ink)] ${
                 compact
-                  ? 'h-[30px] text-[10.5px] lg:h-[34px] lg:rounded-[10px] lg:text-[12px]'
+                  ? 'h-[30px] text-[10.5px] lg:h-[32px] lg:rounded-[9px] lg:text-[11.5px]'
                   : 'h-[30px] text-[10.5px] sm:h-[36px] sm:rounded-[10px] sm:text-[12px]'
               }`}
             >
@@ -212,7 +212,7 @@ export function ListingCard({
               aria-label={t('askSeller')}
               className={`flex items-center justify-center rounded-[8px] border border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--brand-text)] transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] ${
                 compact
-                  ? 'h-[30px] lg:h-[34px] lg:rounded-[10px]'
+                  ? 'h-[30px] lg:h-[32px] lg:rounded-[9px]'
                   : 'h-[30px] sm:h-[36px] sm:rounded-[10px]'
               }`}
             >

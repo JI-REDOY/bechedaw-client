@@ -25,10 +25,10 @@ const SORT_OPTIONS = [
 ];
 
 const BUDGET_PRESETS = [
-  { label: 'Under ৳5k', min: '', max: '5000' },
-  { label: '৳5k – 20k', min: '5000', max: '20000' },
-  { label: '৳20k – 50k', min: '20000', max: '50000' },
-  { label: '৳50k+', min: '50000', max: '' },
+  { label: '<5k', min: '', max: '5000' },
+  { label: '5–20k', min: '5000', max: '20000' },
+  { label: '20–50k', min: '20000', max: '50000' },
+  { label: '50k+', min: '50000', max: '' },
 ];
 
 const QUICK_CITIES = [
@@ -135,296 +135,279 @@ function BrowseListingsContent() {
   };
 
   const FilterPanel = (
-    <div className="flex min-h-full flex-col gap-3.5">
-      <div className="flex items-center justify-between border-b border-[var(--border-soft)] pb-2.5">
-        <div className="flex items-center gap-2 text-sm font-extrabold text-[var(--ink)]">
-          <SlidersHorizontal className="h-4 w-4 text-[var(--brand-text)]" />
-          Filters
-          {activeFilterCount > 0 && (
-            <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand)] px-1 text-[10px] font-bold text-[var(--brand-ink)] tabular-nums">
-              {activeFilterCount}
-            </span>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={resetFilters}
-          className="inline-flex items-center gap-1 text-xs font-bold text-[var(--brand-text)] hover:underline cursor-pointer"
-        >
-          <RotateCcw className="h-3 w-3" /> Reset
-        </button>
-      </div>
-
-      {/* Search */}
-      <div>
-        <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
-          Keyword Search
-        </label>
-        <div className="relative mt-1.5">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => {
-              setPage(1);
-              setSearch(e.target.value);
-            }}
-            placeholder="Title or description..."
-            className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] pl-8.5 pr-3 text-xs font-medium text-[var(--ink)] placeholder:text-[var(--subtle)] focus:border-[var(--brand)] focus:outline-none"
-          />
-        </div>
-      </div>
-
-      {/* Category — clean full-width rows (zero truncation!) */}
-      <div>
-        <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
-          Category
-        </label>
-        <div className="mt-1.5 space-y-0.5">
+    <div className="flex h-full flex-col justify-between gap-2">
+      <div className="space-y-2">
+        <div className="flex items-center justify-between border-b border-[var(--border-soft)] pb-1.5">
+          <div className="flex items-center gap-2 text-[13px] font-extrabold text-[var(--ink)]">
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--brand-text)]" />
+            Filters
+            {activeFilterCount > 0 && (
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand)] px-1 text-[10px] font-bold text-[var(--brand-ink)] tabular-nums">
+                {activeFilterCount}
+              </span>
+            )}
+          </div>
           <button
             type="button"
-            onClick={() => {
-              setPage(1);
-              setCategory('');
-            }}
-            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${
-              category === ''
-                ? 'bg-[var(--brand)] font-bold text-[var(--brand-ink)]'
-                : 'text-[var(--ink)] hover:bg-[var(--surface-soft)]'
-            }`}
+            onClick={resetFilters}
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--brand-text)] hover:underline cursor-pointer"
           >
-            <span>All Categories</span>
-            <span
-              className={`text-[11px] tabular-nums ${
-                category === '' ? 'text-[var(--brand-ink)]/85' : 'text-[var(--muted)]'
+            <RotateCcw className="h-3 w-3" /> Reset
+          </button>
+        </div>
+
+        {/* Category — clean full-width compact rows */}
+        <div>
+          <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+            Category
+          </label>
+          <div className="mt-1 space-y-[2px]">
+            <button
+              type="button"
+              onClick={() => {
+                setPage(1);
+                setCategory('');
+              }}
+              className={`flex h-[24px] w-full items-center justify-between rounded-lg px-2.5 text-left text-[11.5px] transition-colors cursor-pointer ${
+                category === ''
+                  ? 'bg-[var(--brand)] font-bold text-[var(--brand-ink)]'
+                  : 'text-[var(--ink)] hover:bg-[var(--surface-soft)]'
               }`}
             >
-              {meta.total}
-            </span>
-          </button>
-          {categories.map((cat) => {
-            const isActive = category === cat.slug || category === cat._id;
-            return (
-              <button
-                key={cat._id}
-                type="button"
-                onClick={() => {
-                  setPage(1);
-                  setCategory(isActive ? '' : cat.slug);
-                }}
-                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${
-                  isActive
-                    ? 'bg-[var(--brand)] font-bold text-[var(--brand-ink)]'
-                    : 'text-[var(--ink)] hover:bg-[var(--surface-soft)]'
+              <span>All Categories</span>
+              <span
+                className={`text-[10px] font-bold tabular-nums ${
+                  category === '' ? 'text-[var(--brand-ink)]/85' : 'text-[var(--muted)]'
                 }`}
               >
-                <span className="truncate">{cat.name}</span>
-                <span
-                  className={`rounded-full px-1.5 py-[1px] text-[10.5px] font-semibold tabular-nums ${
+                {meta.total}
+              </span>
+            </button>
+            {categories.map((cat) => {
+              const isActive = category === cat.slug || category === cat._id;
+              return (
+                <button
+                  key={cat._id}
+                  type="button"
+                  onClick={() => {
+                    setPage(1);
+                    setCategory(isActive ? '' : cat.slug);
+                  }}
+                  className={`flex h-[24px] w-full items-center justify-between rounded-lg px-2.5 text-left text-[11.5px] transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-white/20 text-[var(--brand-ink)]'
-                      : 'bg-[var(--surface-soft)] text-[var(--muted)]'
+                      ? 'bg-[var(--brand)] font-bold text-[var(--brand-ink)]'
+                      : 'text-[var(--ink)] hover:bg-[var(--surface-soft)]'
                   }`}
                 >
-                  {cat.listingCount ?? 0}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Price Range + Clean 2x2 Budget Presets */}
-      <div>
-        <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
-          Price Range (BDT)
-        </label>
-        <div className="mt-1.5 grid grid-cols-2 gap-2">
-          <input
-            type="number"
-            min={0}
-            value={minPrice}
-            onChange={(e) => {
-              setPage(1);
-              setMinPrice(e.target.value);
-            }}
-            placeholder="Min ৳"
-            className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-2.5 text-xs text-[var(--ink)] tabular-nums focus:border-[var(--brand)] focus:outline-none"
-          />
-          <input
-            type="number"
-            min={0}
-            value={maxPrice}
-            onChange={(e) => {
-              setPage(1);
-              setMaxPrice(e.target.value);
-            }}
-            placeholder="Max ৳"
-            className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-2.5 text-xs text-[var(--ink)] tabular-nums focus:border-[var(--brand)] focus:outline-none"
-          />
-        </div>
-        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-          {BUDGET_PRESETS.map((bp) => {
-            const active = minPrice === bp.min && maxPrice === bp.max;
-            return (
-              <button
-                key={bp.label}
-                type="button"
-                onClick={() => {
-                  setPage(1);
-                  if (active) {
-                    setMinPrice('');
-                    setMaxPrice('');
-                  } else {
-                    setMinPrice(bp.min);
-                    setMaxPrice(bp.max);
-                  }
-                }}
-                className={`rounded-lg border py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
-                    : 'border-[var(--border-soft)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
-                }`}
-              >
-                {bp.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Condition — Neat 2x2 Grid (zero lonely orphan pill!) */}
-      <div>
-        <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
-          Condition
-        </label>
-        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-          {CONDITIONS.map((c) => {
-            const active = selectedConditions.includes(c.value);
-            return (
-              <button
-                key={c.value}
-                type="button"
-                onClick={() => toggleCondition(c.value)}
-                className={`rounded-lg border py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
-                  active
-                    ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)]'
-                    : 'border-[var(--border-soft)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
-                }`}
-              >
-                {c.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Location + Quick Cities */}
-      <div>
-        <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
-          Location
-        </label>
-        <input
-          type="text"
-          list="bechedaw-locations"
-          value={location}
-          onChange={(e) => {
-            setPage(1);
-            setLocation(e.target.value);
-          }}
-          placeholder="e.g., Dhaka, Chattogram..."
-          className="mt-1.5 h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-xs text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
-        />
-        <datalist id="bechedaw-locations">
-          {locations.map((loc) => (
-            <option key={loc} value={loc} />
-          ))}
-        </datalist>
-        <div className="mt-1.5 grid grid-cols-4 gap-1">
-          {QUICK_CITIES.map((city) => {
-            const active = location.toLowerCase() === city.value.toLowerCase();
-            return (
-              <button
-                key={city.value}
-                type="button"
-                onClick={() => {
-                  setPage(1);
-                  setLocation(active ? '' : city.value);
-                }}
-                className={`rounded-md border py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
-                    : 'border-[var(--border-soft)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
-                }`}
-              >
-                {city.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Featured Only Toggle */}
-      <button
-        type="button"
-        onClick={() => {
-          setPage(1);
-          setFeaturedOnly((v) => !v);
-        }}
-        className={`mt-auto flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer ${
-          featuredOnly
-            ? 'border-[var(--honey)]/60 bg-[var(--honey-soft)]'
-            : 'border-[var(--border-soft)] bg-[var(--band)] hover:border-[var(--brand)]/40'
-        }`}
-      >
-        <span className="flex items-center gap-2 text-xs font-bold text-[var(--ink)]">
-          <Star
-            className={`h-4 w-4 shrink-0 ${
-              featuredOnly
-                ? 'fill-[#B47710] text-[#B47710] dark:fill-[var(--honey)] dark:text-[var(--honey)]'
-                : 'text-[var(--muted)]'
-            }`}
-          />
-          Featured only
-        </span>
-        <span
-          className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
-            featuredOnly ? 'bg-[var(--brand)]' : 'bg-[var(--border)]'
-          }`}
-        >
-          <span
-            className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
-              featuredOnly ? 'left-[18px]' : 'left-0.5'
-            }`}
-          />
-        </span>
-      </button>
-
-      {/* Bottom AI Dock Card */}
-      <div className="panel-forest flex items-center justify-between gap-2.5 rounded-2xl px-3.5 py-3 text-white">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.08em] text-[#F6CA70]">
-            <Sparkles className="h-3 w-3" />
-            Bechedaw AI
+                  <span className="truncate">{cat.name}</span>
+                  <span
+                    className={`rounded-full px-1.5 text-[10px] font-semibold tabular-nums ${
+                      isActive
+                        ? 'bg-white/20 text-[var(--brand-ink)]'
+                        : 'bg-[var(--surface-soft)] text-[var(--muted)]'
+                    }`}
+                  >
+                    {cat.listingCount ?? 0}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          <div className="truncate text-[11px] text-[#A9C4BC]">Ask by budget &amp; city</div>
         </div>
+
+        {/* Price Range + Clean 2x2 Budget Presets */}
+        <div>
+          <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+            Price Range (BDT)
+          </label>
+          <div className="mt-1 grid grid-cols-2 gap-1.5">
+            <input
+              type="number"
+              min={0}
+              value={minPrice}
+              onChange={(e) => {
+                setPage(1);
+                setMinPrice(e.target.value);
+              }}
+              placeholder="Min ৳"
+              className="h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--band)] px-2.5 text-xs text-[var(--ink)] tabular-nums focus:border-[var(--brand)] focus:outline-none"
+            />
+            <input
+              type="number"
+              min={0}
+              value={maxPrice}
+              onChange={(e) => {
+                setPage(1);
+                setMaxPrice(e.target.value);
+              }}
+              placeholder="Max ৳"
+              className="h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--band)] px-2.5 text-xs text-[var(--ink)] tabular-nums focus:border-[var(--brand)] focus:outline-none"
+            />
+          </div>
+          <div className="mt-1 grid grid-cols-4 gap-1">
+            {BUDGET_PRESETS.map((bp) => {
+              const active = minPrice === bp.min && maxPrice === bp.max;
+              return (
+                <button
+                  key={bp.label}
+                  type="button"
+                  onClick={() => {
+                    setPage(1);
+                    if (active) {
+                      setMinPrice('');
+                      setMaxPrice('');
+                    } else {
+                      setMinPrice(bp.min);
+                      setMaxPrice(bp.max);
+                    }
+                  }}
+                  className={`rounded-md border py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
+                      : 'border-[var(--border-soft)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {bp.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Condition — Neat 2x2 Grid */}
+        <div>
+          <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+            Condition
+          </label>
+          <div className="mt-1 grid grid-cols-2 gap-1.5">
+            {CONDITIONS.map((c) => {
+              const active = selectedConditions.includes(c.value);
+              return (
+                <button
+                  key={c.value}
+                  type="button"
+                  onClick={() => toggleCondition(c.value)}
+                  className={`rounded-lg border py-1 text-[10.5px] font-bold transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)]'
+                      : 'border-[var(--border-soft)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {c.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Location + Quick Cities */}
+        <div>
+          <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+            Location
+          </label>
+          <input
+            type="text"
+            list="bechedaw-locations"
+            value={location}
+            onChange={(e) => {
+              setPage(1);
+              setLocation(e.target.value);
+            }}
+            placeholder="e.g., Dhaka, Chattogram..."
+            className="mt-1 h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--band)] px-2.5 text-xs text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
+          />
+          <datalist id="bechedaw-locations">
+            {locations.map((loc) => (
+              <option key={loc} value={loc} />
+            ))}
+          </datalist>
+          <div className="mt-1.5 grid grid-cols-4 gap-1">
+            {QUICK_CITIES.map((city) => {
+              const active = location.toLowerCase() === city.value.toLowerCase();
+              return (
+                <button
+                  key={city.value}
+                  type="button"
+                  onClick={() => {
+                    setPage(1);
+                    setLocation(active ? '' : city.value);
+                  }}
+                  className={`rounded-md border py-0.5 text-[9.5px] font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
+                      : 'border-[var(--border-soft)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {city.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Group: Featured Toggle + AI Dock */}
+      <div className="space-y-2 pt-1">
         <button
           type="button"
-          onClick={openAiDrawer}
-          className="h-8 shrink-0 rounded-full bg-[#F2B142] px-3.5 text-[11px] font-extrabold text-[#2B1C03] transition-all hover:brightness-95 cursor-pointer"
+          onClick={() => {
+            setPage(1);
+            setFeaturedOnly((v) => !v);
+          }}
+          className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left transition-colors cursor-pointer ${
+            featuredOnly
+              ? 'border-[var(--honey)]/60 bg-[var(--honey-soft)]'
+              : 'border-[var(--border-soft)] bg-[var(--band)] hover:border-[var(--brand)]/40'
+          }`}
         >
-          Ask &rarr;
+          <span className="flex items-center gap-1.5 text-[11.5px] font-bold text-[var(--ink)]">
+            <Star
+              className={`h-3.5 w-3.5 shrink-0 ${
+                featuredOnly
+                  ? 'fill-[#B47710] text-[#B47710] dark:fill-[var(--honey)] dark:text-[var(--honey)]'
+                  : 'text-[var(--muted)]'
+              }`}
+            />
+            Featured only
+          </span>
+          <span
+            className={`relative h-4 w-8 shrink-0 rounded-full transition-colors ${
+              featuredOnly ? 'bg-[var(--brand)]' : 'bg-[var(--border)]'
+            }`}
+          >
+            <span
+              className={`absolute top-0.5 h-3 w-3 rounded-full bg-white shadow-xs transition-transform ${
+                featuredOnly ? 'left-[18px]' : 'left-0.5'
+              }`}
+            />
+          </span>
         </button>
+
+        <div className="panel-forest flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-white">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-[0.08em] text-[#F6CA70]">
+              <Sparkles className="h-3 w-3" />
+              Bechedaw AI
+            </div>
+            <div className="truncate text-[10.5px] text-[#A9C4BC]">Ask by budget &amp; city</div>
+          </div>
+          <button
+            type="button"
+            onClick={openAiDrawer}
+            className="h-7 shrink-0 rounded-full bg-[#F2B142] px-3 text-[10.5px] font-extrabold text-[#2B1C03] transition-all hover:brightness-95 cursor-pointer"
+          >
+            Ask &rarr;
+          </button>
+        </div>
       </div>
     </div>
   );
 
   return (
-    <div className="mx-auto max-w-[1260px] px-4 py-6 sm:px-6 lg:flex lg:h-[calc(100vh-74px)] lg:flex-col lg:overflow-hidden lg:px-8 lg:py-4">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-soft)] pb-3">
+    <div className="mx-auto max-w-[1260px] px-4 py-5 sm:px-6 lg:flex lg:h-[calc(100vh-74px)] lg:flex-col lg:overflow-hidden lg:px-8 lg:py-3">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-soft)] pb-2.5">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <h1 className="font-display text-2xl font-extrabold tracking-tight text-[var(--ink)] sm:text-[26px]">
+          <h1 className="font-display text-xl font-extrabold tracking-tight text-[var(--ink)] sm:text-[24px]">
             Browse Verified Listings
           </h1>
           <span className="text-xs font-semibold text-[var(--muted)] tabular-nums">
@@ -432,7 +415,21 @@ function BrowseListingsContent() {
           </span>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
+          {/* Moved Keyword Search to Top Bar so Sidebar NEVER scrolls! */}
+          <div className="relative hidden sm:block">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => {
+                setPage(1);
+                setSearch(e.target.value);
+              }}
+              placeholder="Search title, desc..."
+              className="h-9 w-48 rounded-full border border-[var(--border)] bg-[var(--surface)] pl-8 pr-3 text-xs font-medium text-[var(--ink)] placeholder:text-[var(--subtle)] focus:border-[var(--brand)] focus:outline-none md:w-56"
+            />
+          </div>
           <Button
             variant="secondary"
             size="sm"
@@ -459,10 +456,10 @@ function BrowseListingsContent() {
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[264px_1fr]">
-        {/* Desktop Sidebar — balanced vertical rhythm, scrolls only on ultra-short laptops */}
+      <div className="mt-3 grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[264px_1fr]">
+        {/* Desktop Sidebar — ZERO scroll across 720p, 820p, 900p, 1080p */}
         <aside className="hidden lg:block lg:h-full lg:min-h-0">
-          <div className="thin-scroll h-full overflow-y-auto rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)]">
+          <div className="flex h-full flex-col overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] px-3.5 py-3 shadow-[var(--shadow-card)]">
             {FilterPanel}
           </div>
         </aside>
@@ -479,6 +476,19 @@ function BrowseListingsContent() {
                 >
                   <X className="h-5 w-5" />
                 </button>
+              </div>
+              <div className="relative mb-3 sm:hidden">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => {
+                    setPage(1);
+                    setSearch(e.target.value);
+                  }}
+                  placeholder="Search title, desc..."
+                  className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] pl-8 pr-3 text-xs text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
+                />
               </div>
               {FilterPanel}
               <Button className="mt-6 w-full" onClick={() => setMobileFilters(false)}>
