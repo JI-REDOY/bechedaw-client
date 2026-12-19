@@ -3,11 +3,9 @@
 import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Eye, EyeOff, LogIn } from 'lucide-react';
+import { Eye, EyeOff, Lock, LogIn, Mail, Shield, ShoppingBag, Store } from 'lucide-react';
 import { toast } from 'sonner';
-import { BrandLogo } from '@/components/shared/BrandLogo';
-import { ThemeToggle } from '@/components/shared/ThemeToggle';
-import { LanguageToggle } from '@/components/shared/LanguageToggle';
+import { AuthShell } from '@/components/auth/AuthShell';
 import { Button } from '@/components/ui/Button';
 import { authClient, setStoredJwt } from '@/lib/auth-client';
 import { useAuth } from '@/components/providers/AuthProvider';
@@ -15,9 +13,9 @@ import { useLanguage } from '@/components/providers/LanguageProvider';
 import type { UserRole } from '@/types';
 
 const DEMO_ACCOUNTS = [
-  { label: 'Admin', bn: 'অ্যাডমিন', email: 'admin@bechedaw.com', pass: 'Admin123' },
-  { label: 'Seller', bn: 'সেলার', email: 'seller@bechedaw.com', pass: 'Seller123' },
-  { label: 'Buyer', bn: 'ক্রেতা', email: 'buyer@bechedaw.com', pass: 'Buyer123' },
+  { label: 'Admin', bn: 'অ্যাডমিন', email: 'admin@bechedaw.com', pass: 'Admin123', icon: Shield },
+  { label: 'Seller', bn: 'সেলার', email: 'seller@bechedaw.com', pass: 'Seller123', icon: Store },
+  { label: 'Buyer', bn: 'ক্রেতা', email: 'buyer@bechedaw.com', pass: 'Buyer123', icon: ShoppingBag },
 ];
 
 function getRoleDefaultDashboard(role: UserRole): string {
@@ -43,6 +41,29 @@ function getSafePostLoginPath(nextPath: string | null, role: UserRole): string {
   return nextPath;
 }
 
+function GoogleIcon() {
+  return (
+    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+      />
+    </svg>
+  );
+}
+
 function LoginFormInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -58,7 +79,7 @@ function LoginFormInner() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) {
-      toast.error('Please enter your email and password.');
+      toast.error(tr('Please enter your email and password.', 'ইমেইল ও পাসওয়ার্ড দিন।'));
       return;
     }
 
@@ -71,21 +92,33 @@ function LoginFormInner() {
       });
 
       if (result.error) {
-        toast.error(result.error.message || 'Invalid email or password.');
+        toast.error(
+          result.error.message || tr('Invalid email or password.', 'ভুল ইমেইল বা পাসওয়ার্ড।'),
+        );
         return;
       }
 
       const freshUser = await refreshUser();
 
       if (!freshUser) {
-        toast.error('Could not verify session. Please check if your account is suspended.');
+        toast.error(
+          tr(
+            'Could not verify session. Please check if your account is suspended.',
+            'সেশন যাচাই করা যায়নি। অ্যাকাউন্টটি সক্রিয় আছে কি না দেখুন।',
+          ),
+        );
         return;
       }
 
-      toast.success(`Welcome back, ${freshUser.name}!`);
+      toast.success(tr(`Welcome back, ${freshUser.name}!`, `স্বাগতম, ${freshUser.name}!`));
       router.replace(getSafePostLoginPath(nextPath, freshUser.role));
     } catch {
-      toast.error('Login failed. Please verify your credentials.');
+      toast.error(
+        tr(
+          'Login failed. Please verify your credentials.',
+          'লগইন ব্যর্থ হয়েছে। তথ্য যাচাই করে আবার চেষ্টা করুন।',
+        ),
+      );
     } finally {
       setLoading(false);
     }
@@ -98,36 +131,36 @@ function LoginFormInner() {
         callbackURL: `${window.location.origin}/dashboard/user`,
       });
     } catch {
-      toast.error('Google social login is not configured on this server.');
+      toast.error(
+        tr(
+          'Google social login is not configured on this server.',
+          'এই সার্ভারে Google লগইন কনফিগার করা নেই।',
+        ),
+      );
     }
   };
 
   return (
-    <div className="hero-bg relative flex min-h-screen items-center justify-center px-4 py-12">
-      <div className="fixed right-4 top-4 flex items-center gap-2">
-        <LanguageToggle compact />
-        <ThemeToggle className="h-8 w-8" />
-      </div>
-      <div className="w-full max-w-md rounded-[26px] border border-[var(--border)] bg-[var(--surface)] p-8 shadow-[var(--shadow-float)]">
-        <div className="flex justify-center">
-          <BrandLogo size="lg" />
-        </div>
-
-        <h1 className="mt-6 text-center text-2xl font-extrabold tracking-tight text-[var(--ink)]">
+    <AuthShell mode="login">
+      <div className="text-center">
+        <h1 className="font-display text-[26px] font-extrabold tracking-[-0.03em] text-[var(--ink)]">
           {tr('Sign in to your account', 'আপনার অ্যাকাউন্টে লগইন করুন')}
         </h1>
-        <p className="mt-1.5 text-center text-sm text-[var(--muted)]">
+        <p className="mt-1 text-[13px] text-[var(--muted)]">
           {tr(
-            'Access your orders, listings, wishlist, and real-time chats.',
+            'Access your orders, listings, wishlist, and live chats.',
             'অর্ডার, লিস্টিং, উইশলিস্ট ও লাইভ চ্যাট দেখুন।',
           )}
         </p>
+      </div>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div>
-            <label className="text-xs font-bold text-[var(--muted)]">
-              {tr('Email Address', 'ইমেইল ঠিকানা')}
-            </label>
+      <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
+        <div>
+          <label className="text-[11.5px] font-bold text-[var(--muted)]">
+            {tr('Email Address', 'ইমেইল ঠিকানা')}
+          </label>
+          <div className="relative mt-1.5">
+            <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--subtle)]" />
             <input
               type="email"
               required
@@ -135,57 +168,72 @@ function LoginFormInner() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="mt-1.5 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm focus:border-[var(--brand)] focus:outline-none"
+              className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] pl-10 pr-3.5 text-sm text-[var(--ink)] transition focus:border-[var(--brand)] focus:bg-[var(--surface)] focus:outline-none"
             />
           </div>
-
-          <div>
-            <label className="text-xs font-bold text-[var(--muted)]">
-              {tr('Password', 'পাসওয়ার্ড')}
-            </label>
-            <div className="relative mt-1.5">
-              <input
-                type={showPass ? 'text' : 'password'}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={tr('Enter your password', 'পাসওয়ার্ড লিখুন')}
-                className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] pl-3.5 pr-10 text-sm focus:border-[var(--brand)] focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPass((s) => !s)}
-                aria-label="Toggle password visibility"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted)] cursor-pointer"
-              >
-                {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-          </div>
-
-          <Button size="lg" type="submit" disabled={loading} className="w-full">
-            <LogIn className="h-4 w-4" />
-            {loading ? tr('Signing in...', 'লগইন হচ্ছে...') : tr('Log in', 'লগইন করুন')}
-          </Button>
-        </form>
-
-        <div className="my-5 flex items-center gap-3 text-xs text-[var(--subtle)]">
-          <div className="h-px flex-1 bg-[var(--border)]" />
-          <span>{tr('or', 'অথবা')}</span>
-          <div className="h-px flex-1 bg-[var(--border)]" />
         </div>
 
-        <Button variant="secondary" className="w-full" onClick={handleGoogleLogin}>
-          {tr('Continue with Google', 'Google দিয়ে চালিয়ে যান')}
-        </Button>
-
-        {/* Quick Demo Credential Buttons */}
-        <div className="mt-6 rounded-2xl border border-[var(--border-soft)] bg-[var(--surface-soft)] p-3.5">
-          <div className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
-            {tr('Quick Test Credentials', 'দ্রুত টেস্ট লগইন')}
+        <div>
+          <label className="text-[11.5px] font-bold text-[var(--muted)]">
+            {tr('Password', 'পাসওয়ার্ড')}
+          </label>
+          <div className="relative mt-1.5">
+            <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--subtle)]" />
+            <input
+              type={showPass ? 'text' : 'password'}
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={tr('Enter your password', 'পাসওয়ার্ড লিখুন')}
+              className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] pl-10 pr-10 text-sm text-[var(--ink)] transition focus:border-[var(--brand)] focus:bg-[var(--surface)] focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPass((s) => !s)}
+              aria-label="Toggle password visibility"
+              className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-[var(--muted)] transition hover:text-[var(--ink)]"
+            >
+              {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
           </div>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            {DEMO_ACCOUNTS.map((acc) => (
+        </div>
+
+        <Button size="lg" type="submit" disabled={loading} className="mt-1 h-11 w-full">
+          <LogIn className="h-4 w-4" />
+          {loading ? tr('Signing in...', 'লগইন হচ্ছে...') : tr('Sign in', 'লগইন করুন')}
+        </Button>
+      </form>
+
+      <div className="my-4 flex items-center gap-3 text-[11.5px] font-medium text-[var(--subtle)]">
+        <div className="h-px flex-1 bg-[var(--border)]" />
+        <span>{tr('or continue with', 'অথবা চালিয়ে যান')}</span>
+        <div className="h-px flex-1 bg-[var(--border)]" />
+      </div>
+
+      <Button
+        variant="secondary"
+        className="h-11 w-full gap-2.5 border-[var(--border)] bg-[var(--surface)] font-semibold hover:bg-[var(--band)]"
+        onClick={handleGoogleLogin}
+      >
+        <GoogleIcon />
+        {tr('Continue with Google', 'Google দিয়ে চালিয়ে যান')}
+      </Button>
+
+      {/* Quick Demo Credential Buttons */}
+      <div className="mt-5 rounded-2xl border border-[var(--border-soft)] bg-[var(--band)] p-3">
+        <div className="flex items-center justify-between">
+          <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+            {tr('Quick Test Credentials', 'দ্রুত টেস্ট লগইন')}
+          </span>
+          <span className="text-[10px] font-semibold text-[var(--subtle)]">
+            {tr('Tap to autofill', 'ক্লিকে অটোফিল')}
+          </span>
+        </div>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          {DEMO_ACCOUNTS.map((acc) => {
+            const Icon = acc.icon;
+            const active = email === acc.email;
+            return (
               <button
                 key={acc.label}
                 type="button"
@@ -193,22 +241,27 @@ function LoginFormInner() {
                   setEmail(acc.email);
                   setPassword(acc.pass);
                 }}
-                className="rounded-lg border border-[var(--border)] bg-[var(--surface)] py-1.5 text-xs font-bold text-[var(--brand-text)] hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] cursor-pointer"
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold transition ${
+                  active
+                    ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
+                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--brand)] hover:text-[var(--brand-text)]'
+                }`}
               >
+                <Icon className="h-3.5 w-3.5" />
                 {lang === 'bn' ? acc.bn : acc.label}
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
-
-        <p className="mt-6 text-center text-sm text-[var(--muted)]">
-          {tr('New to Bechedaw.com?', 'Bechedaw.com-এ নতুন?')}{' '}
-          <Link href="/register" className="font-bold text-[var(--brand-text)] hover:underline">
-            {tr('Create an account', 'অ্যাকাউন্ট খুলুন')}
-          </Link>
-        </p>
       </div>
-    </div>
+
+      <p className="mt-4 text-center text-[13px] text-[var(--muted)]">
+        {tr('New to Bechedaw.com?', 'Bechedaw.com-এ নতুন?')}{' '}
+        <Link href="/register" className="font-bold text-[var(--brand-text)] hover:underline">
+          {tr('Create an account', 'অ্যাকাউন্ট খুলুন')}
+        </Link>
+      </p>
+    </AuthShell>
   );
 }
 

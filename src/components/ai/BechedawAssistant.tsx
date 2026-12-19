@@ -42,7 +42,10 @@ const STARTER_PROMPTS = {
 export function BechedawAssistant() {
   const pathname = usePathname();
   const hideFloatingTrigger =
-    pathname?.startsWith('/dashboard') || pathname === '/categories';
+    pathname?.startsWith('/dashboard') ||
+    pathname === '/categories' ||
+    pathname === '/login' ||
+    pathname === '/register';
   const { lang, t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
