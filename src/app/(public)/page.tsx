@@ -60,8 +60,21 @@ const FALLBACK_CAT_IMG: Record<string, string> = {
   'home-appliances': 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=900&q=80',
 };
 
-const CITIES = ['All Cities', 'Dhaka', 'Chattogram', 'Sylhet', 'Rajshahi', 'Khulna'];
-const TRENDING_CHIPS = ['iPhone 13', 'MacBook Air', 'Teak Desk', 'Sony Camera', 'Books'];
+const CITIES = [
+  { val: 'All Cities', bn: 'সব শহর' },
+  { val: 'Dhaka', bn: 'ঢাকা' },
+  { val: 'Chattogram', bn: 'চট্টগ্রাম' },
+  { val: 'Sylhet', bn: 'সিলেট' },
+  { val: 'Rajshahi', bn: 'রাজশাহী' },
+  { val: 'Khulna', bn: 'খুলনা' },
+];
+const TRENDING_CHIPS = [
+  { val: 'iPhone 13', en: 'iPhone 13', bn: 'আইফোন ১৩' },
+  { val: 'MacBook Air', en: 'MacBook Air', bn: 'ম্যাকবুক এয়ার' },
+  { val: 'Teak Desk', en: 'Teak Desk', bn: 'পড়ার টেবিল' },
+  { val: 'Sony Camera', en: 'Sony Camera', bn: 'সনি ক্যামেরা' },
+  { val: 'Books', en: 'Books', bn: 'বই' },
+];
 
 type FeedTab = 'featured' | 'drops' | 'newest';
 type StepTab = 'buyers' | 'sellers';
@@ -215,12 +228,8 @@ export default function HomePage() {
 
             <h1 className="font-display mb-4 text-[34px] font-extrabold leading-[1.08] tracking-[-0.04em] text-[var(--ink)] sm:text-[46px] lg:text-[54px]">
               {t('heroTitleStart')}{' '}
-              <span className="relative inline-block text-[var(--brand-text)]">
+              <span className="text-[var(--brand-text)] underline decoration-[var(--honey)] decoration-[5px] underline-offset-[6px]">
                 {t('heroTitleHl')}
-                <span
-                  aria-hidden="true"
-                  className="absolute bottom-[3px] left-0 right-0 -z-10 h-[7px] rounded-full bg-[var(--honey)] opacity-35"
-                />
               </span>
             </h1>
 
@@ -250,11 +259,11 @@ export default function HomePage() {
               >
                 {CITIES.map((city) => (
                   <option
-                    key={city}
-                    value={city}
+                    key={city.val}
+                    value={city.val}
                     className="bg-[var(--surface)] text-[var(--ink)]"
                   >
-                    {city === 'All Cities' ? t('heroAllCities') : city}
+                    {lang === 'bn' ? city.bn : city.val}
                   </option>
                 ))}
               </select>
@@ -268,11 +277,11 @@ export default function HomePage() {
               <span className="text-xs font-semibold text-[var(--subtle)]">{t('heroPopular')}</span>
               {TRENDING_CHIPS.map((chip) => (
                 <Link
-                  key={chip}
-                  href={`/listings?search=${encodeURIComponent(chip)}`}
+                  key={chip.val}
+                  href={`/listings?search=${encodeURIComponent(chip.val)}`}
                   className="rounded-full bg-[var(--band)] px-3 py-1 text-xs font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand-text)]"
                 >
-                  {chip}
+                  {lang === 'bn' ? chip.bn : chip.en}
                 </Link>
               ))}
             </div>
@@ -459,22 +468,32 @@ export default function HomePage() {
                   >
                     <img
                       src={img}
-                      alt={cat.name}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                      alt={translateCategory(cat.name, lang)}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A1210]/82 via-[#0A1210]/20 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#091513]/90 via-[#091513]/26 to-[#091513]/12" />
+                    <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#0A1C18]/65 px-2.5 py-0.5 text-[10px] font-bold text-[#5CE0C1] backdrop-blur-md tabular-nums sm:left-4 sm:top-4">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#F2B142]" />
+                      {formatNumberLocale(cat.listingCount ?? 0, lang)}{' '}
+                      {lang === 'bn'
+                        ? t('catListingsUnit')
+                        : (cat.listingCount ?? 0) === 1
+                          ? 'listing'
+                          : 'listings'}
+                    </span>
                     <div className="absolute bottom-3 left-3.5 right-3.5 flex items-end justify-between text-white sm:bottom-4 sm:left-[18px] sm:right-[18px]">
                       <div className="min-w-0">
-                        <div className="font-display truncate text-[15.5px] font-bold leading-tight sm:text-[18.5px]">
+                        <div className="font-display truncate text-[15.5px] font-extrabold leading-tight sm:text-[19px]">
                           {translateCategory(cat.name, lang)}
                         </div>
-                        <div className="mt-0.5 truncate text-[11px] text-white/85 tabular-nums sm:text-[12px]">
-                          {formatNumberLocale(cat.listingCount ?? 0, lang)}{' '}
-                          {t('catListingsUnit')}
+                        <div className="mt-0.5 hidden truncate text-[11px] text-white/80 sm:block">
+                          {lang === 'bn'
+                            ? `${translateCategory(cat.name, lang)} বিভাগের ভেরিফায়েড পণ্য`
+                            : cat.description || `Explore ${cat.name.toLowerCase()}`}
                         </div>
                       </div>
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/18 text-white backdrop-blur-md transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-8 sm:w-8">
-                        <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/18 text-white backdrop-blur-md transition-all duration-200 group-hover:scale-105 group-hover:border-[#F2B142] group-hover:bg-[#F2B142] group-hover:text-[#2B1C03] sm:h-9 sm:w-9">
+                        <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-4 sm:w-4" />
                       </span>
                     </div>
                   </Link>
@@ -552,7 +571,15 @@ export default function HomePage() {
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-[18px] lg:grid-cols-4">
+            <div
+              className={`grid grid-cols-2 gap-2.5 sm:gap-[18px] ${
+                displayedListings.length === 3
+                  ? 'lg:grid-cols-3'
+                  : displayedListings.length <= 2
+                    ? 'lg:grid-cols-2'
+                    : 'lg:grid-cols-4'
+              }`}
+            >
               {displayedListings.map((item) => (
                 <ListingCard key={item._id} listing={item} />
               ))}
@@ -743,32 +770,54 @@ export default function HomePage() {
                 </h2>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div
+                className={`grid grid-cols-1 gap-4 ${
+                  testimonials.slice(0, 3).length === 2
+                    ? 'md:grid-cols-2'
+                    : testimonials.slice(0, 3).length === 1
+                      ? 'max-w-2xl'
+                      : 'md:grid-cols-3'
+                }`}
+              >
                 {testimonials.slice(0, 3).map((rev) => (
                   <div
                     key={rev._id}
-                    className="flex flex-col gap-2.5 rounded-[20px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)]"
+                    className="flex flex-col justify-between gap-3 rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-6 shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--brand)]/35 hover:shadow-[var(--shadow-float)]"
                   >
-                    <div className="flex items-center gap-0.5 text-[var(--honey)]">
-                      {Array.from({ length: rev.rating }).map((_, idx) => (
-                        <Star key={idx} className="h-3.5 w-3.5 fill-current" />
-                      ))}
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-0.5 text-[var(--honey)]">
+                          {Array.from({ length: rev.rating }).map((_, idx) => (
+                            <Star key={idx} className="h-3.5 w-3.5 fill-current" />
+                          ))}
+                        </div>
+                        <span className="font-price rounded-full bg-[var(--honey-soft)] px-2 py-0.5 text-[10.5px] font-extrabold text-[var(--honey-ink)]">
+                          {lang === 'bn' ? `${formatNumberLocale(rev.rating, lang)}.০ / ৫` : `${rev.rating}.0 / 5`}
+                        </span>
+                      </div>
+                      <p className="mt-3 text-[13.5px] leading-[1.65] text-[var(--ink)]">
+                        &ldquo;{rev.comment}&rdquo;
+                      </p>
                     </div>
-                    <p className="text-[13px] leading-[1.6] text-[var(--ink)]">
-                      &ldquo;{rev.comment}&rdquo;
-                    </p>
-                    <div className="mt-auto flex items-center gap-2.5 border-t border-[var(--border-soft)] pt-3">
-                      <div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-xs font-extrabold text-[var(--brand-text)]">
-                        {(rev.reviewerId?.name || 'B').slice(0, 2).toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="truncate text-[12.5px] font-bold text-[var(--ink)]">
-                          {rev.reviewerId?.name || 'Verified Buyer'}
+                    <div className="flex items-center justify-between gap-2.5 border-t border-[var(--border-soft)] pt-3.5">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-xs font-extrabold text-[var(--brand-text)]">
+                          {(rev.reviewerId?.name || 'B').slice(0, 2).toUpperCase()}
                         </div>
-                        <div className="text-[11px] text-[var(--muted)]">
-                          {t('verifiedPurchase')}
+                        <div className="min-w-0">
+                          <div className="truncate text-[13px] font-bold text-[var(--ink)]">
+                            {rev.reviewerId?.name || 'Verified Buyer'}
+                          </div>
+                          <div className="truncate text-[11px] font-semibold text-[var(--brand-text)]">
+                            ✓ {t('verifiedPurchase')}
+                          </div>
                         </div>
                       </div>
+                      {rev.listingId?.title && (
+                        <span className="hidden max-w-[160px] truncate rounded-full bg-[var(--band)] px-2.5 py-1 text-[10.5px] font-semibold text-[var(--muted)] sm:inline-block">
+                          {rev.listingId.title}
+                        </span>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -777,18 +826,36 @@ export default function HomePage() {
           )}
 
           {/* Seller CTA Bar */}
-          <div className="flex flex-col items-start justify-between gap-5 rounded-[22px] bg-[var(--cta-bg)] px-6 py-7 text-white sm:rounded-[24px] sm:px-10 sm:py-8 lg:flex-row lg:items-center">
-            <div className="max-w-xl">
-              <h2 className="font-display text-[22px] font-extrabold tracking-[-0.025em] text-white sm:text-[26px]">
-                {t('ctaTitle')}
-              </h2>
-              <p className="mt-1 text-[13.5px] text-[#A6C2BA] sm:text-[14px]">{t('ctaSub')}</p>
+          <div className="panel-forest relative overflow-hidden rounded-[24px] px-6 py-8 text-white shadow-[var(--shadow-frame)] sm:px-10 sm:py-9">
+            <div className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-[#32C2A2]/18 blur-3xl" />
+            <div className="relative z-10 flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-center">
+              <div className="max-w-xl">
+                <div className="mb-1.5 inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#F6CA70]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#F2B142]" />
+                  {lang === 'bn' ? 'সেলার হিসেবে শুরু করুন' : 'Start Selling Safely'}
+                </div>
+                <h2 className="font-display text-[22px] font-extrabold tracking-[-0.025em] text-white sm:text-[28px]">
+                  {t('ctaTitle')}
+                </h2>
+                <p className="mt-1.5 text-[13.5px] text-[#A6C2BA] sm:text-[14.5px]">{t('ctaSub')}</p>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                <Link href="/become-seller" className="shrink-0">
+                  <Button variant="honey" size="lg">
+                    {t('heroStartSelling')} <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+                <Link href="/listings" className="shrink-0">
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    className="border-white/25 bg-white/10 text-white hover:bg-white/20"
+                  >
+                    {t('heroExplore')}
+                  </Button>
+                </Link>
+              </div>
             </div>
-            <Link href="/become-seller" className="shrink-0">
-              <Button variant="honey" size="lg">
-                {t('heroStartSelling')} <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
           </div>
         </div>
       </section>

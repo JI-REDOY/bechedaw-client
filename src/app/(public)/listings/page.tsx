@@ -358,7 +358,7 @@ function BrowseListingsContent() {
           </div>
         </div>
         {/* Quick Search Tags */}
-        <div className="hidden [@media(min-height:860px)]:block">
+        <div className="hidden [@media(min-height:920px)]:block">
           <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
             {tr('Popular Tags', 'জনপ্রিয় ট্যাগ')}
           </label>
