@@ -19,6 +19,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { ListingCard } from '@/components/listings/ListingCard';
 import { ListingCardSkeleton, Skeleton } from '@/components/ui/Skeleton';
+import { CommunityReviews } from '@/components/home/CommunityReviews';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { formatBDTLocale, formatNumberLocale, translateCategory, translateLocation } from '@/lib/i18n';
 import { apiFetch } from '@/lib/api';
@@ -87,6 +88,10 @@ export default function HomePage() {
   const [allListings, setAllListings] = useState<Listing[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [testimonials, setTestimonials] = useState<Review[]>([]);
+  const [testimonialsMeta, setTestimonialsMeta] = useState<{ total: number; avgRating: number }>({
+    total: 0,
+    avgRating: 0,
+  });
   const [loading, setLoading] = useState(true);
 
   const [heroQuery, setHeroQuery] = useState('');
@@ -109,9 +114,14 @@ export default function HomePage() {
         success: false,
         data: [],
       })),
-      apiFetch<{ success: boolean; data: Review[] }>('/reviews/testimonials').catch(() => ({
+      apiFetch<{
+        success: boolean;
+        data: Review[];
+        meta?: { total: number; avgRating: number };
+      }>('/reviews/testimonials?limit=30').catch(() => ({
         success: false,
         data: [],
+        meta: { total: 0, avgRating: 0 },
       })),
     ]).then(([featRes, allRes, catRes, revRes]) => {
       if (!active) return;
@@ -119,6 +129,9 @@ export default function HomePage() {
       setAllListings(allRes.data || []);
       setCategories(catRes.data || []);
       setTestimonials(revRes.data || []);
+      setTestimonialsMeta(
+        revRes.meta || { total: (revRes.data || []).length, avgRating: 0 },
+      );
       setLoading(false);
     });
     return () => {
@@ -759,71 +772,11 @@ export default function HomePage() {
       {/* 5. TESTIMONIALS + SELLER CTA */}
       <section className="bg-[var(--bg)] py-10 sm:py-14">
         <div className="mx-auto max-w-[1260px] px-4 sm:px-6 lg:px-8">
-          {testimonials.length > 0 && (
-            <div className="mb-10">
-              <div className="mb-6">
-                <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--brand-text)]">
-                  {t('commKicker')}
-                </div>
-                <h2 className="font-display text-[23px] font-extrabold tracking-[-0.03em] text-[var(--ink)] sm:text-[30px]">
-                  {t('commTitle')}
-                </h2>
-              </div>
-
-              <div
-                className={`grid grid-cols-1 gap-4 ${
-                  testimonials.slice(0, 3).length === 2
-                    ? 'md:grid-cols-2'
-                    : testimonials.slice(0, 3).length === 1
-                      ? 'max-w-2xl'
-                      : 'md:grid-cols-3'
-                }`}
-              >
-                {testimonials.slice(0, 3).map((rev) => (
-                  <div
-                    key={rev._id}
-                    className="flex flex-col justify-between gap-3 rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-6 shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--brand)]/35 hover:shadow-[var(--shadow-float)]"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-0.5 text-[var(--honey)]">
-                          {Array.from({ length: rev.rating }).map((_, idx) => (
-                            <Star key={idx} className="h-3.5 w-3.5 fill-current" />
-                          ))}
-                        </div>
-                        <span className="font-price rounded-full bg-[var(--honey-soft)] px-2 py-0.5 text-[10.5px] font-extrabold text-[var(--honey-ink)]">
-                          {lang === 'bn' ? `${formatNumberLocale(rev.rating, lang)}.০ / ৫` : `${rev.rating}.0 / 5`}
-                        </span>
-                      </div>
-                      <p className="mt-3 text-[13.5px] leading-[1.65] text-[var(--ink)]">
-                        &ldquo;{rev.comment}&rdquo;
-                      </p>
-                    </div>
-                    <div className="flex items-center justify-between gap-2.5 border-t border-[var(--border-soft)] pt-3.5">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-xs font-extrabold text-[var(--brand-text)]">
-                          {(rev.reviewerId?.name || 'B').slice(0, 2).toUpperCase()}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="truncate text-[13px] font-bold text-[var(--ink)]">
-                            {rev.reviewerId?.name || 'Verified Buyer'}
-                          </div>
-                          <div className="truncate text-[11px] font-semibold text-[var(--brand-text)]">
-                            ✓ {t('verifiedPurchase')}
-                          </div>
-                        </div>
-                      </div>
-                      {rev.listingId?.title && (
-                        <span className="hidden max-w-[160px] truncate rounded-full bg-[var(--band)] px-2.5 py-1 text-[10.5px] font-semibold text-[var(--muted)] sm:inline-block">
-                          {rev.listingId.title}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          <CommunityReviews
+            reviews={testimonials}
+            totalCount={testimonialsMeta.total}
+            avgRating={testimonialsMeta.avgRating}
+          />
 
           {/* Seller CTA Bar */}
           <div className="panel-forest relative overflow-hidden rounded-[24px] px-6 py-8 text-white shadow-[var(--shadow-frame)] sm:px-10 sm:py-9">

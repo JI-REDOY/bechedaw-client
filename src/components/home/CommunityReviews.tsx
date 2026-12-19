@@ -1,0 +1,420 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, ChevronLeft, ChevronRight, Star, X } from 'lucide-react';
+import { useLanguage } from '@/components/providers/LanguageProvider';
+import { formatNumberLocale, toBanglaDigits } from '@/lib/i18n';
+import { apiFetch } from '@/lib/api';
+import { VerifiedAvatarMark } from '@/components/shared/VerifiedBadge';
+import type { Review } from '@/types';
+
+const PAGE_SIZE = 3;
+
+function ReviewerAvatar({ name, src }: { name: string; src?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (src && !failed) {
+    return (
+      <img
+        src={src}
+        alt={name}
+        onError={() => setFailed(true)}
+        className="h-9 w-9 shrink-0 rounded-full border border-[var(--border-soft)] bg-[var(--band)] object-cover"
+      />
+    );
+  }
+  return (
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-xs font-extrabold text-[var(--brand-text)]">
+      {(name || 'B').slice(0, 2).toUpperCase()}
+    </div>
+  );
+}
+
+function ReviewCard({
+  rev,
+  lang,
+  verifiedPurchaseLabel,
+  compact = true,
+  onCloseModal,
+}: {
+  rev: Review;
+  lang: 'en' | 'bn';
+  verifiedPurchaseLabel: string;
+  compact?: boolean;
+  onCloseModal?: () => void;
+}) {
+  const reviewerName = rev.reviewerId?.name || 'Verified Buyer';
+  const reviewerId = rev.reviewerId?._id;
+  const isNidVerified = Boolean(rev.reviewerId?.isIdentityVerified);
+  const listingTitle = rev.listingId?.title;
+  const listingId = rev.listingId?._id;
+  const formattedDate = rev.createdAt
+    ? new Date(rev.createdAt).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      })
+    : '';
+
+  return (
+    <div className="flex h-full flex-col justify-between gap-3 rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--brand)]/35 hover:shadow-[var(--shadow-float)] sm:p-6">
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-0.5 text-[var(--honey)]">
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <Star
+                key={idx}
+                className={`h-3.5 w-3.5 ${
+                  idx < rev.rating ? 'fill-current' : 'text-[var(--border)]'
+                }`}
+              />
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            {!compact && formattedDate && (
+              <span className="text-[10.5px] font-medium text-[var(--subtle)]">{formattedDate}</span>
+            )}
+            <span className="font-price rounded-full bg-[var(--honey-soft)] px-2 py-0.5 text-[10.5px] font-extrabold text-[#6B4300] tabular-nums dark:text-[#F6CA70]">
+              {lang === 'bn'
+                ? `${formatNumberLocale(rev.rating, lang)}.০ / ৫`
+                : `${rev.rating}.0 / 5`}
+            </span>
+          </div>
+        </div>
+        <p
+          className={`mt-3 text-[13.5px] leading-[1.65] text-[var(--ink)] ${
+            compact ? 'line-clamp-4' : ''
+          }`}
+        >
+          &ldquo;{rev.comment}&rdquo;
+        </p>
+      </div>
+
+      <div className="flex items-center justify-between gap-2.5 border-t border-[var(--border-soft)] pt-3.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="relative shrink-0">
+            <ReviewerAvatar name={reviewerName} src={rev.reviewerId?.profileImage} />
+            {isNidVerified && (
+              <VerifiedAvatarMark size="sm" className="absolute -bottom-0.5 -right-0.5" />
+            )}
+          </div>
+          <div className="min-w-0">
+            {reviewerId ? (
+              <Link
+                href={`/users/${reviewerId}`}
+                onClick={onCloseModal}
+                className="block truncate text-[13px] font-bold text-[var(--ink)] hover:text-[var(--brand-text)]"
+              >
+                {reviewerName}
+              </Link>
+            ) : (
+              <div className="truncate text-[13px] font-bold text-[var(--ink)]">{reviewerName}</div>
+            )}
+            <div className="truncate text-[11px] font-semibold text-[var(--brand-text)]">
+              ✓ {verifiedPurchaseLabel}
+            </div>
+          </div>
+        </div>
+
+        {listingTitle && listingId ? (
+          <Link
+            href={`/listings/${listingId}`}
+            onClick={onCloseModal}
+            className="hidden max-w-[155px] shrink-0 truncate rounded-full bg-[var(--band)] px-2.5 py-1 text-[10.5px] font-semibold text-[var(--muted)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand-text)] sm:inline-block"
+            title={listingTitle}
+          >
+            {listingTitle}
+          </Link>
+        ) : listingTitle ? (
+          <span className="hidden max-w-[155px] shrink-0 truncate rounded-full bg-[var(--band)] px-2.5 py-1 text-[10.5px] font-semibold text-[var(--muted)] sm:inline-block">
+            {listingTitle}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function CommunityReviews({
+  reviews,
+  totalCount,
+  avgRating,
+}: {
+  reviews: Review[];
+  totalCount: number;
+  avgRating: number;
+}) {
+  const { lang, t, tr } = useLanguage();
+  const [page, setPage] = useState(0);
+  const [allOpen, setAllOpen] = useState(false);
+  const [modalReviews, setModalReviews] = useState<Review[] | null>(null);
+  const [modalMeta, setModalMeta] = useState<{ total: number; avgRating: number } | null>(null);
+  const [modalLoading, setModalLoading] = useState(false);
+  const [ratingFilter, setRatingFilter] = useState<number | 'all'>('all');
+
+  const totalPages = Math.max(1, Math.ceil(reviews.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages - 1);
+  const visible = reviews.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
+  const displayTotal = Math.max(totalCount, reviews.length);
+  const displayAvg = avgRating > 0 ? avgRating : 5;
+
+  const activeList = modalReviews ?? reviews;
+  const filteredModalReviews = useMemo(() => {
+    if (ratingFilter === 'all') return activeList;
+    if (ratingFilter === 3) return activeList.filter((r) => r.rating <= 3);
+    return activeList.filter((r) => r.rating === ratingFilter);
+  }, [activeList, ratingFilter]);
+
+  const hasLowerRatings = useMemo(
+    () => activeList.some((r) => r.rating <= 3),
+    [activeList],
+  );
+
+  useEffect(() => {
+    if (!allOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAllOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [allOpen]);
+
+  const handleOpenAll = async () => {
+    setAllOpen(true);
+    if (modalReviews !== null) return;
+    setModalLoading(true);
+    try {
+      const res = await apiFetch<{
+        success: boolean;
+        data: Review[];
+        meta?: { total: number; avgRating: number };
+      }>('/reviews/testimonials?all=true&limit=50');
+      setModalReviews(res.data || reviews);
+      if (res.meta) setModalMeta(res.meta);
+    } catch {
+      setModalReviews(reviews);
+    } finally {
+      setModalLoading(false);
+    }
+  };
+
+  if (reviews.length === 0) return null;
+
+  return (
+    <>
+      <div className="mb-10">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--brand-text)]">
+              {t('commKicker')}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="font-display text-[23px] font-extrabold tracking-[-0.03em] text-[var(--ink)] sm:text-[30px]">
+                {t('commTitle')}
+              </h2>
+              <span className="font-price inline-flex items-center gap-1.5 rounded-full border border-[var(--border-soft)] bg-[var(--surface)] px-3 py-1 text-[11.5px] font-bold text-[var(--ink)] shadow-[var(--shadow-card)] tabular-nums">
+                <Star className="h-3.5 w-3.5 fill-[var(--honey)] text-[var(--honey)]" />
+                {lang === 'bn'
+                  ? `${toBanglaDigits(displayAvg.toFixed(1))} · ${formatNumberLocale(displayTotal, lang)}টি রিভিউ`
+                  : `${displayAvg.toFixed(1)} · ${displayTotal} reviews`}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {totalPages > 1 && (
+              <div className="inline-flex items-center gap-1 rounded-full border border-[var(--border-soft)] bg-[var(--surface)] p-1 shadow-[var(--shadow-card)]">
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => (p - 1 + totalPages) % totalPages)}
+                  aria-label={tr('Previous reviews', 'আগের রিভিউ')}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--band)] hover:text-[var(--ink)] cursor-pointer"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <span className="font-price min-w-[42px] text-center text-[11.5px] font-bold text-[var(--ink)] tabular-nums">
+                  {lang === 'bn'
+                    ? `${formatNumberLocale(safePage + 1, lang)} / ${formatNumberLocale(totalPages, lang)}`
+                    : `${safePage + 1} / ${totalPages}`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => (p + 1) % totalPages)}
+                  aria-label={tr('Next reviews', 'পরের রিভিউ')}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--band)] hover:text-[var(--ink)] cursor-pointer"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={handleOpenAll}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-[12.5px] font-bold text-[var(--brand-text)] shadow-[var(--shadow-card)] transition-all hover:border-[var(--brand)]/40 hover:bg-[var(--brand-soft)] cursor-pointer"
+            >
+              {lang === 'bn'
+                ? `সব রিভিউ (${formatNumberLocale(displayTotal, lang)})`
+                : `View all (${displayTotal})`}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={safePage}
+            initial={{ opacity: 0, x: 14 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -14 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+            className={`grid grid-cols-1 gap-4 ${
+              visible.length === 2
+                ? 'md:grid-cols-2'
+                : visible.length === 1
+                  ? 'max-w-2xl'
+                  : 'md:grid-cols-3'
+            }`}
+          >
+            {visible.map((rev) => (
+              <ReviewCard
+                key={rev._id}
+                rev={rev}
+                lang={lang}
+                verifiedPurchaseLabel={t('verifiedPurchase')}
+              />
+            ))}
+          </motion.div>
+        </AnimatePresence>
+
+        {totalPages > 1 && (
+          <div className="mt-4 flex items-center justify-center gap-1.5">
+            {Array.from({ length: totalPages }).map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setPage(idx)}
+                aria-label={tr(`Go to review page ${idx + 1}`, `রিভিউ পেজ ${idx + 1}`)}
+                className={`h-1.5 rounded-full transition-all duration-200 cursor-pointer ${
+                  idx === safePage
+                    ? 'w-6 bg-[var(--brand)]'
+                    : 'w-1.5 bg-[var(--border)] hover:bg-[var(--muted)]'
+                }`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Full Community Reviews Modal */}
+      <AnimatePresence>
+        {allOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => setAllOpen(false)}
+            className="fixed inset-0 z-[90] flex items-center justify-center bg-[#06110E]/65 p-3 backdrop-blur-sm sm:p-6"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('commTitle')}
+              className="flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-[26px] border border-[var(--border)] bg-[var(--bg)] shadow-[var(--shadow-frame)]"
+            >
+              {/* Modal Header */}
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-soft)] bg-[var(--surface)] px-5 py-4 sm:px-6">
+                <div>
+                  <h3 className="font-display text-lg font-extrabold tracking-[-0.02em] text-[var(--ink)] sm:text-xl">
+                    {t('commTitle')}
+                  </h3>
+                  <p className="font-price mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)] tabular-nums">
+                    <Star className="h-3.5 w-3.5 fill-[var(--honey)] text-[var(--honey)]" />
+                    {lang === 'bn'
+                      ? `${toBanglaDigits((modalMeta?.avgRating ?? displayAvg).toFixed(1))} / ৫ · ${formatNumberLocale(modalMeta?.total ?? displayTotal, lang)}টি ভেরিফায়েড অর্ডার রিভিউ`
+                      : `${(modalMeta?.avgRating ?? displayAvg).toFixed(1)} / 5 average · ${modalMeta?.total ?? displayTotal} verified order reviews`}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="inline-flex items-center gap-0.5 rounded-full border border-[var(--border-soft)] bg-[var(--surface-soft)] p-0.5">
+                    {(
+                      [
+                        { key: 'all', label: tr('All', 'সব') },
+                        { key: 5, label: lang === 'bn' ? '৫ ★' : '5 ★' },
+                        { key: 4, label: lang === 'bn' ? '৪ ★' : '4 ★' },
+                        ...(hasLowerRatings
+                          ? [{ key: 3, label: lang === 'bn' ? '১–৩ ★' : '1–3 ★' }]
+                          : []),
+                      ] as { key: number | 'all'; label: string }[]
+                    ).map((chip) => (
+                      <button
+                        key={String(chip.key)}
+                        type="button"
+                        onClick={() => setRatingFilter(chip.key)}
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                          ratingFilter === chip.key
+                            ? 'bg-[var(--brand)] text-[var(--brand-ink)]'
+                            : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                        }`}
+                      >
+                        {chip.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setAllOpen(false)}
+                    aria-label={tr('Close reviews', 'বন্ধ করুন')}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--muted)] transition-colors hover:border-[var(--brand)]/30 hover:text-[var(--ink)] cursor-pointer"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Scrollable Grid */}
+              <div className="thin-scroll flex-1 overflow-y-auto p-4 sm:p-6">
+                {modalLoading ? (
+                  <div className="py-12 text-center text-xs font-semibold text-[var(--muted)]">
+                    {tr('Loading community reviews...', 'রিভিউ লোড হচ্ছে...')}
+                  </div>
+                ) : filteredModalReviews.length === 0 ? (
+                  <div className="rounded-[20px] border border-[var(--border-soft)] bg-[var(--surface)] p-10 text-center text-sm text-[var(--muted)]">
+                    {tr('No reviews match this rating filter.', 'এই রেটিং ফিল্টারে কোনো রিভিউ পাওয়া যায়নি।')}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+                    {filteredModalReviews.map((rev) => (
+                      <ReviewCard
+                        key={rev._id}
+                        rev={rev}
+                        lang={lang}
+                        verifiedPurchaseLabel={t('verifiedPurchase')}
+                        compact={false}
+                        onCloseModal={() => setAllOpen(false)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
