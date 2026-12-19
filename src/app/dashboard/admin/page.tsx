@@ -61,6 +61,7 @@ export default function AdminOverviewPage() {
 
   const [data, setData] = useState<AdminAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showAllCats, setShowAllCats] = useState(false);
 
   useEffect(() => {
     apiFetch<{ success: boolean; data: AdminAnalytics }>('/analytics/admin')
@@ -76,6 +77,8 @@ export default function AdminOverviewPage() {
     ...c,
     displayName: translateCategory(c.name, lang),
   }));
+  const maxCatCount = Math.max(...catChartData.map((c) => c.listingCount), 1);
+  const visibleCats = showAllCats ? catChartData : catChartData.slice(0, 5);
 
   return (
     <DashboardShell
@@ -222,40 +225,73 @@ export default function AdminOverviewPage() {
 
             <div className="flex flex-col rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] sm:p-5 lg:col-span-5">
               <div className="flex items-center justify-between gap-2">
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.09em] text-[var(--muted)]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand)]" />
                     {tr('Inventory Mix', 'পণ্যের বিন্যাস')}
                   </div>
-                  <h2 className="font-display text-[15px] font-extrabold text-[var(--ink)] sm:text-base">
+                  <h2 className="font-display truncate text-[15px] font-extrabold text-[var(--ink)] sm:text-base">
                     {tr('Popular Categories', 'জনপ্রিয় ক্যাটাগরি')}
                   </h2>
                 </div>
-                <span className="rounded-full border border-[var(--brand)]/20 bg-[var(--brand-soft)] px-2.5 py-0.5 text-[10.5px] font-bold text-[var(--brand-text)]">
-                  $lookup
-                </span>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {catChartData.length > 5 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllCats((prev) => !prev)}
+                      className="rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-2.5 py-0.5 text-[10.5px] font-bold text-[var(--ink)] transition-colors hover:border-[var(--brand)]/40 hover:text-[var(--brand-text)] cursor-pointer"
+                    >
+                      {showAllCats
+                        ? tr('Top 5', 'শীর্ষ ৫')
+                        : tr(`All (${catChartData.length})`, `সব (${num(catChartData.length)})`)}
+                    </button>
+                  )}
+                  <span className="rounded-full border border-[var(--brand)]/20 bg-[var(--brand-soft)] px-2.5 py-0.5 text-[10.5px] font-bold text-[var(--brand-text)]">
+                    $lookup
+                  </span>
+                </div>
               </div>
-              <div className="mt-3 h-48 w-full flex-1 sm:h-[186px]">
-                {catChartData.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={catChartData} layout="vertical" margin={{ left: 6, right: 12, top: 4, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} horizontal={false} />
-                      <XAxis type="number" tick={{ fontSize: 11, fill: chartTick }} axisLine={false} tickLine={false} />
-                      <YAxis
-                        type="category"
-                        dataKey="displayName"
-                        width={108}
-                        interval={0}
-                        tick={{ fontSize: 11, fill: chartLabel }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <Tooltip contentStyle={tooltipStyle} />
-                      <Bar dataKey="listingCount" name={tr('Listings', 'লিস্টিং')} fill={chartBrand} radius={[0, 8, 8, 0]} barSize={16} />
-                    </BarChart>
-                  </ResponsiveContainer>
+
+              <div className="thin-scroll mt-3 flex-1 overflow-y-auto pr-1 sm:max-h-[188px]">
+                {visibleCats.length > 0 ? (
+                  <div className="space-y-2.5 py-0.5">
+                    {visibleCats.map((cat, idx) => {
+                      const pct = Math.max((cat.listingCount / maxCatCount) * 100, 6);
+                      return (
+                        <div
+                          key={cat.name}
+                          title={`${cat.displayName} — ${cat.listingCount} ${tr('listings', 'লিস্টিং')}${
+                            cat.avgPrice ? ` · Avg ${formatPrice(Math.round(cat.avgPrice))}` : ''
+                          }`}
+                          className="group grid grid-cols-[minmax(122px,152px)_1fr_auto] items-center gap-2.5 rounded-lg px-1 py-0.5 transition-colors hover:bg-[var(--surface-soft)]"
+                        >
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <span className="w-3.5 shrink-0 text-[10px] font-extrabold text-[var(--subtle)] tabular-nums">
+                              {num(idx + 1)}
+                            </span>
+                            <span className="truncate text-[12px] font-semibold text-[var(--ink)]">
+                              {cat.displayName}
+                            </span>
+                          </div>
+                          <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--band)]">
+                            <div
+                              className={`h-full rounded-full transition-all duration-500 ${
+                                idx === 0
+                                  ? 'bg-gradient-to-r from-[var(--brand)] to-[#1F9E83] dark:to-[#5CE0C1]'
+                                  : 'bg-[var(--brand)]/85 group-hover:bg-[var(--brand)]'
+                              }`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="font-price w-6 text-right text-[12px] font-extrabold text-[var(--ink)] tabular-nums">
+                            {num(cat.listingCount)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 ) : (
-                  <div className="flex h-full items-center justify-center rounded-2xl bg-[var(--band)] text-xs font-medium text-[var(--muted)]">
+                  <div className="flex h-full min-h-[140px] items-center justify-center rounded-2xl bg-[var(--band)] text-xs font-medium text-[var(--muted)]">
                     {tr('No categories data yet.', 'এখনো কোনো ক্যাটাগরি ডেটা নেই।')}
                   </div>
                 )}
@@ -279,7 +315,9 @@ export default function AdminOverviewPage() {
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-bold text-[var(--muted)] tabular-nums">
                   <span>● {num(s?.listings.active ?? 0)} {tr('Active', 'সক্রিয়')}</span>
-                  <span className="text-[var(--honey)]">● {num(s?.listings.pending ?? 0)} {tr('Pending', 'অপেক্ষমাণ')}</span>
+                  <span className="text-[#B87300] dark:text-[#F6CA70]">
+                    ● {num(s?.listings.pending ?? 0)} {tr('Pending', 'অপেক্ষমাণ')}
+                  </span>
                   <span className="text-[var(--accent)]">● {num(s?.listings.sold ?? 0)} {tr('Sold', 'বিক্রিত')}</span>
                 </div>
               </div>
