@@ -19,6 +19,17 @@ const BENTO_SPANS = [
   'lg:col-span-5',
 ];
 
+function getAutoGridClass(count: number, useBento: boolean): string {
+  if (useBento) return 'lg:grid-cols-12 lg:grid-rows-2';
+  if (count <= 2) return 'lg:grid-cols-2 lg:grid-rows-1';
+  if (count <= 4) return 'lg:grid-cols-2 lg:grid-rows-2';
+  if (count <= 8) return 'lg:grid-cols-4 lg:grid-rows-2';
+  if (count <= 10) return 'lg:grid-cols-5 lg:grid-rows-2';
+  if (count <= 12) return 'lg:grid-cols-4 lg:grid-rows-3';
+  if (count <= 15) return 'lg:grid-cols-5 lg:grid-rows-3';
+  return 'lg:grid-cols-5 lg:auto-rows-[165px]';
+}
+
 export default function CategoriesPage() {
   const { lang, tr } = useLanguage();
   const num = (v: number) => (lang === 'bn' ? toBanglaDigits(v) : String(v));
@@ -51,6 +62,8 @@ export default function CategoriesPage() {
   }, [categories, query]);
 
   const useBento = !query.trim() && filtered.length === 6;
+  const isCompactGrid = !useBento && filtered.length >= 9;
+  const desktopGridClass = getAutoGridClass(filtered.length, useBento);
   const openAiDrawer = () => window.dispatchEvent(new CustomEvent('bechedaw:open-ai'));
 
   return (
@@ -87,11 +100,11 @@ export default function CategoriesPage() {
         </div>
       </div>
 
-      {/* Editorial Asymmetric Bento Photo Mosaic */}
+      {/* Editorial Auto-Fit Photo Mosaic (zero scroll for up to 15 categories!) */}
       {loading ? (
-        <div className="mt-3.5 grid flex-1 grid-cols-2 gap-3 lg:min-h-0 lg:grid-cols-12 lg:grid-rows-2 lg:gap-3.5">
-          {BENTO_SPANS.map((span, i) => (
-            <Skeleton key={i} className={`h-44 w-full rounded-[22px] lg:h-full ${span}`} />
+        <div className="mt-3.5 grid flex-1 grid-cols-2 gap-3 lg:min-h-0 lg:grid-cols-5 lg:grid-rows-2 lg:gap-3.5">
+          {Array.from({ length: 10 }).map((_, i) => (
+            <Skeleton key={i} className="h-44 w-full rounded-[22px] lg:h-full" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
@@ -112,8 +125,8 @@ export default function CategoriesPage() {
         </div>
       ) : (
         <div
-          className={`thin-scroll mt-3.5 grid grid-cols-2 gap-3 sm:gap-3.5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto ${
-            useBento ? 'lg:grid-cols-12 lg:grid-rows-2' : 'lg:grid-cols-3 lg:auto-rows-[240px]'
+          className={`thin-scroll mt-3.5 grid grid-cols-2 gap-3 sm:gap-3.5 lg:min-h-0 lg:flex-1 lg:overflow-hidden ${desktopGridClass} ${
+            filtered.length > 15 ? 'lg:overflow-y-auto' : ''
           }`}
         >
           {filtered.map((cat, idx) => {
@@ -124,12 +137,14 @@ export default function CategoriesPage() {
                 key={cat._id}
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.28, delay: idx * 0.04, ease: 'easeOut' }}
-                className={`h-[160px] sm:h-[205px] lg:h-full lg:min-h-0 ${spanClass}`}
+                transition={{ duration: 0.28, delay: Math.min(idx, 10) * 0.03, ease: 'easeOut' }}
+                className={`h-[155px] sm:h-[195px] lg:h-full lg:min-h-0 ${spanClass}`}
               >
                 <Link
                   href={`/categories/${cat.slug}`}
-                  className="group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-[20px] border border-[var(--border-soft)] bg-[var(--surface-tint)] p-3.5 text-white shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--brand)]/40 hover:shadow-[var(--shadow-float)] sm:rounded-[24px] sm:p-5"
+                  className={`group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-[20px] border border-[var(--border-soft)] bg-[var(--surface-tint)] text-white shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--brand)]/40 hover:shadow-[var(--shadow-float)] sm:rounded-[22px] ${
+                    isCompactGrid ? 'p-3 sm:p-4' : 'p-3.5 sm:p-5'
+                  }`}
                 >
                   <img
                     src={
@@ -139,7 +154,7 @@ export default function CategoriesPage() {
                     alt={translateCategory(cat.name, lang)}
                     className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#091513]/92 via-[#091513]/32 to-[#091513]/15 transition-opacity group-hover:from-[#091513]/95" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#071210]/94 via-[#071210]/44 to-[#071210]/15 transition-opacity group-hover:from-[#071210]/96" />
 
                   {/* Top Row: Live Count Glass Pill + Action Circle */}
                   <div className="relative z-10 flex items-center justify-between gap-2">
@@ -149,27 +164,35 @@ export default function CategoriesPage() {
                         ? `${num(cat.listingCount ?? 0)}টি পণ্য`
                         : `${cat.listingCount ?? 0} live`}
                     </span>
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/15 backdrop-blur-md transition-all duration-200 group-hover:scale-105 group-hover:border-[#F2B142] group-hover:bg-[#F2B142] group-hover:text-[#2B1C03] sm:h-9 sm:w-9">
-                      <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    <span
+                      className={`flex shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/15 backdrop-blur-md transition-all duration-200 group-hover:scale-105 group-hover:border-[#F2B142] group-hover:bg-[#F2B142] group-hover:text-[#2B1C03] ${
+                        isCompactGrid ? 'h-7 w-7 sm:h-8 sm:w-8' : 'h-8 w-8 sm:h-9 sm:w-9'
+                      }`}
+                    >
+                      <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-4 sm:w-4" />
                     </span>
                   </div>
 
                   {/* Bottom Content */}
                   <div className="relative z-10 min-w-0">
                     <h2
-                      className={`font-display truncate font-extrabold leading-tight tracking-[-0.025em] ${
-                        isHeroTile ? 'text-lg sm:text-[26px]' : 'text-base sm:text-[21px]'
+                      className={`font-display font-extrabold leading-tight tracking-[-0.025em] ${
+                        isHeroTile
+                          ? 'truncate text-lg sm:text-[26px]'
+                          : isCompactGrid
+                            ? 'line-clamp-2 text-[15px] sm:text-[17.5px]'
+                            : 'truncate text-base sm:text-[21px]'
                       }`}
                     >
                       {translateCategory(cat.name, lang)}
                     </h2>
-                    <div className="mt-1 flex items-end justify-between gap-3">
-                      <p className="hidden truncate text-xs text-white/80 sm:block">
+                    <div className="mt-1 flex items-end justify-between gap-2">
+                      <p className={`hidden text-white/85 ${isCompactGrid ? 'text-[10.5px] leading-snug sm:line-clamp-2' : 'truncate text-xs sm:block'}`}>
                         {lang === 'bn'
                           ? `${translateCategory(cat.name, lang)} বিভাগের ভেরিফায়েড ও মডারেটেড লিস্টিং।`
                           : cat.description || `Explore verified ${cat.name.toLowerCase()} listings.`}
                       </p>
-                      <span className="hidden shrink-0 items-center gap-1 text-[11px] font-bold text-[#F6CA70] opacity-0 transition-opacity duration-200 group-hover:opacity-100 sm:inline-flex">
+                      <span className="hidden shrink-0 items-center gap-1 text-[10.5px] font-bold text-[#F6CA70] opacity-0 transition-opacity duration-200 group-hover:opacity-100 sm:inline-flex">
                         {tr('Explore', 'দেখুন')} <ArrowRight className="h-3 w-3" />
                       </span>
                     </div>

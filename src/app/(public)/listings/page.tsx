@@ -73,6 +73,7 @@ function BrowseListingsContent() {
   const [meta, setMeta] = useState({ total: 0, page: 1, limit: 6, totalPages: 1 });
   const [loading, setLoading] = useState(true);
   const [mobileFilters, setMobileFilters] = useState(false);
+  const [showAllCats, setShowAllCats] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -169,11 +170,24 @@ function BrowseListingsContent() {
           </button>
         </div>
 
-        {/* Category — Sleek 2-column compact chip grid (saves 79px, fits Popular Tags + Quick Sort everywhere!) */}
+        {/* Category — Auto-fit 2-col chips (shows top 6 by default + inline toggle on header = 0px overflow forever!) */}
         <div>
-          <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
-            {tr('Category', 'ক্যাটাগরি')}
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+              {tr('Category', 'ক্যাটাগরি')}
+            </label>
+            {categories.length > 6 && (
+              <button
+                type="button"
+                onClick={() => setShowAllCats((v) => !v)}
+                className="cursor-pointer text-[10px] font-bold text-[var(--brand-text)] hover:underline"
+              >
+                {showAllCats
+                  ? tr('Less ▴', 'কম ▴')
+                  : tr(`+${categories.length - 6} more ▾`, `+${num(categories.length - 6)}টি আরও ▾`)}
+              </button>
+            )}
+          </div>
           <div className="mt-1 grid grid-cols-2 gap-1">
             <button
               type="button"
@@ -196,7 +210,14 @@ function BrowseListingsContent() {
                 {num(meta.total)}
               </span>
             </button>
-            {categories.map((cat) => {
+            {(() => {
+              if (showAllCats || categories.length <= 6) return categories;
+              const base = categories.slice(0, 6);
+              const activeExtra = categories.find(
+                (c, i) => i >= 6 && (category === c.slug || category === c._id),
+              );
+              return activeExtra ? [...base.slice(0, 5), activeExtra] : base;
+            })().map((cat) => {
               const isActive = category === cat.slug || category === cat._id;
               return (
                 <button

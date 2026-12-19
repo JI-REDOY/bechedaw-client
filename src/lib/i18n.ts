@@ -319,6 +319,9 @@ const CATEGORY_BN: Record<string, string> = {
   fashion: 'ফ্যাশন',
   'home appliances': 'হোম অ্যাপ্লায়েন্স',
   sports: 'খেলাধুলা',
+  'sports & fitness': 'খেলাধুলা ও ফিটনেস',
+  'gaming & consoles': 'গেমিং ও কনসোল',
+  'baby & kids': 'শিশু ও খেলনা',
   'musical instruments': 'বাদ্যযন্ত্র',
   marketplace: 'মার্কেটপ্লেস',
 };
