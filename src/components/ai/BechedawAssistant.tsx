@@ -142,19 +142,19 @@ export function BechedawAssistant() {
         </button>
       )}
 
-      {/* Dual-Theme Drawer */}
+      {/* Dual-Theme Side-Rail Drawer (fits cleanly inside right gutter on wide PC monitors) */}
       {open && (
-        <div className="fixed bottom-4 right-4 z-50 flex h-[min(620px,calc(100vh-2rem))] w-[min(410px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[22px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-float)]">
+        <div className="fixed bottom-4 right-3 z-50 flex h-[min(600px,calc(100vh-96px))] w-[min(340px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[22px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-float)] [@media(min-width:1760px)]:w-[min(338px,calc((100vw-1196px)/2-22px))]">
           {/* Header */}
-          <div className="panel-forest flex items-center justify-between px-5 py-4 text-white">
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 border border-white/15">
-                <Bot className="h-5 w-5 text-[#46D2B2]" />
+          <div className="panel-forest flex items-center justify-between px-4 py-3 text-white">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10">
+                <Bot className="h-4 w-4 text-[#46D2B2]" />
               </div>
-              <div>
-                <h2 className="text-sm font-extrabold">{t('aiTitle')}</h2>
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#F6CA70]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#F2B142]" />
+              <div className="min-w-0">
+                <h2 className="truncate text-[13px] font-extrabold">{t('aiTitle')}</h2>
+                <p className="flex items-center gap-1.5 truncate text-[10.5px] font-semibold text-[#F6CA70]">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#F2B142]" />
                   {t('aiSubtitle')}
                 </p>
               </div>
@@ -163,14 +163,14 @@ export function BechedawAssistant() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close Bechedaw Assistant"
-              className="rounded-lg p-1.5 text-[#A9C4BC] hover:bg-white/10 hover:text-white cursor-pointer"
+              className="shrink-0 rounded-lg p-1.5 text-[#A9C4BC] hover:bg-white/10 hover:text-white cursor-pointer"
             >
-              <X className="h-5 w-5" />
+              <X className="h-4 w-4" />
             </button>
           </div>
 
           {/* Messages */}
-          <div ref={scrollRef} className="thin-scroll flex-1 space-y-3.5 overflow-y-auto bg-[var(--band)] p-4">
+          <div ref={scrollRef} className="thin-scroll flex-1 space-y-3 overflow-y-auto bg-[var(--band)] p-3">
             {messages.map((m) => {
               const displayContent = m.id === 'welcome' ? t('aiWelcome') : m.content;
               return (
@@ -273,20 +273,20 @@ export function BechedawAssistant() {
               e.preventDefault();
               void sendMessage(input);
             }}
-            className="flex items-center gap-2 border-t border-[var(--border-soft)] bg-[var(--surface)] p-3"
+            className="flex items-center gap-2 border-t border-[var(--border-soft)] bg-[var(--surface)] p-2.5"
           >
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={t('aiPlaceholder')}
-              className="h-10 flex-1 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-4 text-sm text-[var(--ink)] placeholder:text-[var(--subtle)] focus:border-[var(--brand)] focus:outline-none"
+              className="h-9 min-w-0 flex-1 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-3.5 text-[12.5px] text-[var(--ink)] placeholder:text-[var(--subtle)] focus:border-[var(--brand)] focus:outline-none"
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
               aria-label="Send message"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)] transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)] transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
               <Send className="h-4 w-4" />
             </button>
