@@ -7,7 +7,7 @@ import {
   Ban,
   Check,
   CheckCircle,
-  ExternalLink,
+  FileText,
   Search,
   ShieldCheck,
   Store,
@@ -17,6 +17,10 @@ import {
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
+import {
+  DocumentPreviewModal,
+  type DocPreviewTarget,
+} from '@/components/dashboard/DocumentPreviewModal';
 import { VerifiedPill } from '@/components/shared/VerifiedBadge';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -38,6 +42,7 @@ function AdminUsersInner() {
   const [verifyFilter, setVerifyFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [banTarget, setBanTarget] = useState<User | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<DocPreviewTarget | null>(null);
   const [busy, setBusy] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -219,14 +224,23 @@ function AdminUsersInner() {
                       </td>
                       <td className="px-4 py-3.5 text-xs">
                         {v.nidDocumentUrl ? (
-                          <a
-                            href={v.nidDocumentUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 font-bold text-[var(--brand-text)] hover:underline"
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreviewDoc({
+                                title: `${v.name} — ${tr('NID Document', 'NID ডকুমেন্ট')}`,
+                                subtitle: `${v.email}${v.nidNumber ? ` · NID: ${v.nidNumber}` : ''}`,
+                                apiPath: `/users/admin/${v._id}/nid-document`,
+                                isPdf: v.nidDocumentUrl?.toLowerCase().includes('.pdf'),
+                              })
+                            }
+                            className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap font-bold text-[var(--brand-text)] hover:underline"
                           >
-                            {tr('View NID File', 'NID ফাইল দেখুন')} <ExternalLink className="h-3 w-3" />
-                          </a>
+                            <FileText className="h-3.5 w-3.5 shrink-0" />
+                            {v.nidDocumentUrl.toLowerCase().includes('.pdf')
+                              ? tr('View NID PDF', 'NID PDF দেখুন')
+                              : tr('View NID File', 'NID ফাইল দেখুন')}
+                          </button>
                         ) : (
                           <span className="text-[var(--subtle)]">—</span>
                         )}
@@ -358,6 +372,7 @@ function AdminUsersInner() {
         onConfirm={handleToggleBan}
         onCancel={() => setBanTarget(null)}
       />
+      <DocumentPreviewModal target={previewDoc} onClose={() => setPreviewDoc(null)} />
     </DashboardShell>
   );
 }

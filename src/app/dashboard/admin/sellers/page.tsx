@@ -2,10 +2,14 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Ban, Check, ExternalLink, ShieldCheck, X } from 'lucide-react';
+import { Ban, Check, FileText, ShieldCheck, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
+import {
+  DocumentPreviewModal,
+  type DocPreviewTarget,
+} from '@/components/dashboard/DocumentPreviewModal';
 import { VerifiedPill } from '@/components/shared/VerifiedBadge';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -16,27 +20,43 @@ import type { SellerApplication, User } from '@/types';
 
 function IdentityCell({
   user,
+  appId,
   fallbackDoc,
+  onPreview,
   tr,
 }: {
   user?: Partial<User>;
+  appId?: string;
   fallbackDoc?: string;
+  onPreview: (target: DocPreviewTarget) => void;
   tr: (en: string, bn: string) => string;
 }) {
+  const openUserDoc = () => {
+    if (!user?._id || !user.nidDocumentUrl) return;
+    onPreview({
+      title: `${user.name || user.businessName || 'Member'} — ${tr('NID Document', 'NID ডকুমেন্ট')}`,
+      subtitle: `${user.email || ''}${user.nidNumber ? ` · NID: ${user.nidNumber}` : ''}`,
+      apiPath: `/users/admin/${user._id}/nid-document`,
+      isPdf: user.nidDocumentUrl.toLowerCase().includes('.pdf'),
+    });
+  };
+
   if (user?.isIdentityVerified || user?.verificationStatus === 'verified') {
     return (
       <div className="space-y-1">
         <VerifiedPill variant="gold" size="xs" />
         {user.nidDocumentUrl ? (
           <div>
-            <a
-              href={user.nidDocumentUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--brand-text)] hover:underline"
+            <button
+              type="button"
+              onClick={openUserDoc}
+              className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap text-[11px] font-bold text-[var(--brand-text)] hover:underline"
             >
-              {tr('View NID File', 'NID ফাইল দেখুন')} <ExternalLink className="h-3 w-3" />
-            </a>
+              <FileText className="h-3 w-3 shrink-0" />
+              {user.nidDocumentUrl.toLowerCase().includes('.pdf')
+                ? tr('View NID PDF', 'NID PDF দেখুন')
+                : tr('View NID File', 'NID ফাইল দেখুন')}
+            </button>
           </div>
         ) : null}
       </div>
@@ -51,14 +71,16 @@ function IdentityCell({
           <div className="font-mono text-[11px] font-bold text-[var(--ink)]">{user.nidNumber}</div>
         )}
         {user.nidDocumentUrl && (
-          <a
-            href={user.nidDocumentUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-bold text-[var(--brand-text)] hover:underline"
+          <button
+            type="button"
+            onClick={openUserDoc}
+            className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap text-[11px] font-bold text-[var(--brand-text)] hover:underline"
           >
-            {tr('View NID File', 'NID ফাইল দেখুন')} <ExternalLink className="h-3 w-3 shrink-0" />
-          </a>
+            <FileText className="h-3 w-3 shrink-0" />
+            {user.nidDocumentUrl.toLowerCase().includes('.pdf')
+              ? tr('View NID PDF', 'NID PDF দেখুন')
+              : tr('View NID File', 'NID ফাইল দেখুন')}
+          </button>
         )}
       </div>
     );
@@ -69,15 +91,24 @@ function IdentityCell({
   }
 
   if (fallbackDoc && fallbackDoc.trim()) {
-    return fallbackDoc.startsWith('http') ? (
-      <a
-        href={fallbackDoc}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-bold text-[var(--brand-text)] hover:underline"
+    return fallbackDoc.startsWith('http') && appId ? (
+      <button
+        type="button"
+        onClick={() =>
+          onPreview({
+            title: `${user?.name || 'Seller Applicant'} — ${tr('Application Document', 'আবেদন ডকুমেন্ট')}`,
+            subtitle: user?.email,
+            apiPath: `/seller-applications/admin/${appId}/document`,
+            isPdf: fallbackDoc.toLowerCase().includes('.pdf'),
+          })
+        }
+        className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap text-xs font-bold text-[var(--brand-text)] hover:underline"
       >
-        {tr('View Document', 'ডকুমেন্ট দেখুন')} <ExternalLink className="h-3 w-3 shrink-0" />
-      </a>
+        <FileText className="h-3.5 w-3.5 shrink-0" />
+        {fallbackDoc.toLowerCase().includes('.pdf')
+          ? tr('View PDF', 'PDF দেখুন')
+          : tr('View Document', 'ডকুমেন্ট দেখুন')}
+      </button>
     ) : (
       <span className="font-mono text-xs font-semibold text-[var(--ink)]">{fallbackDoc}</span>
     );
@@ -97,6 +128,7 @@ export default function AdminSellersPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [applications, setApplications] = useState<SellerApplication[]>([]);
   const [sellers, setSellers] = useState<User[]>([]);
+  const [previewDoc, setPreviewDoc] = useState<DocPreviewTarget | null>(null);
   const [loading, setLoading] = useState(true);
 
   const loadData = useCallback(async () => {
@@ -285,7 +317,9 @@ export default function AdminSellersPage() {
                         <td className="px-4 py-3.5 text-xs">
                           <IdentityCell
                             user={userObj}
+                            appId={app._id}
                             fallbackDoc={app.status === 'pending' ? app.nidOrDocument : ''}
+                            onPreview={setPreviewDoc}
                             tr={tr}
                           />
                         </td>
@@ -368,7 +402,7 @@ export default function AdminSellersPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3.5">
-                      <IdentityCell user={s} tr={tr} />
+                      <IdentityCell user={s} onPreview={setPreviewDoc} tr={tr} />
                     </td>
                     <td className="px-4 py-3.5">
                       <StatusBadge status={s.sellerStatus || 'pending'} />
@@ -424,6 +458,7 @@ export default function AdminSellersPage() {
           </div>
         )}
       </div>
+      <DocumentPreviewModal target={previewDoc} onClose={() => setPreviewDoc(null)} />
     </DashboardShell>
   );
 }
