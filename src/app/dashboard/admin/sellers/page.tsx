@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Ban, Check, ExternalLink, X } from 'lucide-react';
+import Link from 'next/link';
+import { Ban, Check, ExternalLink, ShieldCheck, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
@@ -12,6 +13,82 @@ import { apiFetch } from '@/lib/api';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { toBanglaDigits } from '@/lib/i18n';
 import type { SellerApplication, User } from '@/types';
+
+function IdentityCell({
+  user,
+  fallbackDoc,
+  tr,
+}: {
+  user?: Partial<User>;
+  fallbackDoc?: string;
+  tr: (en: string, bn: string) => string;
+}) {
+  if (user?.isIdentityVerified || user?.verificationStatus === 'verified') {
+    return (
+      <div className="space-y-1">
+        <VerifiedPill variant="gold" size="xs" />
+        {user.nidDocumentUrl ? (
+          <div>
+            <a
+              href={user.nidDocumentUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--brand-text)] hover:underline"
+            >
+              {tr('View NID File', 'NID ফাইল দেখুন')} <ExternalLink className="h-3 w-3" />
+            </a>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (user?.verificationStatus === 'pending') {
+    return (
+      <div className="space-y-1">
+        <Badge tone="accent">{tr('PENDING NID', 'NID অপেক্ষমাণ')}</Badge>
+        {user.nidNumber && (
+          <div className="font-mono text-[11px] font-bold text-[var(--ink)]">{user.nidNumber}</div>
+        )}
+        {user.nidDocumentUrl && (
+          <a
+            href={user.nidDocumentUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-bold text-[var(--brand-text)] hover:underline"
+          >
+            {tr('View NID File', 'NID ফাইল দেখুন')} <ExternalLink className="h-3 w-3 shrink-0" />
+          </a>
+        )}
+      </div>
+    );
+  }
+
+  if (user?.verificationStatus === 'rejected') {
+    return <Badge tone="danger">{tr('NID REJECTED', 'NID বাতিল')}</Badge>;
+  }
+
+  if (fallbackDoc && fallbackDoc.trim()) {
+    return fallbackDoc.startsWith('http') ? (
+      <a
+        href={fallbackDoc}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-bold text-[var(--brand-text)] hover:underline"
+      >
+        {tr('View Document', 'ডকুমেন্ট দেখুন')} <ExternalLink className="h-3 w-3 shrink-0" />
+      </a>
+    ) : (
+      <span className="font-mono text-xs font-semibold text-[var(--ink)]">{fallbackDoc}</span>
+    );
+  }
+
+  return (
+    <span className="text-xs font-medium text-[var(--subtle)]">
+      {tr('Not submitted', 'জমা দেওয়া হয়নি')}
+    </span>
+  );
+}
 
 export default function AdminSellersPage() {
   const { lang, tr } = useLanguage();
@@ -62,6 +139,22 @@ export default function AdminSellersPage() {
     }
   };
 
+  const reviewIdentity = async (userId: string, status: 'verified' | 'rejected') => {
+    try {
+      const res = await apiFetch<{ message: string }>(`/users/admin/${userId}/verify-identity`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status,
+          rejectionReason: status === 'rejected' ? 'NID document unclear or mismatched.' : '',
+        }),
+      });
+      toast.success(res.message);
+      void loadData();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'NID review failed');
+    }
+  };
+
   const updateSellerStatus = async (id: string, sellerStatus: 'approved' | 'rejected') => {
     try {
       const res = await apiFetch<{ message: string }>(`/users/admin/${id}/seller-status`, {
@@ -88,39 +181,56 @@ export default function AdminSellersPage() {
     }
   };
 
+  const pendingNidCount = sellers.filter((s) => s.verificationStatus === 'pending').length;
+
   return (
     <DashboardShell
       roleScope="admin"
       title={tr('Manage Sellers & Applications', 'সেলার ও আবেদন পরিচালনা')}
       subtitle={tr(
-        'Review pending seller NID applications, approve/reject accounts, or suspend sellers',
-        'সেলার এনআইডি আবেদন যাচাই, অনুমোদন বা স্থগিত করুন',
+        'Store approval controls selling access separately from NID Identity Seal verification',
+        'স্টোর অনুমোদন (বিক্রি করার অনুমতি) এবং NID পরিচয় যাচাই আলাদাভাবে দেখুন ও অনুমোদন করুন',
       )}
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="inline-flex rounded-full border border-[var(--border-soft)] bg-[var(--surface)] p-1 shadow-[var(--shadow-card)]">
-          <button
-            type="button"
-            onClick={() => setTab('applications')}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
-              tab === 'applications'
-                ? 'bg-[var(--brand)] text-[var(--brand-ink)] shadow-sm'
-                : 'text-[var(--muted)] hover:text-[var(--ink)]'
-            }`}
-          >
-            {tr(`Applications (${applications.length})`, `আবেদন (${num(applications.length)})`)}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('sellers')}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
-              tab === 'sellers'
-                ? 'bg-[var(--brand)] text-[var(--brand-ink)] shadow-sm'
-                : 'text-[var(--muted)] hover:text-[var(--ink)]'
-            }`}
-          >
-            {tr(`All Sellers (${sellers.length})`, `সব সেলার (${num(sellers.length)})`)}
-          </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex rounded-full border border-[var(--border-soft)] bg-[var(--surface)] p-1 shadow-[var(--shadow-card)]">
+            <button
+              type="button"
+              onClick={() => setTab('applications')}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                tab === 'applications'
+                  ? 'bg-[var(--brand)] text-[var(--brand-ink)] shadow-sm'
+                  : 'text-[var(--muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              {tr(`Applications (${applications.length})`, `আবেদন (${num(applications.length)})`)}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('sellers')}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                tab === 'sellers'
+                  ? 'bg-[var(--brand)] text-[var(--brand-ink)] shadow-sm'
+                  : 'text-[var(--muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              {tr(`All Sellers (${sellers.length})`, `সব সেলার (${num(sellers.length)})`)}
+            </button>
+          </div>
+
+          {pendingNidCount > 0 && (
+            <Link
+              href="/dashboard/admin/users?tab=verifications"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#F2B142]/50 bg-[#FFF5E0] px-3 py-1.5 text-[11px] font-extrabold text-[#6B4300] transition-colors hover:bg-[#FCE8BC] dark:bg-[#312510] dark:text-[#F6CA70]"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              {tr(
+                `${pendingNidCount} Seller NID Pending →`,
+                `${num(pendingNidCount)} জন সেলারের NID অপেক্ষমাণ →`,
+              )}
+            </Link>
+          )}
         </div>
 
         <select
@@ -128,7 +238,7 @@ export default function AdminSellersPage() {
           onChange={(e) => setStatusFilter(e.target.value)}
           className="h-10 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-bold text-[var(--ink)] shadow-[var(--shadow-card)] focus:border-[var(--brand)] focus:outline-none"
         >
-          <option value="">{tr('All Statuses', 'সব স্ট্যাটাস')}</option>
+          <option value="">{tr('All Store Statuses', 'সব স্টোর স্ট্যাটাস')}</option>
           <option value="pending">{tr('Pending', 'অপেক্ষমাণ')}</option>
           <option value="approved">{tr('Approved', 'অনুমোদিত')}</option>
           <option value="rejected">{tr('Rejected', 'বাতিলকৃত')}</option>
@@ -137,123 +247,155 @@ export default function AdminSellersPage() {
 
       <div className="overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
         {loading ? (
-          <div className="p-8 text-center text-sm text-[var(--muted)]">Loading seller records...</div>
+          <div className="p-8 text-center text-sm text-[var(--muted)]">
+            {tr('Loading seller records...', 'সেলার তথ্য লোড হচ্ছে...')}
+          </div>
         ) : tab === 'applications' ? (
           applications.length === 0 ? (
             <div className="p-10 text-center text-sm text-[var(--muted)]">
-              No seller applications found.
+              {tr('No seller applications found.', 'কোনো সেলার আবেদন পাওয়া যায়নি।')}
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-left text-sm">
+              <table className="w-full min-w-[820px] text-left text-sm">
                 <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
                   <tr>
-                    <th className="px-4 py-3.5">Applicant &amp; Store</th>
-                    <th className="px-4 py-3.5">Description</th>
-                    <th className="px-4 py-3.5">NID / Document</th>
-                    <th className="px-4 py-3.5">Status</th>
-                    <th className="px-4 py-3.5 text-right">Decision</th>
+                    <th className="px-4 py-3.5">{tr('Applicant & Store', 'আবেদনকারী ও স্টোর')}</th>
+                    <th className="px-4 py-3.5">{tr('Description', 'বিবরণ')}</th>
+                    <th className="px-4 py-3.5">{tr('NID Verification', 'NID যাচাই')}</th>
+                    <th className="px-4 py-3.5">{tr('Store Status', 'স্টোর অবস্থা')}</th>
+                    <th className="px-4 py-3.5 text-right">{tr('Decision', 'সিদ্ধান্ত')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-soft)]">
-                  {applications.map((app) => (
-                    <tr key={app._id} className="hover:bg-[var(--surface-soft)]">
-                      <td className="px-4 py-3.5">
-                        <div className="font-bold text-[var(--ink)]">{app.businessName}</div>
-                        <div className="text-xs text-[var(--muted)]">
-                          {app.userId?.name} &middot; {app.userId?.email}
-                        </div>
-                      </td>
-                      <td className="max-w-xs px-4 py-3.5 text-xs text-[var(--muted)]">
-                        {app.businessDescription}
-                      </td>
-                      <td className="px-4 py-3.5 text-xs">
-                        {app.nidOrDocument.startsWith('http') ? (
-                          <a
-                            href={app.nidOrDocument}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 font-bold text-[var(--brand-text)] hover:underline"
-                          >
-                            View Document <ExternalLink className="h-3 w-3" />
-                          </a>
-                        ) : (
-                          <span className="font-mono font-semibold">{app.nidOrDocument}</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <StatusBadge status={app.status} />
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <div className="flex justify-end gap-1.5">
-                          {app.status !== 'approved' && (
-                            <Button
-                              size="sm"
-                              onClick={() => reviewApplication(app._id, 'approved')}
-                            >
-                              <Check className="h-3.5 w-3.5" /> Approve
-                            </Button>
-                          )}
-                          {app.status !== 'rejected' && (
-                            <Button
-                              variant="dangerOutline"
-                              size="sm"
-                              onClick={() => reviewApplication(app._id, 'rejected')}
-                            >
-                              <X className="h-3.5 w-3.5" /> Reject
-                            </Button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                  {applications.map((app) => {
+                    const userObj = app.userId;
+                    const nidPending = userObj?.verificationStatus === 'pending' && Boolean(userObj._id);
+                    return (
+                      <tr key={app._id} className="hover:bg-[var(--surface-soft)]">
+                        <td className="px-4 py-3.5">
+                          <div className="font-bold text-[var(--ink)]">{app.businessName}</div>
+                          <div className="text-xs text-[var(--muted)]">
+                            {userObj?.name} &middot; {userObj?.email}
+                          </div>
+                        </td>
+                        <td className="max-w-xs px-4 py-3.5 text-xs text-[var(--muted)]">
+                          {app.businessDescription}
+                        </td>
+                        <td className="px-4 py-3.5 text-xs">
+                          <IdentityCell
+                            user={userObj}
+                            fallbackDoc={app.status === 'pending' ? app.nidOrDocument : ''}
+                            tr={tr}
+                          />
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <StatusBadge status={app.status} />
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="flex flex-wrap justify-end gap-1.5">
+                            {nidPending && userObj._id && (
+                              <>
+                                <Button
+                                  size="sm"
+                                  onClick={() => reviewIdentity(userObj._id, 'verified')}
+                                >
+                                  <ShieldCheck className="h-3.5 w-3.5" /> {tr('Verify NID', 'NID অনুমোদন')}
+                                </Button>
+                                <Button
+                                  variant="dangerOutline"
+                                  size="sm"
+                                  onClick={() => reviewIdentity(userObj._id, 'rejected')}
+                                >
+                                  <X className="h-3.5 w-3.5" /> {tr('Reject NID', 'NID বাতিল')}
+                                </Button>
+                              </>
+                            )}
+                            {app.status !== 'approved' && (
+                              <Button
+                                size="sm"
+                                onClick={() => reviewApplication(app._id, 'approved')}
+                              >
+                                <Check className="h-3.5 w-3.5" /> {tr('Approve Store', 'স্টোর অনুমোদন')}
+                              </Button>
+                            )}
+                            {app.status !== 'rejected' && !nidPending && (
+                              <Button
+                                variant="dangerOutline"
+                                size="sm"
+                                onClick={() => reviewApplication(app._id, 'rejected')}
+                              >
+                                <X className="h-3.5 w-3.5" /> {tr('Reject', 'বাতিল')}
+                              </Button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           )
         ) : sellers.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[var(--muted)]">No seller accounts found.</div>
+          <div className="p-10 text-center text-sm text-[var(--muted)]">
+            {tr('No seller accounts found.', 'কোনো সেলার অ্যাকাউন্ট পাওয়া যায়নি।')}
+          </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[740px] text-left text-sm">
+            <table className="w-full min-w-[820px] text-left text-sm">
               <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
                 <tr>
-                  <th className="px-4 py-3.5">Seller / Business</th>
-                  <th className="px-4 py-3.5">Seller Status</th>
-                  <th className="px-4 py-3.5">Account</th>
-                  <th className="px-4 py-3.5 text-right">Actions</th>
+                  <th className="px-4 py-3.5">{tr('Seller / Business', 'সেলার / স্টোর')}</th>
+                  <th className="px-4 py-3.5">{tr('NID Identity', 'NID পরিচয়')}</th>
+                  <th className="px-4 py-3.5">{tr('Store Status', 'স্টোর অবস্থা')}</th>
+                  <th className="px-4 py-3.5">{tr('Account', 'অ্যাকাউন্ট')}</th>
+                  <th className="px-4 py-3.5 text-right">{tr('Actions', 'অ্যাকশন')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-soft)]">
                 {sellers.map((s) => (
                   <tr key={s._id} className="hover:bg-[var(--surface-soft)]">
                     <td className="px-4 py-3.5">
-                      <div className="flex flex-wrap items-center gap-1.5 font-bold text-[var(--ink)]">
-                        <span>{s.businessName || s.name}</span>
-                        {s.isIdentityVerified && <VerifiedPill variant="gold" size="xs" />}
-                      </div>
+                      <Link
+                        href={`/users/${s._id}`}
+                        className="font-bold text-[var(--ink)] hover:text-[var(--brand-text)]"
+                      >
+                        {s.businessName || s.name}
+                      </Link>
                       <div className="text-xs text-[var(--muted)]">
                         {s.name} &middot; {s.email}
                       </div>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <IdentityCell user={s} tr={tr} />
                     </td>
                     <td className="px-4 py-3.5">
                       <StatusBadge status={s.sellerStatus || 'pending'} />
                     </td>
                     <td className="px-4 py-3.5">
                       {s.isBanned ? (
-                        <Badge tone="danger">SUSPENDED</Badge>
+                        <Badge tone="danger">{tr('SUSPENDED', 'স্থগিত')}</Badge>
                       ) : (
-                        <Badge tone="brand">GOOD STANDING</Badge>
+                        <Badge tone="brand">{tr('GOOD STANDING', 'সক্রিয়')}</Badge>
                       )}
                     </td>
                     <td className="px-4 py-3.5">
-                      <div className="flex justify-end gap-1.5">
+                      <div className="flex flex-wrap justify-end gap-1.5">
+                        {s.verificationStatus === 'pending' && (
+                          <Button
+                            size="sm"
+                            onClick={() => reviewIdentity(s._id, 'verified')}
+                          >
+                            <ShieldCheck className="h-3.5 w-3.5" /> {tr('Verify NID', 'NID অনুমোদন')}
+                          </Button>
+                        )}
                         {s.sellerStatus !== 'approved' && (
                           <Button
                             size="sm"
                             onClick={() => updateSellerStatus(s._id, 'approved')}
                           >
-                            Approve
+                            {tr('Approve', 'অনুমোদন')}
                           </Button>
                         )}
                         {s.sellerStatus === 'pending' && (
@@ -262,7 +404,7 @@ export default function AdminSellersPage() {
                             size="sm"
                             onClick={() => updateSellerStatus(s._id, 'rejected')}
                           >
-                            Reject
+                            {tr('Reject', 'বাতিল')}
                           </Button>
                         )}
                         <Button
@@ -270,7 +412,8 @@ export default function AdminSellersPage() {
                           size="sm"
                           onClick={() => toggleBan(s)}
                         >
-                          <Ban className="h-3.5 w-3.5" /> {s.isBanned ? 'Reinstate' : 'Suspend'}
+                          <Ban className="h-3.5 w-3.5" />{' '}
+                          {s.isBanned ? tr('Reinstate', 'পুনর্বহাল') : tr('Suspend', 'স্থগিত')}
                         </Button>
                       </div>
                     </td>
