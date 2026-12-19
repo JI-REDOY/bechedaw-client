@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, CheckCircle2, Clock, Copy, Mail, MapPin, Phone, Send, ShieldCheck } from 'lucide-react';
+import { Check, CheckCircle2, Clock, Copy, Loader2, Mail, MapPin, Phone, Send, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
+import { useAuth } from '@/components/providers/AuthProvider';
 import { useLanguage } from '@/components/providers/LanguageProvider';
+import { apiFetch } from '@/lib/api';
 
 const TOPICS = [
   { id: 'order', en: 'Order Issue', bn: 'অর্ডার সমস্যা' },
@@ -15,6 +17,7 @@ const TOPICS = [
 ];
 
 export default function ContactPage() {
+  const { user } = useAuth();
   const { lang, tr } = useLanguage();
   const [topic, setTopic] = useState('general');
   const [name, setName] = useState('');
@@ -22,7 +25,15 @@ export default function ContactPage() {
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [sentTicket, setSentTicket] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user) {
+      setName((v) => v || user.name || '');
+      setEmail((v) => v || user.email || '');
+    }
+  }, [user]);
 
   const handleCopy = async (key: string, val: string) => {
     try {
@@ -35,23 +46,52 @@ export default function ContactPage() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !message.trim()) {
       toast.error(tr('Please fill in all required fields.', 'অনুগ্রহ করে প্রয়োজনীয় সব ঘর পূরণ করুন।'));
       return;
     }
-    toast.success(
-      tr(
-        'Message received! Our marketplace support team will reply within 24 hours.',
-        'আপনার মেসেজ পেয়েছি! ২৪ ঘণ্টার মধ্যে আমাদের সাপোর্ট টিম উত্তর দেবে।',
-      ),
-    );
-    setSent(true);
-    setName('');
-    setEmail('');
-    setSubject('');
-    setMessage('');
+    if (message.trim().length < 5) {
+      toast.error(tr('Please write a slightly longer message.', 'অনুগ্রহ করে আরও একটু বিস্তারিত লিখুন।'));
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await apiFetch<{
+        success: boolean;
+        data: { ticketId: string; shortId: string };
+      }>('/support/contact', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          topic,
+          subject: subject.trim(),
+          message: message.trim(),
+        }),
+      });
+
+      const shortId = res.data?.shortId || res.data?.ticketId?.slice(-6).toUpperCase() || 'LIVE';
+      toast.success(
+        tr(
+          `Message sent! Ticket #${shortId} delivered to our admin inbox.`,
+          `মেসেজ পাঠানো হয়েছে! টিকেট #${shortId} অ্যাডমিন ইনবক্সে পৌঁছেছে।`,
+        ),
+      );
+      setSentTicket(shortId);
+      setSubject('');
+      setMessage('');
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : tr('Could not send message. Please try again.', 'মেসেজ পাঠানো যায়নি। আবার চেষ্টা করুন।'),
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const CONTACTS = [
@@ -173,7 +213,7 @@ export default function ContactPage() {
         {/* RIGHT: Clean Message Studio with Interactive Topic Pills */}
         <div className="flex flex-col justify-center p-6 sm:p-8 lg:p-9">
           <AnimatePresence mode="wait">
-            {sent ? (
+            {sentTicket ? (
               <motion.div
                 key="sent-state"
                 initial={{ opacity: 0, scale: 0.96 }}
@@ -184,16 +224,19 @@ export default function ContactPage() {
                 <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--brand-soft)] text-[var(--brand-text)]">
                   <CheckCircle2 className="h-8 w-8" />
                 </span>
-                <h2 className="font-display mt-4 text-2xl font-extrabold text-[var(--ink)]">
-                  {tr('Message sent safely!', 'মেসেজ সফলভাবে পাঠানো হয়েছে!')}
+                <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[var(--brand)]/25 bg-[var(--brand-soft)] px-3 py-1 font-mono text-xs font-extrabold text-[var(--brand-text)]">
+                  {tr('Ticket', 'টিকেট')} #{sentTicket}
+                </div>
+                <h2 className="font-display mt-3 text-2xl font-extrabold text-[var(--ink)]">
+                  {tr('Delivered to Admin Inbox!', 'অ্যাডমিন ইনবক্সে পৌঁছেছে!')}
                 </h2>
                 <p className="mt-2 max-w-sm text-sm text-[var(--muted)]">
                   {tr(
-                    'Thank you for reaching out. Our trust team typically replies within a few business hours.',
-                    'যোগাযোগ করার জন্য ধন্যবাদ। আমাদের টিম সাধারণত কয়েক ঘণ্টার মধ্যেই উত্তর দিয়ে থাকে।',
+                    'Your message is saved and our moderation team has been notified in real time. Replies will arrive at your email.',
+                    'আপনার মেসেজ সংরক্ষিত হয়েছে এবং অ্যাডমিন টিমকে তাৎক্ষণিক নোটিফিকেশন পাঠানো হয়েছে। ইমেইলে উত্তর পাবেন।',
                   )}
                 </p>
-                <Button size="md" variant="secondary" className="mt-6" onClick={() => setSent(false)}>
+                <Button size="md" variant="secondary" className="mt-6" onClick={() => setSentTicket(null)}>
                   {tr('Send another message', 'আরেকটি মেসেজ পাঠান')}
                 </Button>
               </motion.div>
@@ -306,8 +349,16 @@ export default function ContactPage() {
                   <span className="text-[11px] text-[var(--muted)]">
                     {tr('We never share your email publicly.', 'আপনার ইমেইল কখনো প্রকাশ করা হয় না।')}
                   </span>
-                  <Button size="lg" type="submit" className="px-7">
-                    <Send className="h-4 w-4" /> {tr('Send Message', 'মেসেজ পাঠান')}
+                  <Button size="lg" type="submit" disabled={submitting} className="px-7">
+                    {submitting ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" /> {tr('Sending...', 'পাঠানো হচ্ছে...')}
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-4 w-4" /> {tr('Send Message', 'মেসেজ পাঠান')}
+                      </>
+                    )}
                   </Button>
                 </div>
               </motion.form>

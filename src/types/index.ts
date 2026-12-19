@@ -128,6 +128,22 @@ export interface NotificationItem {
   createdAt: string;
 }
 
+export interface ContactMessage {
+  _id: string;
+  userId?: string | null;
+  name: string;
+  email: string;
+  topic: 'order' | 'seller' | 'refund' | 'general';
+  subject: string;
+  message: string;
+  status: 'open' | 'in_progress' | 'resolved';
+  adminReply?: string;
+  repliedBy?: { _id: string; name: string; email: string } | null;
+  repliedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PaginatedResponse<T> {
   success: boolean;
   data: T[];

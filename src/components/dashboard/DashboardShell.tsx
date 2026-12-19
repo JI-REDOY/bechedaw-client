@@ -9,6 +9,7 @@ import {
   FolderTree,
   Heart,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
   Menu,
   MessageSquare,
@@ -70,6 +71,7 @@ const ROLE_NAV: Record<'user' | 'seller' | 'admin', NavItem[]> = {
     { href: '/dashboard/admin/orders', label: 'Orders & Refunds', labelBn: 'অর্ডার ও রিফান্ড', shortLabel: 'Orders', shortLabelBn: 'অর্ডার', icon: <ShoppingBag className="h-4 w-4" /> },
     { href: '/dashboard/admin/transactions', label: 'Transactions', labelBn: 'লেনদেন', shortLabel: 'Txns', shortLabelBn: 'লেনদেন', icon: <CreditCard className="h-4 w-4" /> },
     { href: '/dashboard/admin/reviews', label: 'Manage Reviews', labelBn: 'রিভিউ পরিচালনা', shortLabel: 'Reviews', shortLabelBn: 'রিভিউ', icon: <Star className="h-4 w-4" /> },
+    { href: '/dashboard/admin/support', label: 'Support Inbox', labelBn: 'সাপোর্ট ইনবক্স', shortLabel: 'Support', shortLabelBn: 'সাপোর্ট', icon: <LifeBuoy className="h-4 w-4" /> },
     { href: '/dashboard/messages', label: 'Messages', labelBn: 'মেসেজ', shortLabel: 'Chat', shortLabelBn: 'চ্যাট', icon: <MessageSquare className="h-4 w-4" /> },
   ],
 };

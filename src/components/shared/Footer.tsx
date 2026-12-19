@@ -5,13 +5,15 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { BrandLogo } from './BrandLogo';
 import { useLanguage } from '@/components/providers/LanguageProvider';
+import { apiFetch } from '@/lib/api';
 import { toBanglaDigits } from '@/lib/i18n';
 
 export function Footer() {
   const { lang, t } = useLanguage();
   const [email, setEmail] = useState('');
+  const [subscribing, setSubscribing] = useState(false);
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !email.includes('@')) {
       toast.error(
@@ -21,12 +23,40 @@ export function Footer() {
       );
       return;
     }
-    toast.success(
-      lang === 'bn'
-        ? 'সাপ্তাহিক সেরা ডিলের জন্য সাবস্ক্রাইব সম্পন্ন হয়েছে!'
-        : 'Subscribed to Bechedaw.com weekly curated deals!',
-    );
-    setEmail('');
+    setSubscribing(true);
+    try {
+      const res = await apiFetch<{ success: boolean; alreadySubscribed?: boolean; message?: string }>(
+        '/support/newsletter',
+        {
+          method: 'POST',
+          body: JSON.stringify({ email: email.trim().toLowerCase() }),
+        },
+      );
+      if (res.alreadySubscribed) {
+        toast.info(
+          lang === 'bn'
+            ? 'এই ইমেইলটি আগেই সাবস্ক্রাইব করা আছে!'
+            : 'You are already subscribed to weekly deals!',
+        );
+      } else {
+        toast.success(
+          lang === 'bn'
+            ? 'সাপ্তাহিক সেরা ডিলের জন্য সাবস্ক্রাইব সম্পন্ন হয়েছে!'
+            : 'Subscribed to Bechedaw.com weekly curated deals!',
+        );
+      }
+      setEmail('');
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : lang === 'bn'
+            ? 'সাবস্ক্রাইব ব্যর্থ হয়েছে। আবার চেষ্টা করুন।'
+            : 'Subscription failed. Please try again.',
+      );
+    } finally {
+      setSubscribing(false);
+    }
   };
 
   const year = new Date().getFullYear();
@@ -126,9 +156,10 @@ export function Footer() {
               />
               <button
                 type="submit"
-                className="h-9 shrink-0 rounded-full bg-[#32C2A2] px-4 text-[12px] font-bold text-[#06211B] transition-opacity hover:opacity-90 cursor-pointer"
+                disabled={subscribing}
+                className="h-9 shrink-0 cursor-pointer rounded-full bg-[#32C2A2] px-4 text-[12px] font-bold text-[#06211B] transition-opacity hover:opacity-90 disabled:opacity-60"
               >
-                {t('footerNewsBtn')}
+                {subscribing ? (lang === 'bn' ? '...' : '...') : t('footerNewsBtn')}
               </button>
             </form>
           </div>
