@@ -89,28 +89,36 @@ export default function AdminSellersPage() {
       title="Manage Sellers & Applications"
       subtitle="Review pending seller NID applications, approve/reject accounts, or suspend sellers"
     >
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            variant={tab === 'applications' ? 'primary' : 'secondary'}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="inline-flex rounded-full border border-[var(--border-soft)] bg-[var(--surface)] p-1 shadow-[var(--shadow-card)]">
+          <button
+            type="button"
             onClick={() => setTab('applications')}
+            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+              tab === 'applications'
+                ? 'bg-[var(--brand)] text-[var(--brand-ink)] shadow-sm'
+                : 'text-[var(--muted)] hover:text-[var(--ink)]'
+            }`}
           >
-            Seller Applications ({applications.length})
-          </Button>
-          <Button
-            size="sm"
-            variant={tab === 'sellers' ? 'primary' : 'secondary'}
+            Applications ({applications.length})
+          </button>
+          <button
+            type="button"
             onClick={() => setTab('sellers')}
+            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+              tab === 'sellers'
+                ? 'bg-[var(--brand)] text-[var(--brand-ink)] shadow-sm'
+                : 'text-[var(--muted)] hover:text-[var(--ink)]'
+            }`}
           >
-            All Seller Accounts ({sellers.length})
-          </Button>
+            All Sellers ({sellers.length})
+          </button>
         </div>
 
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-9 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--ink)]"
+          className="h-10 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-bold text-[var(--ink)] shadow-[var(--shadow-card)] focus:border-[var(--brand)] focus:outline-none"
         >
           <option value="">All Statuses</option>
           <option value="pending">Pending</option>
@@ -119,7 +127,7 @@ export default function AdminSellersPage() {
         </select>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+      <div className="overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
         {loading ? (
           <div className="p-8 text-center text-sm text-[var(--muted)]">Loading seller records...</div>
         ) : tab === 'applications' ? (

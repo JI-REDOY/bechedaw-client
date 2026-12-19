@@ -52,7 +52,7 @@ export default function AdminReviewsPage() {
       title="Manage Reviews"
       subtitle="Monitor buyer ratings and remove abusive or fraudulent reviews"
     >
-      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+      <div className="overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
         {loading ? (
           <div className="p-8 text-center text-sm text-[var(--muted)]">Loading reviews...</div>
         ) : reviews.length === 0 ? (

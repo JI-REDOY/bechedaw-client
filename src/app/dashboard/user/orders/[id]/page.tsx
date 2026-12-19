@@ -137,14 +137,14 @@ export default function OrderDetailsPage() {
       {loading ? (
         <div className="mt-6 h-64 animate-pulse rounded-2xl bg-[var(--surface)]" />
       ) : !order ? (
-        <div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-10 text-center text-sm text-[var(--muted)]">
+        <div className="mt-5 rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-10 text-center text-sm text-[var(--muted)] shadow-[var(--shadow-card)]">
           Order not found or you do not have permission to view it.
         </div>
       ) : (
-        <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-8">
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-8">
             {/* Item Summary */}
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
+            <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex gap-4">
                   {order.listingSnapshot?.image && (
@@ -192,7 +192,7 @@ export default function OrderDetailsPage() {
             </div>
 
             {/* Order Timeline */}
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
+            <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
               <h3 className="text-base font-extrabold text-[var(--ink)]">Order Timeline</h3>
               <ol className="mt-4 space-y-4 border-l-2 border-[var(--brand-soft)] pl-5">
                 {order.timeline.map((step, i) => (
@@ -212,7 +212,7 @@ export default function OrderDetailsPage() {
 
             {/* Review Section (Only once delivered) */}
             {isBuyer && order.status === 'delivered' && (
-              <div id="review" className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
+              <div id="review" className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
                 <h3 className="text-base font-extrabold text-[var(--ink)]">Seller Review</h3>
                 {data?.review ? (
                   <div className="mt-3 rounded-xl bg-[var(--surface-soft)] p-4">
@@ -267,9 +267,9 @@ export default function OrderDetailsPage() {
           </div>
 
           {/* Side Metadata */}
-          <div className="space-y-5 lg:col-span-4">
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+          <div className="space-y-4 lg:col-span-4">
+            <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)]">
+              <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
                 Seller Information
               </h3>
               <div className="mt-3 text-sm font-bold text-[var(--ink)]">
@@ -279,8 +279,8 @@ export default function OrderDetailsPage() {
               {seller?.phone && <div className="text-xs text-[var(--muted)]">{seller.phone}</div>}
             </div>
 
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+            <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)]">
+              <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
                 Shipping Address
               </h3>
               <div className="mt-3 space-y-1 text-xs text-[var(--ink)]">
@@ -295,18 +295,18 @@ export default function OrderDetailsPage() {
             </div>
 
             {data?.payment && (
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+              <div className="panel-forest rounded-[22px] p-5 text-white shadow-[var(--shadow-card)]">
+                <h3 className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#F6CA70]">
                   Payment Transaction
                 </h3>
-                <div className="mt-3 space-y-1.5 text-xs">
-                  <div className="font-mono font-bold text-[var(--brand-text)]">
+                <div className="mt-3 space-y-1.5 text-xs text-[#D5E6E1]">
+                  <div className="font-mono font-bold text-[#5CE0C1]">
                     {data.payment.transactionId}
                   </div>
                   <div>
-                    Method: <strong className="uppercase">{data.payment.method}</strong>
+                    Method: <strong className="uppercase text-white">{data.payment.method}</strong>
                   </div>
-                  <div>
+                  <div className="flex items-center gap-2">
                     Status: <StatusBadge status={data.payment.status} />
                   </div>
                 </div>

@@ -59,7 +59,7 @@ export default function UserReviewsPage() {
           </div>
         )}
 
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6">
+        <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
           <h2 className="text-base font-extrabold text-[var(--ink)]">
             Submitted Reviews ({reviews.length})
           </h2>

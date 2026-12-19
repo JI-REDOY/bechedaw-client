@@ -101,43 +101,56 @@ export default function AdminCategoriesPage() {
       title="Manage Categories"
       subtitle="Full category CRUD — categories with existing listings cannot be deleted"
     >
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
         {/* Form */}
         <form
           onSubmit={handleSubmit}
-          className="h-fit space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 lg:col-span-4"
+          className="h-fit space-y-3.5 rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)]"
         >
-          <h2 className="text-base font-extrabold text-[var(--ink)]">
+          <h2 className="font-display text-base font-extrabold text-[var(--ink)]">
             {editing ? `Edit: ${editing.name}` : 'Create Category'}
           </h2>
           <div>
-            <label className="text-xs font-bold text-[var(--muted)]">Category Name *</label>
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+              Category Name *
+            </label>
             <input
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g., Musical Instruments"
-              className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
+              className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
             />
           </div>
           <div>
-            <label className="text-xs font-bold text-[var(--muted)]">Description</label>
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+              Description
+            </label>
             <textarea
-              rows={3}
+              rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] p-3 text-sm focus:border-[var(--brand)] focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] p-3 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
             />
           </div>
           <div>
-            <label className="text-xs font-bold text-[var(--muted)]">Cover Image URL</label>
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
+              Cover Image URL
+            </label>
             <input
               type="url"
               value={image}
               onChange={(e) => setImage(e.target.value)}
               placeholder="https://images.unsplash.com/..."
-              className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
+              className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
             />
+            {image && (
+              <img
+                src={image}
+                alt="Preview"
+                className="mt-2.5 h-24 w-full rounded-xl border border-[var(--border-soft)] object-cover"
+              />
+            )}
           </div>
           <label className="flex items-center gap-2 text-xs font-bold text-[var(--ink)] cursor-pointer">
             <input
@@ -162,38 +175,51 @@ export default function AdminCategoriesPage() {
         </form>
 
         {/* Table */}
-        <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] lg:col-span-8">
+        <div className="overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
           {loading ? (
             <div className="p-8 text-center text-sm text-[var(--muted)]">Loading categories...</div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] text-left text-sm tabular-nums">
-                <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
+              <table className="w-full min-w-[540px] text-left text-sm tabular-nums">
+                <thead className="border-b border-[var(--border-soft)] bg-[var(--surface-soft)] text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
                   <tr>
-                    <th className="px-4 py-3.5">Category</th>
-                    <th className="px-4 py-3.5">Listings</th>
-                    <th className="px-4 py-3.5">Status</th>
-                    <th className="px-4 py-3.5 text-right">Actions</th>
+                    <th className="px-4 py-3">Category</th>
+                    <th className="px-4 py-3">Listings</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-soft)]">
                   {categories.map((c) => (
-                    <tr key={c._id} className="hover:bg-[var(--surface-soft)]">
-                      <td className="px-4 py-3.5">
-                        <div className="font-bold text-[var(--ink)]">{c.name}</div>
-                        <div className="text-xs text-[var(--muted)] line-clamp-1">{c.description}</div>
+                    <tr key={c._id} className="transition-colors hover:bg-[var(--surface-soft)]">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          {c.image && (
+                            <img
+                              src={c.image}
+                              alt=""
+                              className="h-10 w-10 shrink-0 rounded-xl border border-[var(--border-soft)] object-cover"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <div className="font-bold text-[var(--ink)]">{c.name}</div>
+                            <div className="line-clamp-1 text-xs text-[var(--muted)]">
+                              {c.description}
+                            </div>
+                          </div>
+                        </div>
                       </td>
-                      <td className="px-4 py-3.5 font-bold text-[var(--brand-text)]">
+                      <td className="px-4 py-3 font-bold text-[var(--brand-text)]">
                         {c.listingCount ?? 0}
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-4 py-3">
                         {c.isActive ? (
                           <Badge tone="success">ACTIVE</Badge>
                         ) : (
                           <Badge tone="neutral">INACTIVE</Badge>
                         )}
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-4 py-3">
                         <div className="flex justify-end gap-1.5">
                           <Button variant="secondary" size="sm" onClick={() => startEdit(c)}>
                             <Edit className="h-3.5 w-3.5" />

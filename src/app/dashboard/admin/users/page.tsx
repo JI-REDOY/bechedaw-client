@@ -73,17 +73,17 @@ export default function AdminUsersPage() {
       title="Manage Users"
       subtitle="Search buyer accounts, ban/unban abusive accounts, or promote users to Verified Seller"
     >
-      <div className="mb-5 max-w-md relative">
+      <div className="relative mb-4 max-w-md">
         <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search users by name or email..."
-          className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-10 pr-4 text-sm focus:border-[var(--brand)] focus:outline-none"
+          className="h-10 w-full rounded-full border border-[var(--border)] bg-[var(--surface)] pl-10 pr-4 text-sm text-[var(--ink)] shadow-[var(--shadow-card)] focus:border-[var(--brand)] focus:outline-none"
         />
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+      <div className="overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
         {loading ? (
           <div className="p-8 text-center text-sm text-[var(--muted)]">Loading users...</div>
         ) : users.length === 0 ? (

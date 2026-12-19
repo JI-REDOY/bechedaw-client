@@ -29,7 +29,7 @@ export default function UserWishlistPage() {
       {loading ? (
         <div className="text-sm text-[var(--muted)]">Loading wishlist...</div>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-14 text-center">
+        <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-12 text-center shadow-[var(--shadow-card)]">
           <Heart className="mx-auto h-10 w-10 text-[var(--subtle)]" />
           <h2 className="mt-3 text-base font-extrabold text-[var(--ink)]">No saved listings yet</h2>
           <p className="mt-1 text-sm text-[var(--muted)]">
@@ -40,9 +40,9 @@ export default function UserWishlistPage() {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-5 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((item) => (
-            <ListingCard key={item._id} listing={item} />
+            <ListingCard key={item._id} listing={item} compact />
           ))}
         </div>
       )}

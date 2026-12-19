@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { io, type Socket } from 'socket.io-client';
-import { MessageSquare, Send } from 'lucide-react';
+import { ArrowLeft, MessageSquare, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { useAuth } from '@/components/providers/AuthProvider';
@@ -36,6 +36,7 @@ function MessagesInner() {
 
   const [conversations, setConversations] = useState<ChatConversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(initialConv);
+  const [mobileShowThread, setMobileShowThread] = useState(Boolean(initialConv || initialListingId));
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
@@ -153,10 +154,14 @@ function MessagesInner() {
       title="Real-Time Messages"
       subtitle="Live buyer & seller chat powered by Socket.io"
     >
-      <div className="grid h-[calc(100vh-165px)] min-h-[500px] grid-cols-1 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] lg:grid-cols-12">
+      <div className="grid h-[calc(100vh-164px)] min-h-[460px] grid-cols-1 overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)] lg:h-[calc(100vh-104px)] lg:grid-cols-12">
         {/* Conversations List */}
-        <div className="border-b border-[var(--border)] overflow-y-auto lg:col-span-4 lg:border-b-0 lg:border-r">
-          <div className="border-b border-[var(--border-soft)] px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+        <div
+          className={`thin-scroll overflow-y-auto border-[var(--border-soft)] lg:col-span-4 lg:block lg:border-r ${
+            mobileShowThread ? 'hidden' : 'block'
+          }`}
+        >
+          <div className="border-b border-[var(--border-soft)] bg-[var(--surface-soft)] px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
             Conversations ({conversations.length})
           </div>
           {conversations.length === 0 ? (
@@ -173,7 +178,10 @@ function MessagesInner() {
                 <button
                   key={conv._id}
                   type="button"
-                  onClick={() => setActiveId(conv._id)}
+                  onClick={() => {
+                    setActiveId(conv._id);
+                    setMobileShowThread(true);
+                  }}
                   className={`flex w-full items-center gap-3 border-b border-[var(--border-soft)] p-3.5 text-left transition-colors cursor-pointer ${
                     isSelected ? 'bg-[var(--brand-soft)]/70' : 'hover:bg-[var(--surface-soft)]'
                   }`}
@@ -204,14 +212,26 @@ function MessagesInner() {
         </div>
 
         {/* Message Thread */}
-        <div className="flex flex-col lg:col-span-8 min-h-0">
+        <div
+          className={`min-h-0 flex-col lg:col-span-8 lg:flex ${
+            mobileShowThread ? 'flex h-full' : 'hidden'
+          }`}
+        >
           {!activeConv ? (
             <div className="flex flex-1 items-center justify-center p-8 text-sm text-[var(--muted)]">
               Select a conversation to start messaging.
             </div>
           ) : (
             <>
-              <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-soft)] px-5 py-3.5">
+              <div className="flex items-center gap-2.5 border-b border-[var(--border-soft)] bg-[var(--surface-soft)] px-4 py-3 sm:px-5">
+                <button
+                  type="button"
+                  onClick={() => setMobileShowThread(false)}
+                  aria-label="Back to conversations"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] lg:hidden cursor-pointer"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </button>
                 <div className="min-w-0">
                   <div className="truncate text-sm font-extrabold text-[var(--ink)]">
                     {activeConv.listingId?.title}

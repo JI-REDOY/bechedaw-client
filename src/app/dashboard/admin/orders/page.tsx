@@ -67,20 +67,20 @@ export default function AdminOrdersPage() {
       title="Manage Orders & Refunds"
       subtitle="Search platform orders by ID or buyer, filter by payment status, and resolve refunds"
     >
-      <div className="mb-5 flex flex-wrap gap-3">
-        <div className="relative flex-1 min-w-[220px] max-w-md">
+      <div className="mb-4 flex flex-wrap items-center gap-2.5">
+        <div className="relative min-w-[220px] max-w-md flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by Order ID, item, or buyer..."
-            className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-10 pr-4 text-sm focus:border-[var(--brand)] focus:outline-none"
+            className="h-10 w-full rounded-full border border-[var(--border)] bg-[var(--surface)] pl-10 pr-4 text-sm text-[var(--ink)] shadow-[var(--shadow-card)] focus:border-[var(--brand)] focus:outline-none"
           />
         </div>
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
-          className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold"
+          className="h-10 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-bold text-[var(--ink)] shadow-[var(--shadow-card)] focus:border-[var(--brand)] focus:outline-none"
         >
           <option value="">All Order Status</option>
           <option value="pending">Pending</option>
@@ -93,7 +93,7 @@ export default function AdminOrdersPage() {
         <select
           value={paymentStatus}
           onChange={(e) => setPaymentStatus(e.target.value)}
-          className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs font-bold"
+          className="h-10 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-bold text-[var(--ink)] shadow-[var(--shadow-card)] focus:border-[var(--brand)] focus:outline-none"
         >
           <option value="">All Payment Status</option>
           <option value="paid">Paid</option>
@@ -103,7 +103,7 @@ export default function AdminOrdersPage() {
         </select>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+      <div className="overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
         {loading ? (
           <div className="p-8 text-center text-sm text-[var(--muted)]">Loading orders...</div>
         ) : orders.length === 0 ? (

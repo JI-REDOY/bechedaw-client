@@ -33,13 +33,15 @@ export default function AdminTransactionsPage() {
       title="Payment Transactions"
       subtitle="Audit server-verified Stripe and SSLCommerz payments across Bechedaw.com"
     >
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <KpiCard
-          label="Verified Platform Revenue"
-          value={formatBDT(summary.totalRevenue)}
-          sub="Sum of all paid transactions"
-          icon={<CreditCard className="h-4 w-4" />}
-        />
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-3.5">
+        <div className="col-span-2 lg:col-span-1">
+          <KpiCard
+            label="Verified Platform Revenue"
+            value={formatBDT(summary.totalRevenue)}
+            sub="Sum of all paid transactions"
+            icon={<CreditCard className="h-4 w-4" />}
+          />
+        </div>
         <KpiCard
           label="Successful Payments"
           value={summary.paidTransactions}
@@ -48,7 +50,7 @@ export default function AdminTransactionsPage() {
         <KpiCard label="Total Payment Logs" value={payments.length} sub="Including pending/failed" />
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+      <div className="overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
         {loading ? (
           <div className="p-8 text-center text-sm text-[var(--muted)]">Loading transactions...</div>
         ) : payments.length === 0 ? (

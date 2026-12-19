@@ -85,7 +85,7 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
       title={roleScope === 'seller' ? 'My Purchases' : 'My Orders'}
       subtitle="Track payments, delivery progress, receipts, and reviews"
     >
-      <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+      <div className="overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
         {loading ? (
           <div className="p-8 text-center text-sm text-[var(--muted)]">Loading your orders...</div>
         ) : orders.length === 0 ? (
