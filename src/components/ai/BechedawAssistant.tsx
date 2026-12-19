@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Bot, Send, Sparkles, X } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { formatBDTLocale } from '@/lib/i18n';
@@ -39,6 +40,8 @@ const STARTER_PROMPTS = {
 };
 
 export function BechedawAssistant() {
+  const pathname = usePathname();
+  const isDashboard = pathname?.startsWith('/dashboard');
   const { lang, t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -129,8 +132,8 @@ export function BechedawAssistant() {
 
   return (
     <>
-      {/* Floating Pill Trigger */}
-      {!open && (
+      {/* Floating Pill Trigger (hidden on /dashboard/* to keep cards & mobile tabs unobstructed) */}
+      {!open && !isDashboard && (
         <button
           type="button"
           onClick={() => setOpen(true)}

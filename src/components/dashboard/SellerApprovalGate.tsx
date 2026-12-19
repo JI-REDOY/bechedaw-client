@@ -21,7 +21,7 @@ export function SellerApprovalGate({ children }: { children: React.ReactNode }) 
   const isRejected = user.sellerStatus === 'rejected';
 
   return (
-    <div className="mx-auto max-w-xl rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+    <div className="mx-auto my-8 max-w-xl rounded-[24px] border border-[var(--border-soft)] bg-[var(--surface)] p-8 text-center shadow-[var(--shadow-card)]">
       <div
         className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ${
           isRejected ? 'bg-[#FEE2E2] text-[#D92D20] dark:text-[#FCA5A5]' : 'bg-[var(--accent-soft)] text-[var(--accent)]'

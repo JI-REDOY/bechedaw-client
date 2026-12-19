@@ -15,21 +15,29 @@ export function KpiCard({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-      <div className="flex items-center justify-between text-xs font-bold text-[var(--muted)]">
-        <span>{label}</span>
+    <div className="group flex h-full flex-col justify-between rounded-[18px] border border-[var(--border-soft)] bg-[var(--surface)] p-3.5 shadow-[var(--shadow-card)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--brand)]/35 hover:shadow-[var(--shadow-float)] sm:rounded-[20px] sm:p-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="truncate text-[11px] font-bold text-[var(--muted)] sm:text-xs">
+          {label}
+        </span>
         {icon && (
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--brand-soft)] text-[var(--brand-text)]">
+          <span
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] transition-colors sm:h-8 sm:w-8 ${
+              tone === 'accent'
+                ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+                : 'bg-[var(--brand-soft)] text-[var(--brand-text)]'
+            }`}
+          >
             {icon}
           </span>
         )}
       </div>
-      <div className="mt-2 text-2xl font-extrabold tracking-tight text-[var(--ink)] tabular-nums">
+      <div className="font-display mt-1.5 text-[20px] font-extrabold leading-tight tracking-[-0.03em] text-[var(--ink)] tabular-nums sm:mt-2 sm:text-[23px]">
         {value}
       </div>
       {sub && (
         <div
-          className={`mt-1 text-xs font-bold ${
+          className={`mt-1 truncate text-[10.5px] font-bold sm:text-[11px] ${
             tone === 'accent' ? 'text-[var(--accent)]' : 'text-[var(--brand-text)]'
           }`}
         >
