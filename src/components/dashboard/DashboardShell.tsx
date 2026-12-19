@@ -49,6 +49,7 @@ const ROLE_NAV: Record<'user' | 'seller' | 'admin', NavItem[]> = {
     { href: '/dashboard/user/wishlist', label: 'Wishlist', labelBn: 'উইশলিস্ট', shortLabel: 'Saved', shortLabelBn: 'সেভড', icon: <Heart className="h-4 w-4" /> },
     { href: '/dashboard/user/reviews', label: 'My Reviews', labelBn: 'আমার রিভিউ', shortLabel: 'Reviews', shortLabelBn: 'রিভিউ', icon: <Star className="h-4 w-4" /> },
     { href: '/dashboard/messages', label: 'Messages', labelBn: 'মেসেজ', shortLabel: 'Chat', shortLabelBn: 'চ্যাট', icon: <MessageSquare className="h-4 w-4" /> },
+    { href: '/dashboard/user/support', label: 'My Support', labelBn: 'সাপোর্ট টিকেট', shortLabel: 'Support', shortLabelBn: 'সাপোর্ট', icon: <LifeBuoy className="h-4 w-4" /> },
     { href: '/dashboard/user/become-seller', label: 'Become a Seller', labelBn: 'সেলার হোন', shortLabel: 'Sell', shortLabelBn: 'বিক্রি', icon: <Store className="h-4 w-4" /> },
     { href: '/dashboard/user/profile', label: 'Profile Settings', labelBn: 'প্রোফাইল সেটিংস', shortLabel: 'Profile', shortLabelBn: 'প্রোফাইল', icon: <Settings className="h-4 w-4" /> },
   ],
@@ -60,6 +61,7 @@ const ROLE_NAV: Record<'user' | 'seller' | 'admin', NavItem[]> = {
     { href: '/dashboard/seller/purchases', label: 'My Purchases', labelBn: 'আমার ক্রয়', shortLabel: 'Orders', shortLabelBn: 'অর্ডার', icon: <ShoppingBag className="h-4 w-4" /> },
     { href: '/dashboard/user/wishlist', label: 'Wishlist', labelBn: 'উইশলিস্ট', shortLabel: 'Saved', shortLabelBn: 'সেভড', icon: <Heart className="h-4 w-4" /> },
     { href: '/dashboard/messages', label: 'Messages', labelBn: 'মেসেজ', shortLabel: 'Chat', shortLabelBn: 'চ্যাট', icon: <MessageSquare className="h-4 w-4" /> },
+    { href: '/dashboard/user/support', label: 'My Support', labelBn: 'সাপোর্ট টিকেট', shortLabel: 'Support', shortLabelBn: 'সাপোর্ট', icon: <LifeBuoy className="h-4 w-4" /> },
     { href: '/dashboard/seller/profile', label: 'Store Profile', labelBn: 'স্টোর প্রোফাইল', shortLabel: 'Store', shortLabelBn: 'স্টোর', icon: <Settings className="h-4 w-4" /> },
   ],
   admin: [

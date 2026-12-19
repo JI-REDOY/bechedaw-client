@@ -130,6 +130,7 @@ export interface NotificationItem {
 
 export interface ContactMessage {
   _id: string;
+  shortId?: string;
   userId?: string | null;
   name: string;
   email: string;
@@ -138,7 +139,13 @@ export interface ContactMessage {
   message: string;
   status: 'open' | 'in_progress' | 'resolved';
   adminReply?: string;
-  repliedBy?: { _id: string; name: string; email: string } | null;
+  replies?: {
+    sender: 'admin' | 'user';
+    senderName: string;
+    text: string;
+    at: string;
+  }[];
+  repliedBy?: { _id: string; name: string; email?: string } | null;
   repliedAt?: string | null;
   createdAt: string;
   updatedAt: string;

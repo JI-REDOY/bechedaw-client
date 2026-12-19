@@ -151,9 +151,10 @@ export default function AdminSupportInboxPage() {
     [tickets, selectedId],
   );
 
+  // Always start with an empty reply box when switching tickets (never keep sent reply text stuck!)
   useEffect(() => {
-    setReplyText(selected?.adminReply || '');
-  }, [selected?._id, selected?.adminReply]);
+    setReplyText('');
+  }, [selected?._id]);
 
   const handleStatusChange = async (newStatus: ContactMessage['status']) => {
     if (!selected) return;
@@ -181,23 +182,37 @@ export default function AdminSupportInboxPage() {
     if (!selected || !replyText.trim()) return;
     setSendingReply(true);
     try {
-      const res = await apiFetch<{ success: boolean; data: ContactMessage; message?: string }>(
-        `/support/admin/${selected._id}`,
-        {
-          method: 'PATCH',
-          body: JSON.stringify({
-            adminReply: replyText.trim(),
-            status: 'resolved',
-          }),
-        },
-      );
+      const res = await apiFetch<{
+        success: boolean;
+        emailSent?: boolean;
+        emailError?: string;
+        data: ContactMessage;
+        message?: string;
+      }>(`/support/admin/${selected._id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          adminReply: replyText.trim(),
+          status: 'resolved',
+        }),
+      });
       setTickets((prev) => prev.map((t) => (t._id === selected._id ? res.data : t)));
-      toast.success(
-        tr(
-          `Reply emailed to ${selected.email} & marked resolved!`,
-          `${selected.email}-এ উত্তর পাঠানো হয়েছে ও সমাধান হিসেবে চিহ্নিত হয়েছে!`,
-        ),
-      );
+      setReplyText('');
+      if (res.emailSent === false) {
+        toast.warning(
+          res.message ||
+            tr(
+              'Reply saved in-app, but email delivery failed.',
+              'উত্তর অ্যাপে সংরক্ষিত হয়েছে, কিন্তু ইমেইল যায়নি।',
+            ),
+        );
+      } else {
+        toast.success(
+          tr(
+            `Reply emailed to ${selected.email} & marked resolved!`,
+            `${selected.email}-এ উত্তর পাঠানো হয়েছে ও সমাধান হিসেবে চিহ্নিত হয়েছে!`,
+          ),
+        );
+      }
       void loadTickets();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : tr('Could not send reply', 'উত্তর পাঠানো যায়নি'));
@@ -488,21 +503,49 @@ export default function AdminSupportInboxPage() {
                     </p>
                   </div>
 
-                  {selected.repliedAt && selected.adminReply && (
-                    <div className="flex items-start gap-2.5 rounded-2xl border border-[#10B981]/25 bg-[#ECFDF5]/60 p-3.5 text-xs dark:bg-[#0D2E24]/50">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#059669] dark:text-[#5CE0C1]" />
-                      <div className="min-w-0">
-                        <div className="font-bold text-[#047857] dark:text-[#5CE0C1]">
-                          {tr('Last reply sent', 'সর্বশেষ উত্তর পাঠানো হয়েছে')} ·{' '}
-                          {new Date(selected.repliedAt).toLocaleString()}
-                          {selected.repliedBy?.name ? ` (${selected.repliedBy.name})` : ''}
+                  {/* Reply History Thread */}
+                  {(() => {
+                    const thread =
+                      selected.replies && selected.replies.length > 0
+                        ? selected.replies
+                        : selected.adminReply
+                          ? [
+                              {
+                                sender: 'admin' as const,
+                                senderName: selected.repliedBy?.name || 'Bechedaw Support',
+                                text: selected.adminReply,
+                                at: selected.repliedAt || selected.updatedAt,
+                              },
+                            ]
+                          : [];
+                    if (thread.length === 0) return null;
+                    return (
+                      <div className="space-y-2.5">
+                        <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                          {tr('Sent Replies', 'পাঠানো উত্তরসমূহ')} ({thread.length})
                         </div>
-                        <p className="mt-1 whitespace-pre-line text-[var(--ink)]">
-                          {selected.adminReply}
-                        </p>
+                        {thread.map((rep, idx) => (
+                          <div
+                            key={`${rep.at}-${idx}`}
+                            className="flex items-start gap-2.5 rounded-2xl border border-[#10B981]/25 bg-[#ECFDF5]/60 p-3.5 text-xs dark:bg-[#0D2E24]/50"
+                          >
+                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#059669] dark:text-[#5CE0C1]" />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-[#047857] dark:text-[#5CE0C1]">
+                                <span>{rep.senderName}</span>
+                                <span className="text-[10.5px] font-semibold opacity-80">
+                                  {new Date(rep.at).toLocaleString()}
+                                </span>
+                              </div>
+                              <p className="mt-1 whitespace-pre-line text-[13px] leading-relaxed text-[var(--ink)]">
+                                {rep.text}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    </div>
-                  )}
+                    );
+                  })()}
                 </div>
 
                 {/* Email Reply Composer */}
