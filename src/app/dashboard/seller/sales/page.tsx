@@ -2,11 +2,12 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Eye, Truck } from 'lucide-react';
+import { CheckCircle2, Eye, Printer, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { SellerApprovalGate } from '@/components/dashboard/SellerApprovalGate';
 import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
+import { PosReceiptModal } from '@/components/receipt/PosReceiptModal';
 import { Button } from '@/components/ui/Button';
 import { apiFetch } from '@/lib/api';
 import { useLanguage } from '@/components/providers/LanguageProvider';
@@ -15,6 +16,7 @@ import type { Order } from '@/types';
 export default function SellerSalesPage() {
   const { tr, formatPrice } = useLanguage();
   const [sales, setSales] = useState<Order[]>([]);
+  const [posOrderId, setPosOrderId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const loadSales = useCallback(async () => {
@@ -121,6 +123,15 @@ export default function SellerSalesPage() {
                                 <Eye className="h-3.5 w-3.5" /> View
                               </Button>
                             </Link>
+                            {order.paymentStatus === 'paid' && (
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => setPosOrderId(order._id)}
+                              >
+                                <Printer className="h-3.5 w-3.5" /> POS
+                              </Button>
+                            )}
                             {order.paymentStatus === 'paid' && order.status === 'confirmed' && (
                               <Button size="sm" onClick={() => markShipped(order._id)}>
                                 <Truck className="h-3.5 w-3.5" /> Ship
@@ -146,6 +157,13 @@ export default function SellerSalesPage() {
           )}
         </div>
       </SellerApprovalGate>
+
+      <PosReceiptModal
+        open={Boolean(posOrderId)}
+        orderId={posOrderId}
+        viewerRole="seller"
+        onClose={() => setPosOrderId(null)}
+      />
     </DashboardShell>
   );
 }

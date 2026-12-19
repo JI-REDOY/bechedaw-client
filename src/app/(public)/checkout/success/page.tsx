@@ -3,8 +3,9 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { CheckCircle2, Download, Loader2, ShoppingBag } from 'lucide-react';
+import { CheckCircle2, Download, Loader2, Printer, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { PosReceiptModal } from '@/components/receipt/PosReceiptModal';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { apiFetch } from '@/lib/api';
 import { API_BASE_URL, getStoredJwt } from '@/lib/auth-client';
@@ -21,6 +22,7 @@ function CheckoutSuccessInner() {
     provider === 'stripe' && sessionId ? 'verifying' : 'verified',
   );
   const [message, setMessage] = useState('');
+  const [posOpen, setPosOpen] = useState(false);
 
   useEffect(() => {
     if (provider === 'stripe' && sessionId) {
@@ -105,9 +107,14 @@ function CheckoutSuccessInner() {
 
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
               {orderId && (
-                <Button variant="secondary" onClick={handleDownloadReceipt}>
-                  <Download className="h-4 w-4" /> {tr('Download PDF Receipt', 'PDF রসিদ ডাউনলোড')}
-                </Button>
+                <>
+                  <Button variant="secondary" onClick={handleDownloadReceipt}>
+                    <Download className="h-4 w-4" /> {tr('PDF Receipt', 'PDF রসিদ')}
+                  </Button>
+                  <Button variant="secondary" onClick={() => setPosOpen(true)}>
+                    <Printer className="h-4 w-4" /> {tr('POS Receipt', 'POS রসিদ')}
+                  </Button>
+                </>
               )}
               <Link href={orderId ? `/dashboard/user/orders/${orderId}` : '/dashboard/user/orders'}>
                 <Button className="w-full sm:w-auto">
@@ -118,6 +125,15 @@ function CheckoutSuccessInner() {
           </>
         )}
       </div>
+
+      {orderId && (
+        <PosReceiptModal
+          open={posOpen}
+          orderId={orderId}
+          viewerRole="buyer"
+          onClose={() => setPosOpen(false)}
+        />
+      )}
     </div>
   );
 }

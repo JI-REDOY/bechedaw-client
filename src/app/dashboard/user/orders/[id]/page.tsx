@@ -3,11 +3,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, CheckCircle2, CreditCard, Download, RotateCcw, Star } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, CreditCard, Download, Printer, RotateCcw, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
 import { StripePaymentModal } from '@/components/payment/StripePaymentModal';
+import { PosReceiptModal, type PosViewerRole } from '@/components/receipt/PosReceiptModal';
 import { Button } from '@/components/ui/Button';
 import { apiFetch } from '@/lib/api';
 import { API_BASE_URL, getStoredJwt } from '@/lib/auth-client';
@@ -32,6 +33,7 @@ export default function OrderDetailsPage() {
   const [comment, setComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
   const [openingPayment, setOpeningPayment] = useState(false);
+  const [posOpen, setPosOpen] = useState(false);
   const [stripeModal, setStripeModal] = useState<{
     open: boolean;
     clientSecret: string | null;
@@ -165,6 +167,9 @@ export default function OrderDetailsPage() {
   const seller = order && typeof order.sellerId === 'object' ? order.sellerId : null;
   const buyer = order && typeof order.buyerId === 'object' ? order.buyerId : null;
   const isBuyer = buyer && user?._id === buyer._id;
+  const isSellerViewer = seller && user?._id === seller._id;
+  const posRole: PosViewerRole =
+    user?.role === 'admin' ? 'admin' : isSellerViewer && !isBuyer ? 'seller' : 'buyer';
 
   return (
     <DashboardShell
@@ -229,9 +234,14 @@ export default function OrderDetailsPage() {
                     </Button>
                   )}
                   {order.paymentStatus === 'paid' && (
-                    <Button variant="secondary" size="sm" onClick={downloadReceipt}>
-                      <Download className="h-4 w-4" /> Download Receipt
-                    </Button>
+                    <>
+                      <Button variant="secondary" size="sm" onClick={downloadReceipt}>
+                        <Download className="h-4 w-4" /> PDF
+                      </Button>
+                      <Button variant="secondary" size="sm" onClick={() => setPosOpen(true)}>
+                        <Printer className="h-4 w-4" /> {tr('POS Receipt', 'POS রসিদ')}
+                      </Button>
+                    </>
                   )}
                   {isBuyer && order.paymentStatus === 'paid' && order.status === 'shipped' && (
                     <Button size="sm" onClick={handleMarkDelivered}>
@@ -392,6 +402,32 @@ export default function OrderDetailsPage() {
             setStripeModal((prev) => ({ ...prev, open: false, clientSecret: null }));
             void loadOrder();
           }}
+        />
+      )}
+      {order && (
+        <PosReceiptModal
+          open={posOpen}
+          orderId={order._id}
+          viewerRole={posRole}
+          allowRoleSwitch={user?.role === 'admin'}
+          initialData={{
+            orderId: order._id,
+            transactionId: data?.payment?.transactionId,
+            method: data?.payment?.method || 'online',
+            status: order.status,
+            paymentStatus: order.paymentStatus,
+            paidAt: data?.payment?.createdAt,
+            createdAt: order.createdAt,
+            amount: order.amount,
+            itemTitle: order.listingSnapshot?.title || 'Order',
+            itemCondition: order.listingSnapshot?.condition,
+            buyerName: buyer?.name || order.shippingAddress.fullName,
+            buyerEmail: buyer?.email,
+            sellerName: seller?.businessName || seller?.name,
+            sellerEmail: seller?.email,
+            shippingAddress: order.shippingAddress,
+          }}
+          onClose={() => setPosOpen(false)}
         />
       )}
     </DashboardShell>

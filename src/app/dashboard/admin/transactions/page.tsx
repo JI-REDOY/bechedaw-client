@@ -1,10 +1,14 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { CreditCard } from 'lucide-react';
+import { CreditCard, Download, Printer } from 'lucide-react';
+import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { KpiCard, StatusBadge } from '@/components/dashboard/DashboardWidgets';
+import { PosReceiptModal } from '@/components/receipt/PosReceiptModal';
+import { Button } from '@/components/ui/Button';
 import { apiFetch } from '@/lib/api';
+import { API_BASE_URL, getStoredJwt } from '@/lib/auth-client';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { formatDateLocale, toBanglaDigits } from '@/lib/i18n';
 import type { Order, Payment } from '@/types';
@@ -14,7 +18,27 @@ export default function AdminTransactionsPage() {
   const num = (v: number) => (lang === 'bn' ? toBanglaDigits(v) : String(v));
   const [payments, setPayments] = useState<Payment[]>([]);
   const [summary, setSummary] = useState({ totalRevenue: 0, paidTransactions: 0 });
+  const [posOrderId, setPosOrderId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const downloadReceipt = async (orderId: string) => {
+    const token = getStoredJwt();
+    const res = await fetch(`${API_BASE_URL}/orders/${orderId}/receipt`, {
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      toast.error(tr('Receipt unavailable.', 'রসিদ পাওয়া যায়নি।'));
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bechedaw-receipt-${orderId.slice(-8)}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   useEffect(() => {
     apiFetch<{
@@ -76,6 +100,7 @@ export default function AdminTransactionsPage() {
                   <th className="px-4 py-3.5">Amount</th>
                   <th className="px-4 py-3.5">Status</th>
                   <th className="px-4 py-3.5">Date</th>
+                  <th className="px-4 py-3.5 text-right">{tr('Receipts', 'রসিদ')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-soft)]">
@@ -108,6 +133,28 @@ export default function AdminTransactionsPage() {
                       <td className="px-4 py-3.5 text-xs text-[var(--muted)]">
                         {formatDateLocale(p.createdAt, lang)}
                       </td>
+                      <td className="px-4 py-3.5">
+                        {p.status === 'paid' && ord?._id ? (
+                          <div className="flex justify-end gap-1.5">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => downloadReceipt(ord._id)}
+                            >
+                              <Download className="h-3.5 w-3.5" /> PDF
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => setPosOrderId(ord._id)}
+                            >
+                              <Printer className="h-3.5 w-3.5" /> POS
+                            </Button>
+                          </div>
+                        ) : (
+                          <span className="block text-right text-xs text-[var(--subtle)]">—</span>
+                        )}
+                      </td>
                     </tr>
                   );
                 })}
@@ -116,6 +163,13 @@ export default function AdminTransactionsPage() {
           </div>
         )}
       </div>
+      <PosReceiptModal
+        open={Boolean(posOrderId)}
+        orderId={posOrderId}
+        viewerRole="admin"
+        allowRoleSwitch
+        onClose={() => setPosOrderId(null)}
+      />
     </DashboardShell>
   );
 }

@@ -2,10 +2,11 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Eye, RotateCcw, Search } from 'lucide-react';
+import { Eye, Printer, RotateCcw, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
+import { PosReceiptModal } from '@/components/receipt/PosReceiptModal';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
@@ -20,6 +21,7 @@ export default function AdminOrdersPage() {
   const [paymentStatus, setPaymentStatus] = useState('');
   const [loading, setLoading] = useState(true);
   const [refundTarget, setRefundTarget] = useState<Order | null>(null);
+  const [posOrderId, setPosOrderId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const loadOrders = useCallback(async () => {
@@ -166,6 +168,15 @@ export default function AdminOrdersPage() {
                               <Eye className="h-3.5 w-3.5" /> View
                             </Button>
                           </Link>
+                          {o.paymentStatus === 'paid' && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => setPosOrderId(o._id)}
+                            >
+                              <Printer className="h-3.5 w-3.5" /> POS
+                            </Button>
+                          )}
                           {o.paymentStatus === 'paid' && o.status !== 'refunded' && (
                             <Button
                               variant="dangerOutline"
@@ -194,6 +205,13 @@ export default function AdminOrdersPage() {
         loading={busy}
         onConfirm={processRefund}
         onCancel={() => setRefundTarget(null)}
+      />
+      <PosReceiptModal
+        open={Boolean(posOrderId)}
+        orderId={posOrderId}
+        viewerRole="admin"
+        allowRoleSwitch
+        onClose={() => setPosOrderId(null)}
       />
     </DashboardShell>
   );

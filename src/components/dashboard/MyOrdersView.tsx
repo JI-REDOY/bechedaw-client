@@ -2,11 +2,12 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, CreditCard, Download, Eye, Star, XCircle } from 'lucide-react';
+import { CheckCircle2, CreditCard, Download, Eye, Printer, Star, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
 import { StripePaymentModal } from '@/components/payment/StripePaymentModal';
+import { PosReceiptModal } from '@/components/receipt/PosReceiptModal';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
@@ -22,6 +23,7 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
   const [cancelId, setCancelId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
+  const [posOrderId, setPosOrderId] = useState<string | null>(null);
   const [stripeModal, setStripeModal] = useState<{
     open: boolean;
     orderId: string;
@@ -214,13 +216,22 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
                           </Button>
                         </Link>
                         {order.paymentStatus === 'paid' && (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => downloadReceipt(order._id)}
-                          >
-                            <Download className="h-3.5 w-3.5" /> PDF
-                          </Button>
+                          <>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => downloadReceipt(order._id)}
+                            >
+                              <Download className="h-3.5 w-3.5" /> PDF
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => setPosOrderId(order._id)}
+                            >
+                              <Printer className="h-3.5 w-3.5" /> POS
+                            </Button>
+                          </>
                         )}
                         {order.paymentStatus === 'paid' && order.status === 'shipped' && (
                           <Button size="sm" onClick={() => markDelivered(order._id)}>
@@ -291,6 +302,12 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
           setStripeModal((prev) => ({ ...prev, open: false, clientSecret: null }));
           void loadOrders();
         }}
+      />
+      <PosReceiptModal
+        open={Boolean(posOrderId)}
+        orderId={posOrderId}
+        viewerRole="buyer"
+        onClose={() => setPosOrderId(null)}
       />
     </DashboardShell>
   );
