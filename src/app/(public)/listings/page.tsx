@@ -148,8 +148,8 @@ function BrowseListingsContent() {
   };
 
   const FilterPanel = (
-    <div className="flex h-full flex-col justify-between gap-2">
-      <div className="space-y-2">
+    <div className="flex h-full flex-col justify-between gap-1.5">
+      <div className="space-y-1.5">
         <div className="flex items-center justify-between border-b border-[var(--border-soft)] pb-1.5">
           <div className="flex items-center gap-2 text-[13px] font-extrabold text-[var(--ink)]">
             <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--brand-text)]" />
@@ -169,28 +169,28 @@ function BrowseListingsContent() {
           </button>
         </div>
 
-        {/* Category — clean full-width compact rows */}
+        {/* Category — Sleek 2-column compact chip grid (saves 79px, fits Popular Tags + Quick Sort everywhere!) */}
         <div>
           <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
             {tr('Category', 'ক্যাটাগরি')}
           </label>
-          <div className="mt-1 space-y-[2px]">
+          <div className="mt-1 grid grid-cols-2 gap-1">
             <button
               type="button"
               onClick={() => {
                 setPage(1);
                 setCategory('');
               }}
-              className={`flex h-[24px] w-full items-center justify-between rounded-lg px-2.5 text-left text-[11.5px] transition-colors cursor-pointer ${
+              className={`col-span-2 flex h-[25px] w-full items-center justify-between rounded-lg px-2.5 text-left text-[11px] transition-colors cursor-pointer ${
                 category === ''
                   ? 'bg-[var(--brand)] font-bold text-[var(--brand-ink)]'
-                  : 'text-[var(--ink)] hover:bg-[var(--surface-soft)]'
+                  : 'border border-[var(--border-soft)] bg-[var(--band)] text-[var(--ink)] hover:border-[var(--brand)]'
               }`}
             >
               <span>{tr('All Categories', 'সব ক্যাটাগরি')}</span>
               <span
-                className={`text-[10px] font-bold tabular-nums ${
-                  category === '' ? 'text-[var(--brand-ink)]/85' : 'text-[var(--muted)]'
+                className={`rounded-full px-1.5 text-[10px] font-bold tabular-nums ${
+                  category === '' ? 'bg-white/20 text-[var(--brand-ink)]' : 'bg-[var(--surface)] text-[var(--muted)]'
                 }`}
               >
                 {num(meta.total)}
@@ -206,18 +206,18 @@ function BrowseListingsContent() {
                     setPage(1);
                     setCategory(isActive ? '' : cat.slug);
                   }}
-                  className={`flex h-[24px] w-full items-center justify-between rounded-lg px-2.5 text-left text-[11.5px] transition-colors cursor-pointer ${
+                  className={`flex h-[24px] w-full items-center justify-between gap-1 rounded-lg px-2 text-left text-[10.5px] transition-colors cursor-pointer ${
                     isActive
                       ? 'bg-[var(--brand)] font-bold text-[var(--brand-ink)]'
-                      : 'text-[var(--ink)] hover:bg-[var(--surface-soft)]'
+                      : 'border border-[var(--border-soft)] bg-[var(--band)] text-[var(--ink)] hover:border-[var(--brand)]'
                   }`}
                 >
                   <span className="truncate">{translateCategory(cat.name, lang)}</span>
                   <span
-                    className={`rounded-full px-1.5 text-[10px] font-semibold tabular-nums ${
+                    className={`shrink-0 rounded-full px-1 text-[9.5px] font-semibold tabular-nums ${
                       isActive
                         ? 'bg-white/20 text-[var(--brand-ink)]'
-                        : 'bg-[var(--surface-soft)] text-[var(--muted)]'
+                        : 'bg-[var(--surface)] text-[var(--muted)]'
                     }`}
                   >
                     {num(cat.listingCount ?? 0)}
@@ -357,8 +357,8 @@ function BrowseListingsContent() {
             })}
           </div>
         </div>
-        {/* Quick Search Tags */}
-        <div className="hidden [@media(min-height:920px)]:block">
+        {/* Quick Search Tags — ALWAYS visible to fill gap cleanly without overflowing */}
+        <div className="pt-0.5">
           <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
             {tr('Popular Tags', 'জনপ্রিয় ট্যাগ')}
           </label>
@@ -373,7 +373,7 @@ function BrowseListingsContent() {
                     setPage(1);
                     setSearch(active ? '' : tag.val);
                   }}
-                  className={`rounded-md border py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
+                  className={`rounded-md border py-[3px] text-[10px] font-semibold transition-colors cursor-pointer ${
                     active
                       ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)]'
                       : 'border-[var(--border-soft)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
@@ -385,17 +385,51 @@ function BrowseListingsContent() {
             })}
           </div>
         </div>
+
+        {/* Quick Sort Chips — fills tall laptop/desktop height cleanly with real API sorting */}
+        <div className="hidden [@media(min-height:890px)]:block">
+          <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+            {tr('Quick Sort', 'দ্রুত সাজান')}
+          </label>
+          <div className="mt-1 grid grid-cols-2 gap-1">
+            {[
+              { val: 'newest', en: 'Newest', bn: 'নতুন' },
+              { val: 'price_asc', en: 'Lowest ৳', bn: 'কম দাম' },
+              { val: 'price_desc', en: 'Highest ৳', bn: 'বেশি দাম' },
+              { val: 'popular', en: 'Most Viewed', bn: 'জনপ্রিয়' },
+            ].map((s) => {
+              const active = sort === s.val;
+              return (
+                <button
+                  key={s.val}
+                  type="button"
+                  onClick={() => {
+                    setPage(1);
+                    setSort(s.val);
+                  }}
+                  className={`rounded-md border py-[3px] text-[10px] font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
+                      : 'border-[var(--border-soft)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {lang === 'bn' ? s.bn : s.en}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
-      {/* Bottom Group: Featured Toggle + AI Dock */}
-      <div className="space-y-2 pt-1">
+        {/* Bottom Group: Featured Toggle + AI Dock */}
+      <div className="space-y-1.5 pt-1">
         <button
           type="button"
           onClick={() => {
             setPage(1);
             setFeaturedOnly((v) => !v);
           }}
-          className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left transition-colors cursor-pointer ${
+          className={`flex w-full items-center justify-between rounded-xl border px-3 py-1.5 text-left transition-colors cursor-pointer ${
             featuredOnly
               ? 'border-[var(--honey)]/60 bg-[var(--honey-soft)]'
               : 'border-[var(--border-soft)] bg-[var(--band)] hover:border-[var(--brand)]/40'
@@ -505,7 +539,7 @@ function BrowseListingsContent() {
       <div className="mt-3 grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[264px_1fr]">
         {/* Desktop Sidebar — ZERO scroll across 720p, 820p, 900p, 1080p */}
         <aside className="hidden lg:block lg:h-full lg:min-h-0">
-          <div className="flex h-full flex-col overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] px-3.5 py-3 shadow-[var(--shadow-card)]">
+          <div className="thin-scroll flex h-full flex-col overflow-y-auto rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] px-3.5 py-2.5 shadow-[var(--shadow-card)]">
             {FilterPanel}
           </div>
         </aside>
