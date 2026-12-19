@@ -1,9 +1,23 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
-import { Ban, CheckCircle, Search, Store } from 'lucide-react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import {
+  Ban,
+  Check,
+  CheckCircle,
+  ExternalLink,
+  Search,
+  ShieldCheck,
+  Store,
+  Users,
+  X,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
+import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
+import { VerifiedPill } from '@/components/shared/VerifiedBadge';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -12,33 +26,43 @@ import { useLanguage } from '@/components/providers/LanguageProvider';
 import { formatDateLocale } from '@/lib/i18n';
 import type { User } from '@/types';
 
-export default function AdminUsersPage() {
+function AdminUsersInner() {
   const { lang, tr } = useLanguage();
+  const searchParams = useSearchParams();
+  const initialTab = searchParams.get('tab') === 'verifications' ? 'verifications' : 'users';
+
+  const [tab, setTab] = useState<'users' | 'verifications'>(initialTab);
   const [users, setUsers] = useState<User[]>([]);
+  const [verifications, setVerifications] = useState<User[]>([]);
   const [search, setSearch] = useState('');
+  const [verifyFilter, setVerifyFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [banTarget, setBanTarget] = useState<User | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const loadUsers = useCallback(async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
       const qs = new URLSearchParams({ role: 'user' });
       if (search.trim()) qs.set('search', search.trim());
-      const res = await apiFetch<{ success: boolean; data: User[] }>(
-        `/users/admin/list?${qs.toString()}`,
-      );
-      setUsers(res.data || []);
+      const vQs = verifyFilter ? `?status=${verifyFilter}` : '';
+
+      const [uRes, vRes] = await Promise.all([
+        apiFetch<{ success: boolean; data: User[] }>(`/users/admin/list?${qs.toString()}`),
+        apiFetch<{ success: boolean; data: User[] }>(`/users/admin/verifications${vQs}`),
+      ]);
+      setUsers(uRes.data || []);
+      setVerifications(vRes.data || []);
     } catch {
-      setUsers([]);
+      // ignore
     } finally {
       setLoading(false);
     }
-  }, [search]);
+  }, [search, verifyFilter]);
 
   useEffect(() => {
-    void loadUsers();
-  }, [loadUsers]);
+    void loadData();
+  }, [loadData]);
 
   const handleToggleBan = async () => {
     if (!banTarget) return;
@@ -50,7 +74,7 @@ export default function AdminUsersPage() {
       });
       toast.success(res.message);
       setBanTarget(null);
-      void loadUsers();
+      void loadData();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Action failed');
     } finally {
@@ -64,43 +88,192 @@ export default function AdminUsersPage() {
         method: 'PATCH',
       });
       toast.success(res.message);
-      void loadUsers();
+      void loadData();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Promotion failed');
     }
   };
 
+  const reviewIdentity = async (id: string, status: 'verified' | 'rejected') => {
+    try {
+      const res = await apiFetch<{ message: string }>(`/users/admin/${id}/verify-identity`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status,
+          rejectionReason: status === 'rejected' ? 'NID document unclear or mismatched.' : '',
+        }),
+      });
+      toast.success(res.message);
+      void loadData();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Review failed');
+    }
+  };
+
+  const pendingCount = verifications.filter((v) => v.verificationStatus === 'pending').length;
+
   return (
     <DashboardShell
       roleScope="admin"
-      title={tr('Manage Users', 'ইউজার পরিচালনা')}
+      title={tr('Manage Users & NID Verification', 'ইউজার ও NID যাচাই পরিচালনা')}
       subtitle={tr(
-        'Search buyer accounts, ban/unban abusive accounts, or promote users to Verified Seller',
-        'ক্রেতা অ্যাকাউন্ট খুঁজুন, ব্যান/আনব্যান করুন অথবা ভেরিফায়েড সেলার বানান',
+        'Manage buyer accounts and approve NID identity verification requests for both buyers & sellers',
+        'ক্রেতা অ্যাকাউন্ট পরিচালনা করুন এবং ক্রেতা ও সেলার উভয়ের NID যাচাই অনুমোদন করুন',
       )}
     >
-      <div className="relative mb-4 max-w-md">
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={tr('Search users by name or email...', 'নাম বা ইমেইল দিয়ে খুঁজুন...')}
-          className="h-10 w-full rounded-full border border-[var(--border)] bg-[var(--surface)] pl-10 pr-4 text-sm text-[var(--ink)] shadow-[var(--shadow-card)] focus:border-[var(--brand)] focus:outline-none"
-        />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="inline-flex rounded-full border border-[var(--border-soft)] bg-[var(--surface)] p-1 shadow-[var(--shadow-card)]">
+          <button
+            type="button"
+            onClick={() => setTab('users')}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+              tab === 'users'
+                ? 'bg-[var(--brand)] text-[var(--brand-ink)] shadow-sm'
+                : 'text-[var(--muted)] hover:text-[var(--ink)]'
+            }`}
+          >
+            <Users className="h-3.5 w-3.5" />
+            {tr(`All Buyers (${users.length})`, `সব ক্রেতা (${users.length})`)}
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('verifications')}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
+              tab === 'verifications'
+                ? 'bg-[var(--brand)] text-[var(--brand-ink)] shadow-sm'
+                : 'text-[var(--muted)] hover:text-[var(--ink)]'
+            }`}
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            {tr(`NID Requests (${verifications.length})`, `NID আবেদন (${verifications.length})`)}
+            {pendingCount > 0 && (
+              <span className="rounded-full bg-[#F2B142] px-1.5 py-0.2 text-[10px] font-black text-[#2B1C03]">
+                {pendingCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {tab === 'users' ? (
+          <div className="relative w-full max-w-xs">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={tr('Search users by name or email...', 'নাম বা ইমেইল দিয়ে খুঁজুন...')}
+              className="h-10 w-full rounded-full border border-[var(--border)] bg-[var(--surface)] pl-10 pr-4 text-xs text-[var(--ink)] shadow-[var(--shadow-card)] focus:border-[var(--brand)] focus:outline-none"
+            />
+          </div>
+        ) : (
+          <select
+            value={verifyFilter}
+            onChange={(e) => setVerifyFilter(e.target.value)}
+            className="h-10 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-bold text-[var(--ink)] shadow-[var(--shadow-card)] focus:border-[var(--brand)] focus:outline-none"
+          >
+            <option value="">{tr('All Statuses', 'সব স্ট্যাটাস')}</option>
+            <option value="pending">{tr('Pending', 'অপেক্ষমাণ')}</option>
+            <option value="verified">{tr('Verified', 'ভেরিফায়েড')}</option>
+            <option value="rejected">{tr('Rejected', 'বাতিলকৃত')}</option>
+          </select>
+        )}
       </div>
 
       <div className="overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
         {loading ? (
-          <div className="p-8 text-center text-sm text-[var(--muted)]">Loading users...</div>
+          <div className="p-8 text-center text-sm text-[var(--muted)]">Loading...</div>
+        ) : tab === 'verifications' ? (
+          verifications.length === 0 ? (
+            <div className="p-10 text-center text-sm text-[var(--muted)]">
+              {tr('No NID verification requests yet.', 'কোনো NID যাচাই আবেদন এখনো নেই।')}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[780px] text-left text-sm">
+                <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
+                  <tr>
+                    <th className="px-4 py-3.5">{tr('Member', 'সদস্য')}</th>
+                    <th className="px-4 py-3.5">{tr('Role', 'রোল')}</th>
+                    <th className="px-4 py-3.5">{tr('NID Number', 'NID নম্বর')}</th>
+                    <th className="px-4 py-3.5">{tr('Document', 'ডকুমেন্ট')}</th>
+                    <th className="px-4 py-3.5">{tr('Status', 'অবস্থা')}</th>
+                    <th className="px-4 py-3.5 text-right">{tr('Decision', 'সিদ্ধান্ত')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-soft)]">
+                  {verifications.map((v) => (
+                    <tr key={v._id} className="hover:bg-[var(--surface-soft)]">
+                      <td className="px-4 py-3.5">
+                        <Link
+                          href={`/users/${v._id}`}
+                          className="font-bold text-[var(--ink)] hover:text-[var(--brand-text)]"
+                        >
+                          {v.name}
+                        </Link>
+                        <div className="text-xs text-[var(--muted)]">{v.email}</div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <Badge tone="neutral">{v.role.toUpperCase()}</Badge>
+                      </td>
+                      <td className="px-4 py-3.5 font-mono text-xs font-bold text-[var(--ink)]">
+                        {v.nidNumber || '—'}
+                      </td>
+                      <td className="px-4 py-3.5 text-xs">
+                        {v.nidDocumentUrl ? (
+                          <a
+                            href={v.nidDocumentUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-bold text-[var(--brand-text)] hover:underline"
+                          >
+                            {tr('View NID File', 'NID ফাইল দেখুন')} <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <span className="text-[var(--subtle)]">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        {v.verificationStatus === 'verified' ? (
+                          <VerifiedPill variant="gold" size="xs" />
+                        ) : (
+                          <StatusBadge status={v.verificationStatus || 'pending'} />
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="flex justify-end gap-1.5">
+                          {v.verificationStatus !== 'verified' && (
+                            <Button
+                              size="sm"
+                              onClick={() => reviewIdentity(v._id, 'verified')}
+                            >
+                              <Check className="h-3.5 w-3.5" /> {tr('Verify', 'অনুমোদন')}
+                            </Button>
+                          )}
+                          {v.verificationStatus !== 'rejected' && (
+                            <Button
+                              variant="dangerOutline"
+                              size="sm"
+                              onClick={() => reviewIdentity(v._id, 'rejected')}
+                            >
+                              <X className="h-3.5 w-3.5" /> {tr('Reject', 'বাতিল')}
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
         ) : users.length === 0 ? (
           <div className="p-10 text-center text-sm text-[var(--muted)]">No users found.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-left text-sm">
+            <table className="w-full min-w-[740px] text-left text-sm">
               <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
                 <tr>
                   <th className="px-4 py-3.5">{tr('User', 'ইউজার')}</th>
-                  <th className="px-4 py-3.5">{tr('Contact', 'যোগাযোগ')}</th>
+                  <th className="px-4 py-3.5">{tr('Identity', 'পরিচয়')}</th>
                   <th className="px-4 py-3.5">{tr('Account Status', 'অ্যাকাউন্ট অবস্থা')}</th>
                   <th className="px-4 py-3.5">{tr('Joined', 'যোগদান')}</th>
                   <th className="px-4 py-3.5 text-right">{tr('Actions', 'অ্যাকশন')}</th>
@@ -110,12 +283,24 @@ export default function AdminUsersPage() {
                 {users.map((u) => (
                   <tr key={u._id} className="hover:bg-[var(--surface-soft)]">
                     <td className="px-4 py-3.5">
-                      <div className="font-bold text-[var(--ink)]">{u.name}</div>
+                      <Link
+                        href={`/users/${u._id}`}
+                        className="font-bold text-[var(--ink)] hover:text-[var(--brand-text)]"
+                      >
+                        {u.name}
+                      </Link>
                       <div className="text-xs text-[var(--muted)]">{u.email}</div>
                     </td>
-                    <td className="px-4 py-3.5 text-xs text-[var(--muted)]">
-                      <div>{u.phone || '—'}</div>
-                      <div>{u.address || ''}</div>
+                    <td className="px-4 py-3.5">
+                      {u.isIdentityVerified ? (
+                        <VerifiedPill variant="gold" size="xs" />
+                      ) : u.verificationStatus === 'pending' ? (
+                        <Badge tone="accent">{tr('PENDING NID', 'NID অপেক্ষমাণ')}</Badge>
+                      ) : (
+                        <span className="text-xs text-[var(--subtle)]">
+                          {tr('Unverified', 'ভেরিফায়েড নয়')}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3.5">
                       {u.isBanned ? (
@@ -174,5 +359,13 @@ export default function AdminUsersPage() {
         onCancel={() => setBanTarget(null)}
       />
     </DashboardShell>
+  );
+}
+
+export default function AdminUsersPage() {
+  return (
+    <Suspense fallback={null}>
+      <AdminUsersInner />
+    </Suspense>
   );
 }

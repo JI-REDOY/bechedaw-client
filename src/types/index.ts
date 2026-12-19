@@ -22,6 +22,12 @@ export interface User {
   sellerStatus: SellerStatus;
   businessName?: string;
   businessDescription?: string;
+  isIdentityVerified?: boolean;
+  verificationStatus?: 'unverified' | 'pending' | 'verified' | 'rejected';
+  verificationRejectionReason?: string;
+  identityVerifiedAt?: string | null;
+  nidNumber?: string;
+  nidDocumentUrl?: string;
   isBanned: boolean;
   wishlist: string[];
   createdAt: string;

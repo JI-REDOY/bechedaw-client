@@ -21,6 +21,7 @@ import { motion, useScroll, useSpring } from 'framer-motion';
 import { BrandLogo } from './BrandLogo';
 import { ThemeToggle } from './ThemeToggle';
 import { LanguageToggle } from './LanguageToggle';
+import { VerifiedAvatarMark, VerifiedPill } from './VerifiedBadge';
 import { CommandSearchModal } from './CommandSearchModal';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { useLanguage } from '@/components/providers/LanguageProvider';
@@ -340,17 +341,24 @@ export function Navbar() {
                     onClick={() => setMenuOpen((o) => !o)}
                     className="flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] py-0.5 pl-1 pr-2 text-xs font-bold text-[var(--ink)] hover:border-[var(--brand)] cursor-pointer"
                   >
-                    {user.profileImage ? (
-                      <img
-                        src={user.profileImage}
-                        alt={user.name}
-                        className="h-7 w-7 rounded-full object-cover"
-                      />
-                    ) : (
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--brand)] text-[10px] font-bold text-[var(--brand-ink)]">
-                        {initials}
-                      </span>
-                    )}
+                    <div className="relative shrink-0">
+                      {user.profileImage ? (
+                        <img
+                          src={user.profileImage}
+                          alt={user.name}
+                          className={`h-7 w-7 rounded-full object-cover ${
+                            user.isIdentityVerified ? 'ring-2 ring-[#F2B142]' : ''
+                          }`}
+                        />
+                      ) : (
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--brand)] text-[10px] font-bold text-[var(--brand-ink)]">
+                          {initials}
+                        </span>
+                      )}
+                      {user.isIdentityVerified && (
+                        <VerifiedAvatarMark size="sm" className="absolute -bottom-1 -right-1 h-3.5 w-3.5" />
+                      )}
+                    </div>
                     <span className="hidden max-w-[78px] truncate xl:inline">{user.name}</span>
                     <ChevronDown className="h-3.5 w-3.5 text-[var(--muted)]" />
                   </button>
@@ -362,12 +370,15 @@ export function Navbar() {
                           {user.name}
                         </div>
                         <div className="truncate text-xs text-[var(--muted)]">{user.email}</div>
-                        <span className="mt-1.5 inline-block rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[var(--brand-text)]">
-                          {user.role}
-                          {user.role === 'seller' && user.sellerStatus
-                            ? ` · ${user.sellerStatus}`
-                            : ''}
-                        </span>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          <span className="inline-block rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[var(--brand-text)]">
+                            {user.role}
+                            {user.role === 'seller' && user.sellerStatus
+                              ? ` · ${user.sellerStatus}`
+                              : ''}
+                          </span>
+                          {user.isIdentityVerified && <VerifiedPill variant="gold" size="xs" />}
+                        </div>
                       </div>
 
                       <div className="mt-1.5 space-y-0.5 text-sm">

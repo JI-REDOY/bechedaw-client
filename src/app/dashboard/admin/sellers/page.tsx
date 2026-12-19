@@ -5,6 +5,7 @@ import { Ban, Check, ExternalLink, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
+import { VerifiedPill } from '@/components/shared/VerifiedBadge';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { apiFetch } from '@/lib/api';
@@ -227,7 +228,10 @@ export default function AdminSellersPage() {
                 {sellers.map((s) => (
                   <tr key={s._id} className="hover:bg-[var(--surface-soft)]">
                     <td className="px-4 py-3.5">
-                      <div className="font-bold text-[var(--ink)]">{s.businessName || s.name}</div>
+                      <div className="flex flex-wrap items-center gap-1.5 font-bold text-[var(--ink)]">
+                        <span>{s.businessName || s.name}</span>
+                        {s.isIdentityVerified && <VerifiedPill variant="gold" size="xs" />}
+                      </div>
                       <div className="text-xs text-[var(--muted)]">
                         {s.name} &middot; {s.email}
                       </div>

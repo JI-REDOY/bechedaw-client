@@ -28,6 +28,7 @@ import { BrandLogo } from '@/components/shared/BrandLogo';
 import { RouteGuard } from '@/components/shared/RouteGuard';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { LanguageToggle } from '@/components/shared/LanguageToggle';
+import { VerifiedAvatarMark } from '@/components/shared/VerifiedBadge';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import type { UserRole } from '@/types';
@@ -234,17 +235,28 @@ function DashboardShellInner({
         </Link>
 
         <div className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.06] p-2.5">
-          {user?.profileImage ? (
-            <img
-              src={user.profileImage}
-              alt={user.name}
-              className="h-8 w-8 shrink-0 rounded-full border border-white/20 object-cover"
-            />
-          ) : (
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F2B142] text-[11px] font-extrabold text-[#2B1C03]">
-              {initials}
-            </span>
-          )}
+          <div className="relative shrink-0">
+            {user?.profileImage ? (
+              <img
+                src={user.profileImage}
+                alt={user.name}
+                className={`h-8 w-8 rounded-full object-cover ${
+                  user?.isIdentityVerified ? 'border-2 border-[#F2B142]' : 'border border-white/20'
+                }`}
+              />
+            ) : (
+              <span
+                className={`flex h-8 w-8 items-center justify-center rounded-full bg-[#F2B142] text-[11px] font-extrabold text-[#2B1C03] ${
+                  user?.isIdentityVerified ? 'ring-2 ring-[#32C2A2]' : ''
+                }`}
+              >
+                {initials}
+              </span>
+            )}
+            {user?.isIdentityVerified && (
+              <VerifiedAvatarMark size="sm" className="absolute -bottom-1 -right-1 border-[#0D1F1B]" />
+            )}
+          </div>
           <div className="min-w-0 flex-1">
             <div className="truncate text-xs font-bold text-white">{user?.name}</div>
             <div className="truncate text-[10.5px] text-[#8AA69C]">{user?.email}</div>

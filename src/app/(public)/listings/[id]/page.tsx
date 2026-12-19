@@ -24,6 +24,7 @@ import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { Badge } from '@/components/ui/Badge';
+import { VerifiedAvatarMark, VerifiedPill } from '@/components/shared/VerifiedBadge';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { formatDateLocale, toBanglaDigits, translateCategory, translateCondition, translateLocation } from '@/lib/i18n';
@@ -526,28 +527,54 @@ export default function ListingDetailsPage() {
             </div>
           </div>
 
-          {/* Verified Seller Card */}
-          <div className="flex shrink-0 items-center justify-between gap-3 rounded-[20px] border border-[var(--border-soft)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)]">
-            <div className="flex min-w-0 items-center gap-3">
-              {listing.sellerId?.profileImage ? (
-                <img
-                  src={listing.sellerId.profileImage}
-                  alt={listing.sellerId.name || 'Seller'}
-                  className="h-12 w-12 shrink-0 rounded-full border border-[var(--border)] object-cover"
-                />
-              ) : (
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-sm font-extrabold text-[var(--brand-ink)]">
-                  {(listing.sellerId?.name || 'S').slice(0, 2).toUpperCase()}
-                </div>
-              )}
+          {/* Verified Seller Card (links to Public Profile with Seal!) */}
+          <div
+            className={`flex shrink-0 items-center justify-between gap-3 rounded-[20px] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] ${
+              listing.sellerId?.isIdentityVerified
+                ? 'border-2 border-[#F2B142]/55 ring-2 ring-[#F2B142]/10'
+                : 'border border-[var(--border-soft)]'
+            }`}
+          >
+            <Link
+              href={`/users/${listing.sellerId?._id}`}
+              className="group flex min-w-0 flex-1 items-center gap-3"
+            >
+              <div className="relative shrink-0">
+                {listing.sellerId?.profileImage ? (
+                  <img
+                    src={listing.sellerId.profileImage}
+                    alt={listing.sellerId.name || 'Seller'}
+                    className={`h-12 w-12 rounded-full object-cover ${
+                      listing.sellerId?.isIdentityVerified
+                        ? 'border-2 border-[#F2B142] ring-2 ring-[#32C2A2]/50'
+                        : 'border border-[var(--border)]'
+                    }`}
+                  />
+                ) : (
+                  <div
+                    className={`flex h-12 w-12 items-center justify-center rounded-full bg-[var(--brand)] text-sm font-extrabold text-[var(--brand-ink)] ${
+                      listing.sellerId?.isIdentityVerified
+                        ? 'border-2 border-[#F2B142] ring-2 ring-[#32C2A2]/50'
+                        : ''
+                    }`}
+                  >
+                    {(listing.sellerId?.name || 'S').slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+                {listing.sellerId?.isIdentityVerified && (
+                  <VerifiedAvatarMark size="sm" className="absolute -bottom-0.5 -right-0.5" />
+                )}
+              </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="truncate text-sm font-extrabold text-[var(--ink)]">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="truncate text-sm font-extrabold text-[var(--ink)] transition-colors group-hover:text-[var(--brand-text)]">
                     {listing.sellerId?.businessName || listing.sellerId?.name}
                   </span>
-                  {listing.sellerId?.sellerStatus === 'approved' && (
+                  {listing.sellerId?.isIdentityVerified ? (
+                    <VerifiedPill variant="gold" size="xs" />
+                  ) : listing.sellerId?.sellerStatus === 'approved' ? (
                     <BadgeCheck className="h-4 w-4 shrink-0 text-[var(--brand-text)]" />
-                  )}
+                  ) : null}
                 </div>
                 <div className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-[var(--muted)]">
                   <span className="inline-flex items-center gap-0.5 font-bold text-[var(--ink)] tabular-nums">
@@ -557,13 +584,11 @@ export default function ListingDetailsPage() {
                   <span>&middot;</span>
                   <span className="truncate">{translateLocation(listing.sellerId?.address || listing.location, lang)}</span>
                 </div>
-                {listing.sellerId?.businessDescription && (
-                  <p className="mt-0.5 truncate text-[11px] text-[var(--muted)]">
-                    {listing.sellerId.businessDescription}
-                  </p>
-                )}
+                <p className="mt-0.5 truncate text-[10.5px] font-bold text-[var(--brand-text)]">
+                  {tr('View profile & trust seal →', 'প্রোফাইল ও ভেরিফায়েড সিল দেখুন →')}
+                </p>
               </div>
-            </div>
+            </Link>
 
             {!isOwner && (
               <Button
