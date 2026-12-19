@@ -56,7 +56,15 @@ export default function RootLayout({
             <AuthProvider>
               {children}
               <BechedawAssistant />
-              <Toaster position="top-right" richColors closeButton />
+              <Toaster
+                position="top-center"
+                duration={3200}
+                visibleToasts={3}
+                toastOptions={{
+                  className: 'bechedaw-toast',
+                }}
+                closeButton
+              />
             </AuthProvider>
           </LanguageProvider>
         </ThemeProvider>

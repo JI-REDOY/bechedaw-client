@@ -161,3 +161,138 @@ html[lang="bn"] .font-display {
 .thin-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* Native-feeling tap & selection polish */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--brand-soft);
+  color: var(--ink);
+}
+
+/* Silk diagonal shimmer wave for skeletons (dual-theme aware) */
+@keyframes bechedaw-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--surface-soft) 20%,
+    var(--surface-tint) 50%,
+    var(--surface-soft) 80%
+  );
+  background-size: 200% 100%;
+  animation: bechedaw-shimmer 1.55s ease-in-out infinite;
+}
+
+/* Branded loader bar sweep */
+@keyframes bechedaw-bar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.loader-bar-sweep {
+  animation: bechedaw-bar 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Premium top-center floating capsule toast right below sticky Navbar */
+[data-sonner-toaster][data-y-position="top"][data-x-position="center"] {
+  top: 84px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  display: flex !important;
+  justify-content: center !important;
+  pointer-events: none;
+}
+
+@media (max-width: 1023px) {
+  [data-sonner-toaster][data-y-position="top"][data-x-position="center"] {
+    top: 72px !important;
+  }
+}
+
+[data-sonner-toast] {
+  pointer-events: auto !important;
+  width: fit-content !important;
+  min-width: 240px !important;
+  max-width: min(440px, calc(100vw - 24px)) !important;
+  margin: 0 auto !important;
+  border-radius: 999px !important;
+  padding: 11px 18px 11px 14px !important;
+  gap: 10px !important;
+  background: var(--glass) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--border) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+  box-shadow: var(--shadow-float), 0 0 0 1px rgba(19, 102, 86, 0.05) !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.35 !important;
+}
+
+[data-sonner-toast][data-type="success"] {
+  border-color: color-mix(in srgb, var(--brand) 35%, var(--border)) !important;
+  box-shadow: var(--shadow-float), 0 8px 24px -10px color-mix(in srgb, var(--brand) 42%, transparent) !important;
+}
+
+[data-sonner-toast][data-type="success"] [data-icon] {
+  color: var(--brand-text) !important;
+}
+
+[data-sonner-toast][data-type="error"] {
+  border-color: color-mix(in srgb, var(--terra) 45%, var(--border)) !important;
+  box-shadow: var(--shadow-float), 0 8px 24px -10px color-mix(in srgb, var(--terra) 40%, transparent) !important;
+}
+
+[data-sonner-toast][data-type="error"] [data-icon] {
+  color: var(--terra) !important;
+}
+
+[data-sonner-toast][data-type="info"] [data-icon],
+[data-sonner-toast][data-type="warning"] [data-icon] {
+  color: var(--honey) !important;
+}
+
+[data-sonner-toast] [data-close-button] {
+  position: static !important;
+  transform: none !important;
+  margin-left: 4px !important;
+  order: 3 !important;
+  height: 22px !important;
+  width: 22px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--border-soft) !important;
+  background: var(--surface-soft) !important;
+  color: var(--muted) !important;
+  flex-shrink: 0 !important;
+}
+
+[data-sonner-toast] [data-close-button]:hover {
+  background: var(--surface-tint) !important;
+  color: var(--ink) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer,
+  .loader-bar-sweep {
+    animation: none !important;
+  }
+  html {
+    scroll-behavior: auto !important;
+  }
+}
