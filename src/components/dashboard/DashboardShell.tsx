@@ -255,7 +255,7 @@ function DashboardShellInner({
 
           <div className="flex items-center gap-2">
             {actions}
-            <LanguageToggle compact className="hidden sm:inline-flex" />
+            <LanguageToggle compact className="hidden sm:inline-grid" />
             <ThemeToggle className="h-8 w-8" />
             <span className="hidden items-center gap-1.5 rounded-full bg-[var(--brand-soft)] px-3 py-1 text-xs font-bold text-[var(--brand-text)] md:inline-flex">
               <Receipt className="h-3.5 w-3.5" />

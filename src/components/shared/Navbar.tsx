@@ -248,7 +248,7 @@ export function Navbar() {
 
             {/* Language Switcher EN | বাং */}
             <LanguageToggle compact className="lg:hidden" />
-            <LanguageToggle className="hidden lg:inline-flex" />
+            <LanguageToggle className="hidden lg:inline-grid" />
 
             {/* Light / Dark Theme Toggle */}
             <ThemeToggle className="h-8 w-8 lg:h-9 lg:w-9" />
