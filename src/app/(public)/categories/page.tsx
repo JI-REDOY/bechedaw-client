@@ -10,7 +10,13 @@ import { toBanglaDigits, translateCategory } from '@/lib/i18n';
 import { Skeleton } from '@/components/ui/Skeleton';
 import type { Category } from '@/types';
 
-const BENTO_SPANS = [
+type BentoSlot = {
+  spanClass: string;
+  mobileSpan?: string;
+  variant: 'tall' | 'wide' | 'compact';
+};
+
+const BENTO_6_SPANS = [
   'lg:col-span-5',
   'lg:col-span-4',
   'lg:col-span-3',
@@ -19,8 +25,59 @@ const BENTO_SPANS = [
   'lg:col-span-5',
 ];
 
-function getAutoGridClass(count: number, useBento: boolean): string {
-  if (useBento) return 'lg:grid-cols-12 lg:grid-rows-2';
+// 5×3 staggered editorial bento for 10 categories (15/15 cells filled, 0 holes, 0 scroll)
+// Largest departments (sorted by live count desc) automatically claim tall & wide focal slots:
+//   R1: [0 tall] [  2 wide  ] [1 sm] [3 tall]
+//   R2: [0 tall] [6 sm] [  5 wide  ] [3 tall]
+//   R3: [4 sm  ] [  8 wide  ] [7 sm] [9 sm  ]
+const BENTO_10_SLOTS: BentoSlot[] = [
+  {
+    spanClass: 'lg:col-start-1 lg:col-span-1 lg:row-start-1 lg:row-span-2',
+    mobileSpan: 'col-span-2',
+    variant: 'tall',
+  },
+  {
+    spanClass: 'lg:col-start-4 lg:col-span-1 lg:row-start-1 lg:row-span-1',
+    variant: 'compact',
+  },
+  {
+    spanClass: 'lg:col-start-2 lg:col-span-2 lg:row-start-1 lg:row-span-1',
+    variant: 'wide',
+  },
+  {
+    spanClass: 'lg:col-start-5 lg:col-span-1 lg:row-start-1 lg:row-span-2',
+    variant: 'tall',
+  },
+  {
+    spanClass: 'lg:col-start-1 lg:col-span-1 lg:row-start-3 lg:row-span-1',
+    variant: 'compact',
+  },
+  {
+    spanClass: 'lg:col-start-3 lg:col-span-2 lg:row-start-2 lg:row-span-1',
+    mobileSpan: 'col-span-2',
+    variant: 'wide',
+  },
+  {
+    spanClass: 'lg:col-start-2 lg:col-span-1 lg:row-start-2 lg:row-span-1',
+    variant: 'compact',
+  },
+  {
+    spanClass: 'lg:col-start-4 lg:col-span-1 lg:row-start-3 lg:row-span-1',
+    variant: 'compact',
+  },
+  {
+    spanClass: 'lg:col-start-2 lg:col-span-2 lg:row-start-3 lg:row-span-1',
+    variant: 'wide',
+  },
+  {
+    spanClass: 'lg:col-start-5 lg:col-span-1 lg:row-start-3 lg:row-span-1',
+    variant: 'compact',
+  },
+];
+
+function getAutoGridClass(count: number, useBento6: boolean, useBento10: boolean): string {
+  if (useBento10) return 'lg:grid-cols-5 lg:grid-rows-3';
+  if (useBento6) return 'lg:grid-cols-12 lg:grid-rows-2';
   if (count <= 2) return 'lg:grid-cols-2 lg:grid-rows-1';
   if (count <= 4) return 'lg:grid-cols-2 lg:grid-rows-2';
   if (count <= 8) return 'lg:grid-cols-4 lg:grid-rows-2';
@@ -61,9 +118,18 @@ export default function CategoriesPage() {
     });
   }, [categories, query]);
 
-  const useBento = !query.trim() && filtered.length === 6;
-  const isCompactGrid = !useBento && filtered.length >= 9;
-  const desktopGridClass = getAutoGridClass(filtered.length, useBento);
+  const useBento6 = !query.trim() && filtered.length === 6;
+  const useBento10 = !query.trim() && filtered.length === 10;
+  const displayCategories = useMemo(() => {
+    if (!useBento10) return filtered;
+    return [...filtered].sort((a, b) => {
+      const countDiff = (b.listingCount ?? 0) - (a.listingCount ?? 0);
+      if (countDiff !== 0) return countDiff;
+      return a.name.localeCompare(b.name);
+    });
+  }, [filtered, useBento10]);
+  const isCompactGrid = !useBento6 && !useBento10 && filtered.length >= 9;
+  const desktopGridClass = getAutoGridClass(filtered.length, useBento6, useBento10);
   const openAiDrawer = () => window.dispatchEvent(new CustomEvent('bechedaw:open-ai'));
 
   return (
@@ -102,12 +168,15 @@ export default function CategoriesPage() {
 
       {/* Editorial Auto-Fit Photo Mosaic (zero scroll for up to 15 categories!) */}
       {loading ? (
-        <div className="mt-3.5 grid flex-1 grid-cols-2 gap-3 lg:min-h-0 lg:grid-cols-5 lg:grid-rows-2 lg:gap-3.5">
-          {Array.from({ length: 10 }).map((_, i) => (
-            <Skeleton key={i} className="h-44 w-full rounded-[22px] lg:h-full" />
+        <div className="mt-3.5 grid flex-1 grid-cols-2 gap-3 lg:min-h-0 lg:grid-cols-5 lg:grid-rows-3 lg:gap-3">
+          {BENTO_10_SLOTS.map((slot, i) => (
+            <Skeleton
+              key={i}
+              className={`h-40 w-full rounded-[20px] sm:rounded-[22px] lg:h-full ${slot.mobileSpan ?? ''} ${slot.spanClass}`}
+            />
           ))}
         </div>
-      ) : filtered.length === 0 ? (
+      ) : displayCategories.length === 0 ? (
         <div className="mt-6 flex flex-1 flex-col items-center justify-center rounded-[24px] border border-[var(--border-soft)] bg-[var(--surface)] p-12 text-center shadow-[var(--shadow-card)]">
           <p className="font-display text-lg font-extrabold text-[var(--ink)]">
             {tr('No matching category found', 'কোনো ক্যাটাগরি পাওয়া যায়নি')}
@@ -125,25 +194,45 @@ export default function CategoriesPage() {
         </div>
       ) : (
         <div
-          className={`thin-scroll mt-3.5 grid grid-cols-2 gap-3 sm:gap-3.5 lg:min-h-0 lg:flex-1 lg:overflow-hidden ${desktopGridClass} ${
-            filtered.length > 15 ? 'lg:overflow-y-auto' : ''
+          className={`thin-scroll mt-3.5 grid grid-cols-2 gap-3 lg:min-h-0 lg:flex-1 lg:gap-3 lg:overflow-hidden ${desktopGridClass} ${
+            displayCategories.length > 15 ? 'lg:overflow-y-auto' : ''
           }`}
         >
-          {filtered.map((cat, idx) => {
-            const spanClass = useBento ? BENTO_SPANS[idx] : '';
-            const isHeroTile = useBento && (idx === 0 || idx === 5);
+          {displayCategories.map((cat, idx) => {
+            const slot10 = useBento10 ? BENTO_10_SLOTS[idx] : undefined;
+            const spanClass = slot10
+              ? `${slot10.mobileSpan ?? ''} ${slot10.spanClass}`
+              : useBento6
+                ? BENTO_6_SPANS[idx]
+                : '';
+            const variant: 'tall' | 'wide' | 'compact' | 'default' = slot10
+              ? slot10.variant
+              : useBento6 && (idx === 0 || idx === 5)
+                ? 'wide'
+                : isCompactGrid
+                  ? 'compact'
+                  : 'default';
+            const isTall = variant === 'tall';
+            const isWide = variant === 'wide';
+            const isCompact = variant === 'compact';
             return (
               <motion.div
                 key={cat._id}
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.28, delay: Math.min(idx, 10) * 0.03, ease: 'easeOut' }}
-                className={`h-[155px] sm:h-[195px] lg:h-full lg:min-h-0 ${spanClass}`}
+                className={`${slot10?.mobileSpan ? 'h-[168px]' : 'h-[152px]'} sm:h-[188px] lg:h-full lg:min-h-0 ${spanClass}`}
               >
                 <Link
                   href={`/categories/${cat.slug}`}
                   className={`group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-[20px] border border-[var(--border-soft)] bg-[var(--surface-tint)] text-white shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--brand)]/40 hover:shadow-[var(--shadow-float)] sm:rounded-[22px] ${
-                    isCompactGrid ? 'p-3 sm:p-4' : 'p-3.5 sm:p-5'
+                    isCompact
+                      ? 'p-3 lg:p-3.5'
+                      : isWide
+                        ? 'p-3.5 lg:px-5 lg:py-4'
+                        : isTall
+                          ? 'p-3.5 lg:p-5'
+                          : 'p-3.5 sm:p-5'
                   }`}
                 >
                   <img
@@ -152,13 +241,17 @@ export default function CategoriesPage() {
                       'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&q=80'
                     }
                     alt={translateCategory(cat.name, lang)}
-                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
+                    className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.06]"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#071210]/94 via-[#071210]/44 to-[#071210]/15 transition-opacity group-hover:from-[#071210]/96" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#071210]/94 via-[#071210]/46 to-[#071210]/14 transition-opacity group-hover:from-[#071210]/96" />
 
                   {/* Top Row: Live Count Glass Pill + Action Circle */}
                   <div className="relative z-10 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#0A1C18]/65 px-2.5 py-0.5 text-[10px] font-bold text-[#5CE0C1] backdrop-blur-md tabular-nums">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#0A1C18]/68 font-bold text-[#5CE0C1] backdrop-blur-md tabular-nums ${
+                        isCompact ? 'px-2 py-0.5 text-[9.5px]' : 'px-2.5 py-0.5 text-[10px]'
+                      }`}
+                    >
                       <span className="h-1.5 w-1.5 rounded-full bg-[#F2B142]" />
                       {lang === 'bn'
                         ? `${num(cat.listingCount ?? 0)}টি পণ্য`
@@ -166,7 +259,7 @@ export default function CategoriesPage() {
                     </span>
                     <span
                       className={`flex shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/15 backdrop-blur-md transition-all duration-200 group-hover:scale-105 group-hover:border-[#F2B142] group-hover:bg-[#F2B142] group-hover:text-[#2B1C03] ${
-                        isCompactGrid ? 'h-7 w-7 sm:h-8 sm:w-8' : 'h-8 w-8 sm:h-9 sm:w-9'
+                        isCompact ? 'h-7 w-7' : 'h-8 w-8 sm:h-9 sm:w-9'
                       }`}
                     >
                       <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-4 sm:w-4" />
@@ -176,23 +269,39 @@ export default function CategoriesPage() {
                   {/* Bottom Content */}
                   <div className="relative z-10 min-w-0">
                     <h2
-                      className={`font-display font-extrabold leading-tight tracking-[-0.025em] ${
-                        isHeroTile
-                          ? 'truncate text-lg sm:text-[26px]'
-                          : isCompactGrid
-                            ? 'line-clamp-2 text-[15px] sm:text-[17.5px]'
-                            : 'truncate text-base sm:text-[21px]'
+                      className={`font-display font-extrabold leading-[1.12] tracking-[-0.025em] ${
+                        isTall
+                          ? 'line-clamp-2 text-[16px] lg:text-[22px]'
+                          : isWide
+                            ? 'truncate text-[16px] lg:text-[22px]'
+                            : isCompact
+                              ? 'line-clamp-2 text-[14.5px] lg:text-[16.5px]'
+                              : 'truncate text-base sm:text-[21px]'
                       }`}
                     >
                       {translateCategory(cat.name, lang)}
                     </h2>
-                    <div className="mt-1 flex items-end justify-between gap-2">
-                      <p className={`hidden text-white/85 ${isCompactGrid ? 'text-[10.5px] leading-snug sm:line-clamp-2' : 'truncate text-xs sm:block'}`}>
+                    <div className={`mt-1 flex gap-2 ${isTall ? 'flex-col items-start' : 'items-end justify-between'}`}>
+                      <p
+                        className={`hidden text-white/85 ${
+                          isTall
+                            ? 'text-[11px] leading-snug lg:line-clamp-3'
+                            : isWide
+                              ? 'min-w-0 flex-1 text-[11.5px] leading-snug sm:line-clamp-1'
+                              : isCompact
+                                ? 'min-w-0 flex-1 text-[10.5px] leading-snug lg:line-clamp-1'
+                                : 'min-w-0 flex-1 truncate text-xs sm:block'
+                        }`}
+                      >
                         {lang === 'bn'
                           ? `${translateCategory(cat.name, lang)} বিভাগের ভেরিফায়েড ও মডারেটেড লিস্টিং।`
                           : cat.description || `Explore verified ${cat.name.toLowerCase()} listings.`}
                       </p>
-                      <span className="hidden shrink-0 items-center gap-1 text-[10.5px] font-bold text-[#F6CA70] opacity-0 transition-opacity duration-200 group-hover:opacity-100 sm:inline-flex">
+                      <span
+                        className={`hidden shrink-0 items-center gap-1 text-[10.5px] font-bold text-[#F6CA70] opacity-0 transition-opacity duration-200 group-hover:opacity-100 ${
+                          isCompact ? '' : isTall ? 'lg:inline-flex' : 'sm:inline-flex'
+                        }`}
+                      >
                         {tr('Explore', 'দেখুন')} <ArrowRight className="h-3 w-3" />
                       </span>
                     </div>
