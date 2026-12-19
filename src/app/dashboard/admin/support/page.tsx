@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Download,
   Inbox,
   LifeBuoy,
   Loader2,
@@ -24,7 +25,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { apiFetch } from '@/lib/api';
-import type { ContactMessage } from '@/types';
+import type { ContactMessage, NewsletterSubscriber } from '@/types';
 
 const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:5000';
 
@@ -60,10 +61,19 @@ export default function AdminSupportInboxPage() {
   const { user } = useAuth();
   const { lang, tr } = useLanguage();
 
+  const [viewMode, setViewMode] = useState<'tickets' | 'newsletter'>('tickets');
+
   const [tickets, setTickets] = useState<ContactMessage[]>([]);
   const [counts, setCounts] = useState({ all: 0, open: 0, in_progress: 0, resolved: 0 });
   const [newsletterCount, setNewsletterCount] = useState(0);
   const [loading, setLoading] = useState(true);
+
+  // Newsletter Subscribers State
+  const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([]);
+  const [subsLoading, setSubsLoading] = useState(false);
+  const [subSearch, setSubSearch] = useState('');
+  const [deleteSubId, setDeleteSubId] = useState<string | null>(null);
+  const [deletingSub, setDeletingSub] = useState(false);
 
   const [statusFilter, setStatusFilter] = useState<'all' | ContactMessage['status']>('all');
   const [topicFilter, setTopicFilter] = useState<'all' | ContactMessage['topic']>('all');
@@ -248,21 +258,232 @@ export default function AdminSupportInboxPage() {
     }
   };
 
+  const loadSubscribers = useCallback(async () => {
+    setSubsLoading(true);
+    try {
+      const qs = subSearch.trim() ? `?search=${encodeURIComponent(subSearch.trim())}` : '';
+      const res = await apiFetch<{
+        success: boolean;
+        data: NewsletterSubscriber[];
+        total: number;
+      }>(`/support/admin/newsletter${qs}`);
+      setSubscribers(res.data || []);
+      setNewsletterCount(res.total ?? (res.data?.length || 0));
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : tr('Failed to load subscribers', 'সাবস্ক্রাইবার তালিকা লোড হয়নি'),
+      );
+    } finally {
+      setSubsLoading(false);
+    }
+  }, [subSearch, tr]);
+
+  useEffect(() => {
+    if (viewMode !== 'newsletter') return;
+    const timer = setTimeout(() => {
+      void loadSubscribers();
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [viewMode, loadSubscribers]);
+
+  const handleDeleteSubscriber = async () => {
+    if (!deleteSubId) return;
+    setDeletingSub(true);
+    try {
+      await apiFetch(`/support/admin/newsletter/${deleteSubId}`, { method: 'DELETE' });
+      toast.success(tr('Subscriber removed.', 'সাবস্ক্রাইবার মুছে ফেলা হয়েছে।'));
+      setDeleteSubId(null);
+      void loadSubscribers();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : tr('Delete failed', 'মুছে ফেলা যায়নি'));
+    } finally {
+      setDeletingSub(false);
+    }
+  };
+
+  const handleCopyAllEmails = async () => {
+    if (subscribers.length === 0) return;
+    const joined = subscribers.map((s) => s.email).join(', ');
+    try {
+      await navigator.clipboard.writeText(joined);
+      toast.success(
+        tr(
+          `Copied ${subscribers.length} subscriber email(s).`,
+          `${subscribers.length}টি ইমেইল কপি হয়েছে।`,
+        ),
+      );
+    } catch {
+      toast.error(tr('Clipboard permission denied.', 'কপি করা যায়নি।'));
+    }
+  };
+
+  const handleExportCsv = () => {
+    if (subscribers.length === 0) return;
+    const rows = [
+      'email,subscribed_at',
+      ...subscribers.map(
+        (s) => `"${s.email.replace(/"/g, '""')}","${new Date(s.createdAt).toISOString()}"`,
+      ),
+    ];
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'bechedaw-newsletter-subscribers.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(tr('CSV exported!', 'CSV ডাউনলোড হয়েছে!'));
+  };
+
   return (
     <DashboardShell
       roleScope="admin"
-      title={tr('Support Inbox', 'সাপোর্ট ইনবক্স')}
-      subtitle={tr(
-        'Real-time contact inquiries from buyers, sellers, and visitors — reply directly via email',
-        'ক্রেতা, সেলার ও ভিজিটরদের পাঠানো রিয়েল-টাইম মেসেজ দেখুন ও ইমেইলে সরাসরি উত্তর দিন',
-      )}
+      title={
+        viewMode === 'newsletter'
+          ? tr('Newsletter Subscribers', 'নিউজলেটার সাবস্ক্রাইবার')
+          : tr('Support Inbox', 'সাপোর্ট ইনবক্স')
+      }
+      subtitle={
+        viewMode === 'newsletter'
+          ? tr(
+              'View, search, export CSV, or remove real newsletter subscribers saved from the footer',
+              'ফুটার থেকে সাবস্ক্রাইব করা সকল রিয়েল ইমেইল দেখুন, খুঁজুন, CSV ডাউনলোড করুন বা মুছুন',
+            )
+          : tr(
+              'Real-time contact inquiries from buyers, sellers, and visitors — reply directly via email',
+              'ক্রেতা, সেলার ও ভিজিটরদের পাঠানো রিয়েল-টাইম মেসেজ দেখুন ও ইমেইলে সরাসরি উত্তর দিন',
+            )
+      }
       actions={
-        <span className="hidden items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[11px] font-bold text-[var(--ink)] sm:inline-flex">
-          <Newspaper className="h-3.5 w-3.5 text-[var(--brand-text)]" />
-          {newsletterCount} {tr('Newsletter', 'সাবস্ক্রাইবার')}
-        </span>
+        <div className="inline-grid grid-cols-2 rounded-full border border-[var(--border)] bg-[var(--surface)] p-0.5 shadow-xs">
+          <button
+            type="button"
+            onClick={() => setViewMode('tickets')}
+            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+              viewMode === 'tickets'
+                ? 'bg-[var(--brand)] text-[var(--brand-ink)]'
+                : 'text-[var(--muted)] hover:text-[var(--ink)]'
+            }`}
+          >
+            <LifeBuoy className="h-3.5 w-3.5" />
+            <span>{tr('Tickets', 'টিকেট')}</span>
+            <span className="opacity-80">({counts.all})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('newsletter')}
+            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+              viewMode === 'newsletter'
+                ? 'bg-[var(--brand)] text-[var(--brand-ink)]'
+                : 'text-[var(--muted)] hover:text-[var(--ink)]'
+            }`}
+          >
+            <Newspaper className="h-3.5 w-3.5" />
+            <span>{tr('Newsletter', 'সাবস্ক্রাইবার')}</span>
+            <span className="opacity-80">({newsletterCount})</span>
+          </button>
+        </div>
       }
     >
+      {viewMode === 'newsletter' ? (
+        <div className="flex flex-col gap-3.5 lg:h-full lg:min-h-0">
+          {/* Toolbar */}
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--subtle)]" />
+              <input
+                value={subSearch}
+                onChange={(e) => setSubSearch(e.target.value)}
+                placeholder={tr('Search subscriber email...', 'ইমেইল দিয়ে খুঁজুন...')}
+                className="h-9 w-64 rounded-full border border-[var(--border)] bg-[var(--surface)] pl-8 pr-3 text-xs text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={subscribers.length === 0}
+                onClick={handleCopyAllEmails}
+              >
+                <Copy className="h-3.5 w-3.5" /> {tr('Copy All Emails', 'সব ইমেইল কপি')}
+              </Button>
+              <Button
+                size="sm"
+                disabled={subscribers.length === 0}
+                onClick={handleExportCsv}
+              >
+                <Download className="h-3.5 w-3.5" /> {tr('Export CSV', 'CSV ডাউনলোড')}
+              </Button>
+            </div>
+          </div>
+
+          {/* Subscribers Table */}
+          <div className="thin-scroll min-h-[380px] flex-1 overflow-auto rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)] lg:min-h-0">
+            {subsLoading ? (
+              <div className="flex items-center justify-center gap-2 py-16 text-xs font-semibold text-[var(--muted)]">
+                <Loader2 className="h-4 w-4 animate-spin text-[var(--brand-text)]" />
+                {tr('Loading subscribers...', 'তালিকা লোড হচ্ছে...')}
+              </div>
+            ) : subscribers.length === 0 ? (
+              <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--band)] text-[var(--muted)]">
+                  <Newspaper className="h-6 w-6" />
+                </span>
+                <p className="mt-3 text-sm font-bold text-[var(--ink)]">
+                  {tr('No newsletter subscribers yet', 'এখনো কোনো সাবস্ক্রাইবার নেই')}
+                </p>
+                <p className="mt-1 max-w-sm text-xs text-[var(--muted)]">
+                  {tr(
+                    'Emails submitted from the website footer newsletter form appear here automatically.',
+                    'ওয়েবসাইটের ফুটার নিউজলেটার ফর্ম থেকে সাবস্ক্রাইব করলে এখানে দেখা যাবে।',
+                  )}
+                </p>
+              </div>
+            ) : (
+              <table className="w-full min-w-[520px] text-left text-sm">
+                <thead className="sticky top-0 border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                  <tr>
+                    <th className="px-5 py-3.5">#</th>
+                    <th className="px-5 py-3.5">{tr('Email Address', 'ইমেইল ঠিকানা')}</th>
+                    <th className="px-5 py-3.5">{tr('Subscribed Date', 'সাবস্ক্রাইব তারিখ')}</th>
+                    <th className="px-5 py-3.5 text-right">{tr('Action', 'অ্যাকশন')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-soft)]">
+                  {subscribers.map((sub, idx) => (
+                    <tr key={sub._id} className="hover:bg-[var(--surface-soft)]">
+                      <td className="px-5 py-3 font-mono text-xs font-bold text-[var(--subtle)]">
+                        {idx + 1}
+                      </td>
+                      <td className="px-5 py-3">
+                        <div className="inline-flex items-center gap-2 font-semibold text-[var(--ink)]">
+                          <Mail className="h-3.5 w-3.5 text-[var(--brand-text)]" />
+                          <span>{sub.email}</span>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3 text-xs text-[var(--muted)]">
+                        {new Date(sub.createdAt).toLocaleString()}
+                      </td>
+                      <td className="px-5 py-3 text-right">
+                        <Button
+                          variant="dangerOutline"
+                          size="sm"
+                          onClick={() => setDeleteSubId(sub._id)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> {tr('Remove', 'মুছুন')}
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      ) : (
       <div className="flex flex-col gap-3.5 lg:h-full lg:min-h-0">
         {/* Top Filter & KPI Row */}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5">
@@ -597,6 +818,7 @@ export default function AdminSupportInboxPage() {
           </div>
         </div>
       </div>
+      )}
 
       <ConfirmDialog
         open={Boolean(deleteId)}
@@ -609,6 +831,19 @@ export default function AdminSupportInboxPage() {
         loading={deleting}
         onConfirm={handleDelete}
         onCancel={() => setDeleteId(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteSubId)}
+        title={tr('Remove this subscriber?', 'এই সাবস্ক্রাইবার মুছে ফেলবেন?')}
+        description={tr(
+          'This email will be permanently removed from the newsletter list.',
+          'এই ইমেইলটি নিউজলেটার তালিকা থেকে স্থায়ীভাবে মুছে যাবে।',
+        )}
+        confirmLabel={tr('Remove Email', 'ইমেইল মুছুন')}
+        loading={deletingSub}
+        onConfirm={handleDeleteSubscriber}
+        onCancel={() => setDeleteSubId(null)}
       />
     </DashboardShell>
   );

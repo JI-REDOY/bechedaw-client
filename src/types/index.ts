@@ -151,6 +151,12 @@ export interface ContactMessage {
   updatedAt: string;
 }
 
+export interface NewsletterSubscriber {
+  _id: string;
+  email: string;
+  createdAt: string;
+}
+
 export interface PaginatedResponse<T> {
   success: boolean;
   data: T[];
