@@ -228,17 +228,10 @@ export function AuthShell({ mode, children }: AuthShellProps) {
         {/* Right Clean Form Panel */}
         <div className="flex min-h-0 flex-col bg-[var(--surface)] px-5 py-4 sm:px-8 sm:py-5 lg:col-span-6 lg:overflow-y-auto lg:px-10 lg:py-5 thin-scroll">
           {/* Top Utility Header */}
-          <div className="flex shrink-0 items-center justify-between gap-2">
+          <div className="flex shrink-0 items-center justify-between gap-2 lg:justify-end">
             <div className="flex items-center gap-2.5 lg:hidden">
               <BrandLogo size="sm" href="/" />
             </div>
-            <Link
-              href="/"
-              className="hidden items-center gap-1 text-xs font-semibold text-[var(--muted)] transition hover:text-[var(--brand-text)] lg:inline-flex"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              {tr('Home', 'হোম')}
-            </Link>
             <div className="flex items-center gap-2">
               <LanguageToggle compact />
               <ThemeToggle className="h-8 w-8" />
