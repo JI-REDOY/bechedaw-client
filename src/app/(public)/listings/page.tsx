@@ -3,7 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Filter, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Filter, RotateCcw, Search, SlidersHorizontal, Sparkles, Star, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ListingCard } from '@/components/listings/ListingCard';
 import { ListingCardSkeleton } from '@/components/ui/Skeleton';
@@ -24,6 +24,15 @@ const SORT_OPTIONS = [
   { value: 'popular', label: 'Most Popular (Views)' },
 ];
 
+const BUDGET_PRESETS = [
+  { label: 'Under ৳5k', min: '', max: '5000' },
+  { label: '৳5k–20k', min: '5000', max: '20000' },
+  { label: '৳20k–50k', min: '20000', max: '50000' },
+  { label: '৳50k+', min: '50000', max: '' },
+];
+
+const QUICK_CITIES = ['Dhaka', 'Chattogram', 'Sylhet', 'Rajshahi'];
+
 function BrowseListingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -36,6 +45,7 @@ function BrowseListingsContent() {
     searchParams.get('condition') ? searchParams.get('condition')!.split(',') : [],
   );
   const [location, setLocation] = useState(searchParams.get('location') || '');
+  const [featuredOnly, setFeaturedOnly] = useState(searchParams.get('featured') === 'true');
   const [sort, setSort] = useState(searchParams.get('sort') || 'newest');
   const [page, setPage] = useState(Number(searchParams.get('page') || 1));
 
@@ -68,6 +78,7 @@ function BrowseListingsContent() {
       if (maxPrice) qs.set('maxPrice', maxPrice);
       if (selectedConditions.length > 0) qs.set('condition', selectedConditions.join(','));
       if (location.trim()) qs.set('location', location.trim());
+      if (featuredOnly) qs.set('featured', 'true');
       if (sort) qs.set('sort', sort);
       qs.set('page', String(page));
       qs.set('limit', '6');
@@ -80,7 +91,7 @@ function BrowseListingsContent() {
     } finally {
       setLoading(false);
     }
-  }, [search, category, minPrice, maxPrice, selectedConditions, location, sort, page]);
+  }, [search, category, minPrice, maxPrice, selectedConditions, location, featuredOnly, sort, page]);
 
   useEffect(() => {
     void fetchListings();
@@ -100,17 +111,35 @@ function BrowseListingsContent() {
     setMaxPrice('');
     setSelectedConditions([]);
     setLocation('');
+    setFeaturedOnly(false);
     setSort('newest');
     setPage(1);
     router.replace('/listings');
   };
 
+  const activeFilterCount =
+    (search.trim() ? 1 : 0) +
+    (category ? 1 : 0) +
+    (minPrice || maxPrice ? 1 : 0) +
+    selectedConditions.length +
+    (location.trim() ? 1 : 0) +
+    (featuredOnly ? 1 : 0);
+
+  const openAiDrawer = () => {
+    window.dispatchEvent(new CustomEvent('bechedaw:open-ai'));
+  };
+
   const FilterPanel = (
-    <div className="space-y-4">
+    <div className="flex min-h-full flex-col gap-3.5">
       <div className="flex items-center justify-between border-b border-[var(--border-soft)] pb-2.5">
         <div className="flex items-center gap-2 text-sm font-extrabold text-[var(--ink)]">
           <SlidersHorizontal className="h-4 w-4 text-[var(--brand-text)]" />
           Filters
+          {activeFilterCount > 0 && (
+            <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand)] px-1 text-[10px] font-bold text-[var(--brand-ink)] tabular-nums">
+              {activeFilterCount}
+            </span>
+          )}
         </div>
         <button
           type="button"
@@ -191,7 +220,7 @@ function BrowseListingsContent() {
         </div>
       </div>
 
-      {/* Price Range */}
+      {/* Price Range + Quick Budget Presets */}
       <div>
         <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Price Range (BDT)
@@ -219,6 +248,34 @@ function BrowseListingsContent() {
             placeholder="Max ৳"
             className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-2.5 text-xs text-[var(--ink)] tabular-nums focus:border-[var(--brand)] focus:outline-none"
           />
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-1.5">
+          {BUDGET_PRESETS.map((bp) => {
+            const active = minPrice === bp.min && maxPrice === bp.max;
+            return (
+              <button
+                key={bp.label}
+                type="button"
+                onClick={() => {
+                  setPage(1);
+                  if (active) {
+                    setMinPrice('');
+                    setMaxPrice('');
+                  } else {
+                    setMinPrice(bp.min);
+                    setMaxPrice(bp.max);
+                  }
+                }}
+                className={`rounded-lg border px-2 py-1 text-[10.5px] font-bold transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
+                    : 'border-[var(--border-soft)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
+                }`}
+              >
+                {bp.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -248,7 +305,7 @@ function BrowseListingsContent() {
         </div>
       </div>
 
-      {/* Location */}
+      {/* Location + Quick Cities */}
       <div>
         <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Location
@@ -269,6 +326,86 @@ function BrowseListingsContent() {
             <option key={loc} value={loc} />
           ))}
         </datalist>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {QUICK_CITIES.map((city) => {
+            const active = location.toLowerCase() === city.toLowerCase();
+            return (
+              <button
+                key={city}
+                type="button"
+                onClick={() => {
+                  setPage(1);
+                  setLocation(active ? '' : city);
+                }}
+                className={`rounded-full border px-2 py-0.5 text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
+                    : 'border-[var(--border-soft)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
+                }`}
+              >
+                {city}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Featured Only Switch (real backend featured=true filter) */}
+      <button
+        type="button"
+        onClick={() => {
+          setPage(1);
+          setFeaturedOnly((v) => !v);
+        }}
+        className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer ${
+          featuredOnly
+            ? 'border-[var(--honey)]/60 bg-[var(--honey-soft)]'
+            : 'border-[var(--border-soft)] bg-[var(--band)] hover:border-[var(--brand)]/40'
+        }`}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <Star
+            className={`h-4 w-4 shrink-0 ${
+              featuredOnly ? 'fill-[#B47710] text-[#B47710] dark:fill-[var(--honey)] dark:text-[var(--honey)]' : 'text-[var(--muted)]'
+            }`}
+          />
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-[var(--ink)]">Featured only</div>
+            <div className="text-[10.5px] text-[var(--muted)]">Admin-picked items</div>
+          </div>
+        </div>
+        <span
+          className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
+            featuredOnly ? 'bg-[var(--brand)]' : 'bg-[var(--border)]'
+          }`}
+        >
+          <span
+            className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
+              featuredOnly ? 'left-[18px]' : 'left-0.5'
+            }`}
+          />
+        </span>
+      </button>
+
+      {/* Bottom Anchored AI Assistant Mini-Card (fills remaining height naturally) */}
+      <div className="panel-forest mt-auto rounded-2xl p-3.5 text-white">
+        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#F6CA70]">
+          <Sparkles className="h-3 w-3" />
+          Bechedaw AI
+        </div>
+        <p className="mt-1 text-xs font-semibold leading-snug text-white">
+          Can&apos;t find the right item?
+        </p>
+        <p className="mt-0.5 text-[11px] text-[#A9C4BC]">
+          Tell AI your budget &amp; city in one sentence.
+        </p>
+        <button
+          type="button"
+          onClick={openAiDrawer}
+          className="mt-2.5 flex h-8 w-full items-center justify-center rounded-full bg-[#F2B142] text-[11.5px] font-extrabold text-[#2B1C03] transition-all hover:brightness-95 cursor-pointer"
+        >
+          Ask AI Assistant &rarr;
+        </button>
       </div>
     </div>
   );
