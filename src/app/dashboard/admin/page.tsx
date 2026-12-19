@@ -13,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Package, ShoppingBag, Store, TrendingUp, Users } from 'lucide-react';
+import { ArrowRight, Package, ShieldCheck, ShoppingBag, Store, TrendingUp, Users } from 'lucide-react';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { KpiCard } from '@/components/dashboard/DashboardWidgets';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -43,15 +43,17 @@ export default function AdminOverviewPage() {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const chartBrand = isDark ? '#32C2A2' : '#136656';
-  const chartFill = isDark ? 'rgba(50,194,162,0.18)' : '#E6F2EE';
+  const chartHoney = isDark ? '#F5BC56' : '#E09A25';
   const chartGrid = isDark ? '#23342F' : '#EBF1EE';
   const chartTick = isDark ? '#93A7A1' : '#5A6D67';
   const chartLabel = isDark ? '#EEF4F2' : '#102521';
   const tooltipStyle = {
     backgroundColor: isDark ? '#14201D' : '#FFFFFF',
     border: `1px solid ${isDark ? '#23342F' : '#DFEAE5'}`,
-    borderRadius: 12,
+    borderRadius: 14,
     color: chartLabel,
+    boxShadow: '0 10px 28px -12px rgba(10,30,25,0.22)',
+    fontSize: 12,
   };
 
   const [data, setData] = useState<AdminAnalytics | null>(null);
@@ -65,22 +67,37 @@ export default function AdminOverviewPage() {
   }, []);
 
   const s = data?.summary;
+  const totalListingBar = Math.max(s?.listings.total ?? 0, 1);
 
   return (
     <DashboardShell
       roleScope="admin"
       title="Platform Overview & Analytics"
-      subtitle="Real-time metrics aggregated via MongoDB Pipelines ($match, $group, $lookup, $project, $sort)"
+      subtitle="Live MongoDB aggregation pipelines — revenue, moderation queue & category insights"
     >
       {loading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-32 rounded-2xl" />
-          ))}
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5 lg:gap-4">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton
+                key={i}
+                className={`h-[104px] rounded-[20px] ${i === 4 ? 'col-span-2 lg:col-span-1' : ''}`}
+              />
+            ))}
+          </div>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <Skeleton className="h-[290px] rounded-[22px] lg:col-span-7" />
+            <Skeleton className="h-[290px] rounded-[22px] lg:col-span-5" />
+          </div>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <Skeleton className="h-[220px] rounded-[22px] lg:col-span-5" />
+            <Skeleton className="h-[220px] rounded-[22px] lg:col-span-7" />
+          </div>
         </div>
       ) : (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="flex flex-col gap-4 lg:h-full">
+          {/* 5 KPI Cards — 2-col mobile (last spans 2 cols cleanly), 5-col desktop */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5 lg:gap-3.5">
             <KpiCard
               label="Total Revenue"
               value={formatBDT(s?.totalRevenue ?? 0)}
@@ -90,7 +107,7 @@ export default function AdminOverviewPage() {
             <KpiCard
               label="Total Users"
               value={s?.totalUsers ?? 0}
-              sub={`${s?.totalBuyers ?? 0} buyers`}
+              sub={`${s?.totalBuyers ?? 0} active buyers`}
               icon={<Users className="h-4 w-4" />}
             />
             <KpiCard
@@ -103,131 +120,225 @@ export default function AdminOverviewPage() {
             <KpiCard
               label="Listings"
               value={s?.listings.total ?? 0}
-              sub={`${s?.listings.active ?? 0} active · ${s?.listings.pending ?? 0} pending · ${s?.listings.sold ?? 0} sold`}
+              sub={`${s?.listings.active ?? 0} active · ${s?.listings.pending ?? 0} pending`}
               tone={s?.listings.pending ? 'accent' : 'brand'}
               icon={<Package className="h-4 w-4" />}
             />
-            <KpiCard
-              label="Total Orders"
-              value={s?.totalOrders ?? 0}
-              sub={`${s?.sellerApplications.pending ?? 0} apps awaiting review`}
-              icon={<ShoppingBag className="h-4 w-4" />}
-            />
+            <div className="col-span-2 lg:col-span-1">
+              <KpiCard
+                label="Total Orders"
+                value={s?.totalOrders ?? 0}
+                sub={`${s?.sellerApplications.pending ?? 0} ${(s?.sellerApplications.pending ?? 0) === 1 ? 'app' : 'apps'} in queue`}
+                icon={<ShoppingBag className="h-4 w-4" />}
+              />
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Monthly Revenue & Order Trends */}
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 lg:col-span-7">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-extrabold text-[var(--ink)]">
-                  Monthly Revenue &amp; Listing Trends
-                </h2>
-                <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--brand-text)]">
+          {/* Charts Row — Balanced 7/5 Split */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] sm:p-5 lg:col-span-7">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.09em] text-[var(--muted)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--honey)]" />
+                    Revenue Pipeline
+                  </div>
+                  <h2 className="font-display text-[15px] font-extrabold text-[var(--ink)] sm:text-base">
+                    Monthly Revenue &amp; Listing Trends
+                  </h2>
+                </div>
+                <span className="rounded-full border border-[var(--brand)]/20 bg-[var(--brand-soft)] px-2.5 py-0.5 text-[10.5px] font-bold text-[var(--brand-text)]">
                   $group + $sort
                 </span>
               </div>
-              <div className="mt-4 h-72 w-full">
-                {data?.monthlyTrends && data.monthlyTrends.length > 0 ? (
+              <div className="mt-3 h-52 w-full sm:h-[220px]">
+                {data?.monthlyTrends && data.monthlyTrends.length >= 2 ? (
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={data.monthlyTrends}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} />
-                      <XAxis dataKey="label" tick={{ fontSize: 12, fill: chartTick }} />
-                      <YAxis tick={{ fontSize: 12, fill: chartTick }} />
-                      <Tooltip contentStyle={tooltipStyle} />
+                    <AreaChart data={data.monthlyTrends} margin={{ top: 6, right: 8, left: -12, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id="adminRevGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor={chartBrand} stopOpacity={isDark ? 0.34 : 0.24} />
+                          <stop offset="95%" stopColor={chartBrand} stopOpacity={0.01} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} vertical={false} />
+                      <XAxis dataKey="label" tick={{ fontSize: 11, fill: chartTick }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 11, fill: chartTick }} axisLine={false} tickLine={false} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatBDT(v)} />
                       <Area
                         type="monotone"
                         dataKey="revenue"
-                        name="Revenue (BDT)"
+                        name="Revenue"
                         stroke={chartBrand}
                         strokeWidth={2.5}
-                        fill={chartFill}
+                        fill="url(#adminRevGrad)"
+                        activeDot={{ r: 5, fill: chartHoney, stroke: chartBrand, strokeWidth: 2 }}
                       />
                     </AreaChart>
                   </ResponsiveContainer>
+                ) : data?.monthlyTrends && data.monthlyTrends.length === 1 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={data.monthlyTrends} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id="adminSingleBar" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={isDark ? '#5CE0C1' : '#1D8B74'} stopOpacity={1} />
+                          <stop offset="100%" stopColor={chartBrand} stopOpacity={0.8} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} vertical={false} />
+                      <XAxis dataKey="label" tick={{ fontSize: 11, fill: chartTick }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 11, fill: chartTick }} axisLine={false} tickLine={false} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatBDT(v)} />
+                      <Bar dataKey="revenue" name="Revenue" fill="url(#adminSingleBar)" radius={[12, 12, 0, 0]} maxBarSize={68} />
+                    </BarChart>
+                  </ResponsiveContainer>
                 ) : (
-                  <div className="flex h-full items-center justify-center text-sm text-[var(--muted)]">
+                  <div className="flex h-full items-center justify-center rounded-2xl bg-[var(--band)] text-xs font-medium text-[var(--muted)]">
                     No monthly trend data yet.
                   </div>
                 )}
               </div>
             </div>
 
-            {/* Popular Categories */}
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 lg:col-span-5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-extrabold text-[var(--ink)]">Popular Categories</h2>
-                <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--brand-text)]">
+            <div className="flex flex-col rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] sm:p-5 lg:col-span-5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.09em] text-[var(--muted)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand)]" />
+                    Inventory Mix
+                  </div>
+                  <h2 className="font-display text-[15px] font-extrabold text-[var(--ink)] sm:text-base">
+                    Popular Categories
+                  </h2>
+                </div>
+                <span className="rounded-full border border-[var(--brand)]/20 bg-[var(--brand-soft)] px-2.5 py-0.5 text-[10.5px] font-bold text-[var(--brand-text)]">
                   $lookup
                 </span>
               </div>
-              <div className="mt-4 h-72 w-full">
+              <div className="mt-3 h-48 w-full flex-1 sm:h-[186px]">
                 {data?.popularCategories && data.popularCategories.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data.popularCategories} layout="vertical" margin={{ left: 16 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} />
-                      <XAxis type="number" tick={{ fontSize: 12, fill: chartTick }} />
+                    <BarChart data={data.popularCategories} layout="vertical" margin={{ left: 6, right: 12, top: 4, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} horizontal={false} />
+                      <XAxis type="number" tick={{ fontSize: 11, fill: chartTick }} axisLine={false} tickLine={false} />
                       <YAxis
                         type="category"
                         dataKey="name"
-                        width={96}
-                        tick={{ fontSize: 12, fill: chartLabel }}
+                        width={92}
+                        tick={{ fontSize: 11, fill: chartLabel }}
+                        axisLine={false}
+                        tickLine={false}
                       />
                       <Tooltip contentStyle={tooltipStyle} />
-                      <Bar dataKey="listingCount" name="Listings" fill={chartBrand} radius={[0, 6, 6, 0]} />
+                      <Bar dataKey="listingCount" name="Listings" fill={chartBrand} radius={[0, 8, 8, 0]} barSize={16} />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="flex h-full items-center justify-center text-sm text-[var(--muted)]">
+                  <div className="flex h-full items-center justify-center rounded-2xl bg-[var(--band)] text-xs font-medium text-[var(--muted)]">
                     No categories data yet.
                   </div>
                 )}
               </div>
+
+              {/* Listing Status Micro Bar */}
+              <div className="mt-3 space-y-1.5 border-t border-[var(--border-soft)] pt-2.5">
+                <div className="flex h-2 w-full overflow-hidden rounded-full bg-[var(--band)]">
+                  <div
+                    className="bg-[var(--brand)]"
+                    style={{ width: `${((s?.listings.active ?? 0) / totalListingBar) * 100}%` }}
+                  />
+                  <div
+                    className="bg-[var(--honey)]"
+                    style={{ width: `${((s?.listings.pending ?? 0) / totalListingBar) * 100}%` }}
+                  />
+                  <div
+                    className="bg-[var(--accent)]"
+                    style={{ width: `${((s?.listings.sold ?? 0) / totalListingBar) * 100}%` }}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-bold text-[var(--muted)] tabular-nums">
+                  <span>● {s?.listings.active ?? 0} Active</span>
+                  <span className="text-[var(--honey)]">● {s?.listings.pending ?? 0} Pending</span>
+                  <span className="text-[var(--accent)]">● {s?.listings.sold ?? 0} Sold</span>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Quick Moderation Action Strip & Top Sellers */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 lg:col-span-5">
-              <h2 className="text-base font-extrabold text-[var(--ink)]">Moderation Shortcuts</h2>
-              <div className="mt-4 space-y-2.5">
+          {/* Bottom Row — Forest Moderation Spotlight + Top Sellers Table */}
+          <div className="grid grid-cols-1 gap-4 lg:flex-1 lg:grid-cols-12">
+            <div className="panel-forest flex flex-col justify-between rounded-[22px] p-4 text-white shadow-[var(--shadow-card)] sm:p-5 lg:col-span-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.09em] text-[#F6CA70]">
+                    <ShieldCheck className="h-3.5 w-3.5" /> Moderation Queue
+                  </div>
+                  <h2 className="font-display mt-0.5 text-[15px] font-extrabold text-white sm:text-base">
+                    Pending Actions
+                  </h2>
+                </div>
+                <span className="rounded-full bg-[#32C2A2]/18 px-2.5 py-0.5 text-[10.5px] font-bold text-[#5CE0C1] tabular-nums">
+                  {(s?.listings.pending ?? 0) + (s?.sellerApplications.pending ?? 0)} open
+                </span>
+              </div>
+
+              <div className="mt-3 space-y-2">
                 <Link
                   href="/dashboard/admin/listings"
-                  className="flex items-center justify-between rounded-xl border border-[var(--border-soft)] bg-[var(--surface-soft)] px-4 py-3 text-sm font-bold hover:border-[var(--brand)]"
+                  className="group flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5 text-xs font-bold text-white transition-all hover:border-[#32C2A2]/50 hover:bg-white/[0.11]"
                 >
                   <span>Pending Listings Moderation</span>
-                  <span className="rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-xs text-white tabular-nums">
-                    {s?.listings.pending ?? 0}
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F2B142] px-2.5 py-0.5 text-[11px] font-extrabold text-[#2B1C03] tabular-nums">
+                    {s?.listings.pending ?? 0} <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </Link>
                 <Link
                   href="/dashboard/admin/sellers"
-                  className="flex items-center justify-between rounded-xl border border-[var(--border-soft)] bg-[var(--surface-soft)] px-4 py-3 text-sm font-bold hover:border-[var(--brand)]"
+                  className="group flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5 text-xs font-bold text-white transition-all hover:border-[#32C2A2]/50 hover:bg-white/[0.11]"
                 >
-                  <span>Pending Seller Applications</span>
-                  <span className="rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-xs text-white tabular-nums">
-                    {s?.sellerApplications.pending ?? 0}
+                  <span>Seller NID Applications</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F2B142] px-2.5 py-0.5 text-[11px] font-extrabold text-[#2B1C03] tabular-nums">
+                    {s?.sellerApplications.pending ?? 0} <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </Link>
                 <Link
                   href="/dashboard/admin/orders"
-                  className="flex items-center justify-between rounded-xl border border-[var(--border-soft)] bg-[var(--surface-soft)] px-4 py-3 text-sm font-bold hover:border-[var(--brand)]"
+                  className="group flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5 text-xs font-bold text-white transition-all hover:border-[#32C2A2]/50 hover:bg-white/[0.11]"
                 >
-                  <span>Manage Orders &amp; Refunds</span>
-                  <span className="text-xs font-extrabold text-[var(--brand-text)] tabular-nums">
-                    {s?.totalOrders ?? 0} total
+                  <span>Orders &amp; Refund Requests</span>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#5CE0C1] tabular-nums">
+                    {s?.totalOrders ?? 0} total <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </Link>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 lg:col-span-7">
-              <h2 className="text-base font-extrabold text-[var(--ink)]">Top Performing Sellers</h2>
-              <div className="mt-4 overflow-x-auto">
+            <div className="flex flex-col rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] sm:p-5 lg:col-span-7">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-[0.09em] text-[var(--muted)]">
+                    Leaderboard
+                  </div>
+                  <h2 className="font-display text-[15px] font-extrabold text-[var(--ink)] sm:text-base">
+                    Top Performing Sellers
+                  </h2>
+                </div>
+                <Link
+                  href="/dashboard/admin/sellers"
+                  className="text-xs font-bold text-[var(--brand-text)] hover:underline"
+                >
+                  All sellers &rarr;
+                </Link>
+              </div>
+
+              <div className="mt-2.5 flex-1 overflow-x-auto">
                 {!data?.topSellers?.length ? (
-                  <p className="text-sm text-[var(--muted)]">No paid seller sales yet.</p>
+                  <div className="flex h-full min-h-[120px] items-center justify-center rounded-2xl bg-[var(--band)] text-xs font-medium text-[var(--muted)]">
+                    No paid seller sales yet.
+                  </div>
                 ) : (
-                  <table className="w-full text-left text-sm tabular-nums">
-                    <thead className="border-b border-[var(--border)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
+                  <table className="w-full min-w-[380px] text-left text-xs tabular-nums sm:text-sm">
+                    <thead className="border-b border-[var(--border-soft)] text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
                       <tr>
                         <th className="py-2">Seller</th>
                         <th className="py-2">Orders</th>
@@ -235,14 +346,23 @@ export default function AdminOverviewPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border-soft)]">
-                      {data.topSellers.map((ts) => (
-                        <tr key={ts.sellerId}>
-                          <td className="py-2.5">
-                            <div className="font-bold text-[var(--ink)]">{ts.name}</div>
-                            <div className="text-xs text-[var(--muted)]">{ts.email}</div>
+                      {data.topSellers.slice(0, 4).map((ts) => (
+                        <tr key={ts.sellerId} className="transition-colors hover:bg-[var(--surface-soft)]">
+                          <td className="py-2">
+                            <div className="flex items-center gap-2.5">
+                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-[10.5px] font-extrabold text-[var(--brand-text)]">
+                                {ts.name.slice(0, 2).toUpperCase()}
+                              </span>
+                              <div className="min-w-0">
+                                <div className="truncate text-xs font-bold text-[var(--ink)] sm:text-[13px]">
+                                  {ts.name}
+                                </div>
+                                <div className="truncate text-[10.5px] text-[var(--muted)]">{ts.email}</div>
+                              </div>
+                            </div>
                           </td>
-                          <td className="py-2.5 font-semibold">{ts.orderCount}</td>
-                          <td className="py-2.5 text-right font-extrabold text-[var(--brand-text)]">
+                          <td className="py-2 text-xs font-bold text-[var(--ink)]">{ts.orderCount}</td>
+                          <td className="py-2 text-right text-xs font-extrabold text-[var(--brand-text)] sm:text-[13px]">
                             {formatBDT(ts.totalRevenue)}
                           </td>
                         </tr>
