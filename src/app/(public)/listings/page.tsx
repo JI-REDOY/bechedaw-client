@@ -25,10 +25,10 @@ const SORT_OPTIONS = [
 ];
 
 const BUDGET_PRESETS = [
-  { label: '<৳5k', min: '', max: '5000' },
-  { label: '5–20k', min: '5000', max: '20000' },
-  { label: '20–50k', min: '20000', max: '50000' },
-  { label: '50k+', min: '50000', max: '' },
+  { label: 'Under ৳5k', min: '', max: '5000' },
+  { label: '৳5k – 20k', min: '5000', max: '20000' },
+  { label: '৳20k – 50k', min: '20000', max: '50000' },
+  { label: '৳50k+', min: '50000', max: '' },
 ];
 
 const QUICK_CITIES = [
@@ -135,13 +135,13 @@ function BrowseListingsContent() {
   };
 
   const FilterPanel = (
-    <div className="flex h-full flex-col gap-2.5">
-      <div className="flex items-center justify-between border-b border-[var(--border-soft)] pb-2">
-        <div className="flex items-center gap-1.5 text-[13px] font-extrabold text-[var(--ink)]">
-          <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--brand-text)]" />
+    <div className="flex min-h-full flex-col gap-3.5">
+      <div className="flex items-center justify-between border-b border-[var(--border-soft)] pb-2.5">
+        <div className="flex items-center gap-2 text-sm font-extrabold text-[var(--ink)]">
+          <SlidersHorizontal className="h-4 w-4 text-[var(--brand-text)]" />
           Filters
           {activeFilterCount > 0 && (
-            <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand)] px-1 text-[9.5px] font-bold text-[var(--brand-ink)] tabular-nums">
+            <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand)] px-1 text-[10px] font-bold text-[var(--brand-ink)] tabular-nums">
               {activeFilterCount}
             </span>
           )}
@@ -149,7 +149,7 @@ function BrowseListingsContent() {
         <button
           type="button"
           onClick={resetFilters}
-          className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--brand-text)] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-1 text-xs font-bold text-[var(--brand-text)] hover:underline cursor-pointer"
         >
           <RotateCcw className="h-3 w-3" /> Reset
         </button>
@@ -157,11 +157,11 @@ function BrowseListingsContent() {
 
       {/* Search */}
       <div>
-        <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+        <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Keyword Search
         </label>
-        <div className="relative mt-1">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
+        <div className="relative mt-1.5">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
           <input
             type="text"
             value={search}
@@ -170,31 +170,38 @@ function BrowseListingsContent() {
               setSearch(e.target.value);
             }}
             placeholder="Title or description..."
-            className="h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--band)] pl-8 pr-2.5 text-xs font-medium text-[var(--ink)] placeholder:text-[var(--subtle)] focus:border-[var(--brand)] focus:outline-none"
+            className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] pl-8.5 pr-3 text-xs font-medium text-[var(--ink)] placeholder:text-[var(--subtle)] focus:border-[var(--brand)] focus:outline-none"
           />
         </div>
       </div>
 
-      {/* Category — compact 2-col pill grid so zero scrolling needed */}
+      {/* Category — clean full-width rows (zero truncation!) */}
       <div>
-        <div className="flex items-center justify-between">
-          <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
-            Category
-          </label>
-          {category !== '' && (
-            <button
-              type="button"
-              onClick={() => {
-                setPage(1);
-                setCategory('');
-              }}
-              className="text-[10px] font-bold text-[var(--brand-text)] hover:underline cursor-pointer"
+        <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+          Category
+        </label>
+        <div className="mt-1.5 space-y-0.5">
+          <button
+            type="button"
+            onClick={() => {
+              setPage(1);
+              setCategory('');
+            }}
+            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${
+              category === ''
+                ? 'bg-[var(--brand)] font-bold text-[var(--brand-ink)]'
+                : 'text-[var(--ink)] hover:bg-[var(--surface-soft)]'
+            }`}
+          >
+            <span>All Categories</span>
+            <span
+              className={`text-[11px] tabular-nums ${
+                category === '' ? 'text-[var(--brand-ink)]/85' : 'text-[var(--muted)]'
+              }`}
             >
-              All
-            </button>
-          )}
-        </div>
-        <div className="mt-1 grid grid-cols-2 gap-1">
+              {meta.total}
+            </span>
+          </button>
           {categories.map((cat) => {
             const isActive = category === cat.slug || category === cat._id;
             return (
@@ -205,16 +212,18 @@ function BrowseListingsContent() {
                   setPage(1);
                   setCategory(isActive ? '' : cat.slug);
                 }}
-                className={`flex items-center justify-between gap-1 rounded-lg border px-2 py-1 text-left text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${
                   isActive
-                    ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)]'
-                    : 'border-[var(--border-soft)] bg-[var(--band)] text-[var(--ink)] hover:border-[var(--brand)]/50'
+                    ? 'bg-[var(--brand)] font-bold text-[var(--brand-ink)]'
+                    : 'text-[var(--ink)] hover:bg-[var(--surface-soft)]'
                 }`}
               >
                 <span className="truncate">{cat.name}</span>
                 <span
-                  className={`shrink-0 text-[9.5px] tabular-nums ${
-                    isActive ? 'text-[var(--brand-ink)]/80' : 'text-[var(--muted)]'
+                  className={`rounded-full px-1.5 py-[1px] text-[10.5px] font-semibold tabular-nums ${
+                    isActive
+                      ? 'bg-white/20 text-[var(--brand-ink)]'
+                      : 'bg-[var(--surface-soft)] text-[var(--muted)]'
                   }`}
                 >
                   {cat.listingCount ?? 0}
@@ -225,12 +234,12 @@ function BrowseListingsContent() {
         </div>
       </div>
 
-      {/* Price Range + Single-Row Budget Presets */}
+      {/* Price Range + Clean 2x2 Budget Presets */}
       <div>
-        <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+        <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Price Range (BDT)
         </label>
-        <div className="mt-1 grid grid-cols-2 gap-1.5">
+        <div className="mt-1.5 grid grid-cols-2 gap-2">
           <input
             type="number"
             min={0}
@@ -240,7 +249,7 @@ function BrowseListingsContent() {
               setMinPrice(e.target.value);
             }}
             placeholder="Min ৳"
-            className="h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--band)] px-2.5 text-xs text-[var(--ink)] tabular-nums focus:border-[var(--brand)] focus:outline-none"
+            className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-2.5 text-xs text-[var(--ink)] tabular-nums focus:border-[var(--brand)] focus:outline-none"
           />
           <input
             type="number"
@@ -251,10 +260,10 @@ function BrowseListingsContent() {
               setMaxPrice(e.target.value);
             }}
             placeholder="Max ৳"
-            className="h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--band)] px-2.5 text-xs text-[var(--ink)] tabular-nums focus:border-[var(--brand)] focus:outline-none"
+            className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-2.5 text-xs text-[var(--ink)] tabular-nums focus:border-[var(--brand)] focus:outline-none"
           />
         </div>
-        <div className="mt-1.5 grid grid-cols-4 gap-1">
+        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
           {BUDGET_PRESETS.map((bp) => {
             const active = minPrice === bp.min && maxPrice === bp.max;
             return (
@@ -271,7 +280,7 @@ function BrowseListingsContent() {
                     setMaxPrice(bp.max);
                   }
                 }}
-                className={`rounded-md border py-1 text-[9.5px] font-bold transition-colors cursor-pointer ${
+                className={`rounded-lg border py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                   active
                     ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
                     : 'border-[var(--border-soft)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
@@ -284,12 +293,12 @@ function BrowseListingsContent() {
         </div>
       </div>
 
-      {/* Condition */}
+      {/* Condition — Neat 2x2 Grid (zero lonely orphan pill!) */}
       <div>
-        <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+        <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Condition
         </label>
-        <div className="mt-1 flex flex-wrap gap-1">
+        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
           {CONDITIONS.map((c) => {
             const active = selectedConditions.includes(c.value);
             return (
@@ -297,10 +306,10 @@ function BrowseListingsContent() {
                 key={c.value}
                 type="button"
                 onClick={() => toggleCondition(c.value)}
-                className={`rounded-full border px-2 py-0.5 text-[10.5px] font-bold transition-colors cursor-pointer ${
+                className={`rounded-lg border py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
                   active
                     ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)]'
-                    : 'border-[var(--border)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
+                    : 'border-[var(--border-soft)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
                 }`}
               >
                 {c.label}
@@ -310,9 +319,9 @@ function BrowseListingsContent() {
         </div>
       </div>
 
-      {/* Location + Single-Row City Chips */}
+      {/* Location + Quick Cities */}
       <div>
-        <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+        <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Location
         </label>
         <input
@@ -324,7 +333,7 @@ function BrowseListingsContent() {
             setLocation(e.target.value);
           }}
           placeholder="e.g., Dhaka, Chattogram..."
-          className="mt-1 h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--band)] px-2.5 text-xs text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
+          className="mt-1.5 h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-xs text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
         />
         <datalist id="bechedaw-locations">
           {locations.map((loc) => (
@@ -342,7 +351,7 @@ function BrowseListingsContent() {
                   setPage(1);
                   setLocation(active ? '' : city.value);
                 }}
-                className={`rounded-md border py-1 text-[9.5px] font-semibold transition-colors cursor-pointer ${
+                className={`rounded-md border py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
                   active
                     ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
                     : 'border-[var(--border-soft)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
@@ -355,22 +364,22 @@ function BrowseListingsContent() {
         </div>
       </div>
 
-      {/* Slim Featured Toggle */}
+      {/* Featured Only Toggle */}
       <button
         type="button"
         onClick={() => {
           setPage(1);
           setFeaturedOnly((v) => !v);
         }}
-        className={`flex w-full items-center justify-between rounded-xl border px-2.5 py-2 text-left transition-colors cursor-pointer ${
+        className={`mt-auto flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer ${
           featuredOnly
             ? 'border-[var(--honey)]/60 bg-[var(--honey-soft)]'
             : 'border-[var(--border-soft)] bg-[var(--band)] hover:border-[var(--brand)]/40'
         }`}
       >
-        <span className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--ink)]">
+        <span className="flex items-center gap-2 text-xs font-bold text-[var(--ink)]">
           <Star
-            className={`h-3.5 w-3.5 shrink-0 ${
+            className={`h-4 w-4 shrink-0 ${
               featuredOnly
                 ? 'fill-[#B47710] text-[#B47710] dark:fill-[var(--honey)] dark:text-[var(--honey)]'
                 : 'text-[var(--muted)]'
@@ -379,31 +388,31 @@ function BrowseListingsContent() {
           Featured only
         </span>
         <span
-          className={`relative h-4 w-8 shrink-0 rounded-full transition-colors ${
+          className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
             featuredOnly ? 'bg-[var(--brand)]' : 'bg-[var(--border)]'
           }`}
         >
           <span
-            className={`absolute top-0.5 h-3 w-3 rounded-full bg-white shadow-xs transition-transform ${
+            className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
               featuredOnly ? 'left-[18px]' : 'left-0.5'
             }`}
           />
         </span>
       </button>
 
-      {/* Slim Bottom-Anchored AI Bar */}
-      <div className="panel-forest mt-auto flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-white">
+      {/* Bottom AI Dock Card */}
+      <div className="panel-forest flex items-center justify-between gap-2.5 rounded-2xl px-3.5 py-3 text-white">
         <div className="min-w-0">
-          <div className="flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-[0.08em] text-[#F6CA70]">
+          <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.08em] text-[#F6CA70]">
             <Sparkles className="h-3 w-3" />
             Bechedaw AI
           </div>
-          <div className="truncate text-[10.5px] text-[#A9C4BC]">Ask by budget &amp; city</div>
+          <div className="truncate text-[11px] text-[#A9C4BC]">Ask by budget &amp; city</div>
         </div>
         <button
           type="button"
           onClick={openAiDrawer}
-          className="h-7 shrink-0 rounded-full bg-[#F2B142] px-3 text-[10.5px] font-extrabold text-[#2B1C03] transition-all hover:brightness-95 cursor-pointer"
+          className="h-8 shrink-0 rounded-full bg-[#F2B142] px-3.5 text-[11px] font-extrabold text-[#2B1C03] transition-all hover:brightness-95 cursor-pointer"
         >
           Ask &rarr;
         </button>
@@ -451,9 +460,9 @@ function BrowseListingsContent() {
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[264px_1fr]">
-        {/* Desktop Sidebar — fits viewport height with ZERO internal scroll */}
+        {/* Desktop Sidebar — balanced vertical rhythm, scrolls only on ultra-short laptops */}
         <aside className="hidden lg:block lg:h-full lg:min-h-0">
-          <div className="flex h-full flex-col overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-3.5 shadow-[var(--shadow-card)]">
+          <div className="thin-scroll h-full overflow-y-auto rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)]">
             {FilterPanel}
           </div>
         </aside>
@@ -479,11 +488,11 @@ function BrowseListingsContent() {
           </div>
         )}
 
-        {/* Right Column: ONLY cards scroll inside viewport, pagination stays pinned */}
+        {/* Right Column: ALL 6 cards fill full viewport height evenly (2×3), pagination pinned */}
         <div className="flex flex-col lg:h-full lg:min-h-0">
-          <div className="thin-scroll lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1.5">
+          <div className="thin-scroll lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             {loading ? (
-              <div className="grid grid-cols-2 gap-2.5 pb-4 sm:gap-4 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:h-full lg:grid-rows-2 xl:grid-cols-3">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <ListingCardSkeleton key={i} />
                 ))}
@@ -506,7 +515,7 @@ function BrowseListingsContent() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.24, ease: 'easeOut' }}
-                className="grid grid-cols-2 gap-2.5 pb-2 sm:gap-3.5 xl:grid-cols-3"
+                className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:h-full lg:grid-rows-2 xl:grid-cols-3"
               >
                 {listings.map((item) => (
                   <ListingCard key={item._id} listing={item} compact />
