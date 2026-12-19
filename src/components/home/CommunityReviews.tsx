@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, ChevronLeft, ChevronRight, Star, X } from 'lucide-react';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { formatNumberLocale, toBanglaDigits } from '@/lib/i18n';
@@ -11,6 +11,22 @@ import { VerifiedAvatarMark } from '@/components/shared/VerifiedBadge';
 import type { Review } from '@/types';
 
 const PAGE_SIZE = 3;
+const AUTO_SLIDE_MS = 4500;
+
+const slideVariants = {
+  enter: (direction: number) => ({
+    opacity: 0,
+    x: direction > 0 ? 52 : -52,
+  }),
+  center: {
+    opacity: 1,
+    x: 0,
+  },
+  exit: (direction: number) => ({
+    opacity: 0,
+    x: direction > 0 ? -52 : 52,
+  }),
+};
 
 function ReviewerAvatar({ name, src }: { name: string; src?: string }) {
   const [failed, setFailed] = useState(false);
@@ -146,7 +162,10 @@ export function CommunityReviews({
   avgRating: number;
 }) {
   const { lang, t, tr } = useLanguage();
+  const shouldReduceMotion = useReducedMotion();
   const [page, setPage] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const [isPaused, setIsPaused] = useState(false);
   const [allOpen, setAllOpen] = useState(false);
   const [modalReviews, setModalReviews] = useState<Review[] | null>(null);
   const [modalMeta, setModalMeta] = useState<{ total: number; avgRating: number } | null>(null);
@@ -158,6 +177,22 @@ export function CommunityReviews({
   const visible = reviews.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
   const displayTotal = Math.max(totalCount, reviews.length);
   const displayAvg = avgRating > 0 ? avgRating : 5;
+
+  const goToPage = (nextIndex: number, dir?: number) => {
+    const normalized = (nextIndex + totalPages) % totalPages;
+    if (normalized === safePage) return;
+    setDirection(dir ?? (normalized > safePage ? 1 : -1));
+    setPage(normalized);
+  };
+
+  useEffect(() => {
+    if (shouldReduceMotion || totalPages <= 1 || isPaused || allOpen) return;
+    const timer = window.setTimeout(() => {
+      setDirection(1);
+      setPage((p) => (p + 1) % totalPages);
+    }, AUTO_SLIDE_MS);
+    return () => window.clearTimeout(timer);
+  }, [safePage, totalPages, isPaused, allOpen, shouldReduceMotion]);
 
   const activeList = modalReviews ?? reviews;
   const filteredModalReviews = useMemo(() => {
@@ -208,7 +243,13 @@ export function CommunityReviews({
 
   return (
     <>
-      <div className="mb-10">
+      <div
+        className="mb-10"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onFocusCapture={() => setIsPaused(true)}
+        onBlurCapture={() => setIsPaused(false)}
+      >
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--brand-text)]">
@@ -232,7 +273,7 @@ export function CommunityReviews({
               <div className="inline-flex items-center gap-1 rounded-full border border-[var(--border-soft)] bg-[var(--surface)] p-1 shadow-[var(--shadow-card)]">
                 <button
                   type="button"
-                  onClick={() => setPage((p) => (p - 1 + totalPages) % totalPages)}
+                  onClick={() => goToPage(safePage - 1, -1)}
                   aria-label={tr('Previous reviews', 'আগের রিভিউ')}
                   className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--band)] hover:text-[var(--ink)] cursor-pointer"
                 >
@@ -245,7 +286,7 @@ export function CommunityReviews({
                 </span>
                 <button
                   type="button"
-                  onClick={() => setPage((p) => (p + 1) % totalPages)}
+                  onClick={() => goToPage(safePage + 1, 1)}
                   aria-label={tr('Next reviews', 'পরের রিভিউ')}
                   className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--band)] hover:text-[var(--ink)] cursor-pointer"
                 >
@@ -267,47 +308,73 @@ export function CommunityReviews({
           </div>
         </div>
 
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={safePage}
-            initial={{ opacity: 0, x: 14 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -14 }}
-            transition={{ duration: 0.22, ease: 'easeOut' }}
-            className={`grid grid-cols-1 gap-4 ${
-              visible.length === 2
-                ? 'md:grid-cols-2'
-                : visible.length === 1
-                  ? 'max-w-2xl'
-                  : 'md:grid-cols-3'
-            }`}
-          >
-            {visible.map((rev) => (
-              <ReviewCard
-                key={rev._id}
-                rev={rev}
-                lang={lang}
-                verifiedPurchaseLabel={t('verifiedPurchase')}
-              />
-            ))}
-          </motion.div>
-        </AnimatePresence>
+        <div className="-mx-1 -my-2 overflow-hidden px-1 py-2">
+          <AnimatePresence mode="wait" initial={false} custom={direction}>
+            <motion.div
+              key={safePage}
+              custom={direction}
+              variants={shouldReduceMotion ? undefined : slideVariants}
+              initial={shouldReduceMotion ? false : 'enter'}
+              animate="center"
+              exit={shouldReduceMotion ? undefined : 'exit'}
+              transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+              className={`grid grid-cols-1 gap-4 ${
+                visible.length === 2
+                  ? 'md:grid-cols-2'
+                  : visible.length === 1
+                    ? 'max-w-2xl'
+                    : 'md:grid-cols-3'
+              }`}
+            >
+              {visible.map((rev) => (
+                <ReviewCard
+                  key={rev._id}
+                  rev={rev}
+                  lang={lang}
+                  verifiedPurchaseLabel={t('verifiedPurchase')}
+                />
+              ))}
+            </motion.div>
+          </AnimatePresence>
+        </div>
 
         {totalPages > 1 && (
           <div className="mt-4 flex items-center justify-center gap-1.5">
-            {Array.from({ length: totalPages }).map((_, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => setPage(idx)}
-                aria-label={tr(`Go to review page ${idx + 1}`, `রিভিউ পেজ ${idx + 1}`)}
-                className={`h-1.5 rounded-full transition-all duration-200 cursor-pointer ${
-                  idx === safePage
-                    ? 'w-6 bg-[var(--brand)]'
-                    : 'w-1.5 bg-[var(--border)] hover:bg-[var(--muted)]'
-                }`}
-              />
-            ))}
+            {Array.from({ length: totalPages }).map((_, idx) => {
+              const isActive = idx === safePage;
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => goToPage(idx)}
+                  aria-label={tr(`Go to review page ${idx + 1}`, `রিভিউ পেজ ${idx + 1}`)}
+                  className={`relative h-1.5 overflow-hidden rounded-full transition-all duration-300 cursor-pointer ${
+                    isActive
+                      ? 'w-9 bg-[var(--brand)]/25'
+                      : 'w-1.5 bg-[var(--border)] hover:bg-[var(--muted)]'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      key={`bar-${safePage}-${isPaused || allOpen ? 'p' : 'r'}`}
+                      initial={{ scaleX: shouldReduceMotion || isPaused || allOpen ? 1 : 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{
+                        duration:
+                          shouldReduceMotion || isPaused || allOpen
+                            ? 0.2
+                            : AUTO_SLIDE_MS / 1000,
+                        ease: 'linear',
+                      }}
+                      style={{ transformOrigin: 'left center' }}
+                      className={`absolute inset-0 rounded-full bg-[var(--brand)] ${
+                        isPaused && !allOpen ? 'opacity-60' : 'opacity-100'
+                      }`}
+                    />
+                  )}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
