@@ -41,7 +41,8 @@ const STARTER_PROMPTS = {
 
 export function BechedawAssistant() {
   const pathname = usePathname();
-  const isDashboard = pathname?.startsWith('/dashboard');
+  const hideFloatingTrigger =
+    pathname?.startsWith('/dashboard') || pathname === '/categories';
   const { lang, t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
@@ -132,13 +133,13 @@ export function BechedawAssistant() {
 
   return (
     <>
-      {/* Floating Pill Trigger (hidden on /dashboard/* to keep cards & mobile tabs unobstructed) */}
-      {!open && !isDashboard && (
+      {/* Floating Pill Trigger (hidden on /dashboard/* & /categories which has its own AI CTA bar) */}
+      {!open && !hideFloatingTrigger && (
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open Bechedaw AI Shopping Assistant"
-          className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-[var(--brand)] px-4 py-2.5 text-[13px] font-bold text-[var(--brand-ink)] shadow-[var(--shadow-float)] transition-transform duration-150 hover:-translate-y-0.5 hover:bg-[var(--brand-dark)] cursor-pointer"
+          className="fixed bottom-4 right-4 z-40 flex items-center gap-1.5 rounded-full bg-[var(--brand)] px-3.5 py-2 text-[12px] font-bold text-[var(--brand-ink)] shadow-[var(--shadow-float)] transition-transform duration-150 hover:-translate-y-0.5 hover:bg-[var(--brand-dark)] cursor-pointer"
         >
           <Sparkles className="h-4 w-4 text-[var(--honey)]" />
           <span>Bechedaw AI</span>
