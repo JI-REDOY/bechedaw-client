@@ -38,6 +38,8 @@ const QUICK_CITIES = [
   { label: 'Rajshahi', value: 'Rajshahi' },
 ];
 
+const QUICK_TAGS = ['iPhone', 'MacBook', 'Desk', 'Camera', 'Cycle', 'Books'];
+
 function BrowseListingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -339,6 +341,34 @@ function BrowseListingsContent() {
                   }`}
                 >
                   {city.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        {/* Quick Search Tags — naturally fills tall desktop height without growing sidebar */}
+        <div className="hidden [@media(min-height:860px)]:block">
+          <label className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+            Popular Tags
+          </label>
+          <div className="mt-1 grid grid-cols-3 gap-1">
+            {QUICK_TAGS.map((tag) => {
+              const active = search.toLowerCase() === tag.toLowerCase();
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => {
+                    setPage(1);
+                    setSearch(active ? '' : tag);
+                  }}
+                  className={`rounded-md border py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)]'
+                      : 'border-[var(--border-soft)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {tag}
                 </button>
               );
             })}
