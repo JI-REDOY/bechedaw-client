@@ -1,11 +1,19 @@
 'use client';
 
-import React from 'react';
+import React, { useId } from 'react';
+import { motion } from 'framer-motion';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { cn } from '@/lib/utils';
 
-export function LanguageToggle({ compact = false, className }: { compact?: boolean; className?: string }) {
+export function LanguageToggle({
+  compact = false,
+  className,
+}: {
+  compact?: boolean;
+  className?: string;
+}) {
   const { lang, setLang } = useLanguage();
+  const pillId = useId();
 
   return (
     <div
@@ -17,34 +25,46 @@ export function LanguageToggle({ compact = false, className }: { compact?: boole
         className,
       )}
     >
-      <button
-        type="button"
-        onClick={() => setLang('en')}
-        aria-pressed={lang === 'en'}
-        className={cn(
-          'inline-flex items-center justify-center rounded-full font-bold leading-none transition-all duration-150 cursor-pointer',
-          compact ? 'h-6 px-2 text-[10px]' : 'h-7 px-2.5 text-[11px]',
-          lang === 'en'
-            ? 'bg-[var(--surface)] text-[var(--ink)] shadow-xs'
-            : 'text-[var(--muted)] hover:text-[var(--ink)]',
-        )}
-      >
-        EN
-      </button>
-      <button
-        type="button"
-        onClick={() => setLang('bn')}
-        aria-pressed={lang === 'bn'}
-        className={cn(
-          'font-bn inline-flex items-center justify-center rounded-full font-bold leading-none transition-all duration-150 cursor-pointer',
-          compact ? 'h-6 px-2 text-[11px]' : 'h-7 px-2.5 text-[12px]',
-          lang === 'bn'
-            ? 'bg-[var(--surface)] text-[var(--ink)] shadow-xs'
-            : 'text-[var(--muted)] hover:text-[var(--ink)]',
-        )}
-      >
-        বাং
-      </button>
+      {(
+        [
+          { code: 'en', label: 'EN', isBn: false },
+          { code: 'bn', label: 'বাং', isBn: true },
+        ] as const
+      ).map((opt) => {
+        const active = lang === opt.code;
+        return (
+          <motion.button
+            key={opt.code}
+            type="button"
+            onClick={() => setLang(opt.code)}
+            whileTap={{ scale: 0.94 }}
+            aria-pressed={active}
+            className={cn(
+              'relative inline-flex items-center justify-center rounded-full font-bold leading-none transition-colors duration-150 cursor-pointer',
+              opt.isBn && 'font-bn',
+              compact
+                ? opt.isBn
+                  ? 'h-6 px-2 text-[11px]'
+                  : 'h-6 px-2 text-[10px]'
+                : opt.isBn
+                  ? 'h-7 px-2.5 text-[12px]'
+                  : 'h-7 px-2.5 text-[11px]',
+              active
+                ? 'text-[var(--brand-ink)]'
+                : 'text-[var(--muted)] hover:text-[var(--ink)]',
+            )}
+          >
+            {active && (
+              <motion.span
+                layoutId={`lang-pill-${pillId}`}
+                transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                className="absolute inset-0 rounded-full bg-[var(--brand)] shadow-xs"
+              />
+            )}
+            <span className="relative z-10">{opt.label}</span>
+          </motion.button>
+        );
+      })}
     </div>
   );
 }

@@ -33,77 +33,88 @@ export function Footer() {
 
   return (
     <footer className="bg-[var(--footer-bg)] text-[#9BB2AC]">
-      <div className="mx-auto max-w-[1260px] px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-8 border-b border-[var(--footer-line)] pb-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr]">
-          <div>
-            <BrandLogo variant="dark" size="md" />
-            <p className="mt-3 max-w-xs text-[13px] leading-relaxed text-[#9BB2AC]">
+      <div className="mx-auto max-w-[1260px] px-4 py-7 sm:px-6 sm:py-12 lg:px-8">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-5 border-b border-[var(--footer-line)] pb-6 sm:gap-8 sm:pb-10 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr]">
+          {/* Brand */}
+          <div className="col-span-2 lg:col-span-1">
+            <BrandLogo variant="dark" size="sm" className="sm:hidden" />
+            <BrandLogo variant="dark" size="md" className="hidden sm:inline-flex" />
+            <p className="mt-2 max-w-xs line-clamp-2 text-[12px] leading-relaxed text-[#9BB2AC] sm:mt-3 sm:line-clamp-none sm:text-[13px]">
               {t('footerDesc')}
             </p>
           </div>
 
+          {/* Marketplace (side-by-side 2-col on mobile) */}
           <div>
-            <h3 className="mb-3 text-[13px] font-bold text-[#EEF4F2]">
+            <h3 className="mb-2 text-[12px] font-bold text-[#EEF4F2] sm:mb-3 sm:text-[13px]">
               {t('footerMarketplace')}
             </h3>
-            <ul className="space-y-2 text-[12.5px]">
+            <ul className="space-y-1.5 text-[12px] sm:space-y-2 sm:text-[12.5px]">
               <li>
-                <Link href="/listings" className="hover:text-[#46D2B2] transition-colors">
+                <Link href="/listings" className="transition-colors hover:text-[#46D2B2]">
                   {t('navBrowse')}
                 </Link>
               </li>
               <li>
-                <Link href="/categories" className="hover:text-[#46D2B2] transition-colors">
+                <Link href="/categories" className="transition-colors hover:text-[#46D2B2]">
                   {t('navCategories')}
                 </Link>
               </li>
               <li>
-                <Link href="/become-seller" className="hover:text-[#46D2B2] transition-colors">
+                <Link href="/become-seller" className="transition-colors hover:text-[#46D2B2]">
                   {t('footerBecomeSeller')}
                 </Link>
               </li>
               <li>
-                <Link href="/listings?featured=true" className="hover:text-[#46D2B2] transition-colors">
+                <Link
+                  href="/listings?featured=true"
+                  className="transition-colors hover:text-[#46D2B2]"
+                >
                   {t('footerFeatured')}
                 </Link>
               </li>
             </ul>
           </div>
 
+          {/* Company (side-by-side 2-col on mobile) */}
           <div>
-            <h3 className="mb-3 text-[13px] font-bold text-[#EEF4F2]">
+            <h3 className="mb-2 text-[12px] font-bold text-[#EEF4F2] sm:mb-3 sm:text-[13px]">
               {t('footerCompany')}
             </h3>
-            <ul className="space-y-2 text-[12.5px]">
+            <ul className="space-y-1.5 text-[12px] sm:space-y-2 sm:text-[12.5px]">
               <li>
-                <Link href="/about" className="hover:text-[#46D2B2] transition-colors">
+                <Link href="/about" className="transition-colors hover:text-[#46D2B2]">
                   {t('navAbout')}
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-[#46D2B2] transition-colors">
+                <Link href="/contact" className="transition-colors hover:text-[#46D2B2]">
                   {t('navContact')}
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="hover:text-[#46D2B2] transition-colors">
+                <Link href="/terms" className="transition-colors hover:text-[#46D2B2]">
                   {t('footerTerms')}
                 </Link>
               </li>
               <li>
-                <a href="mailto:support@bechedaw.com" className="hover:text-[#46D2B2] transition-colors">
+                <a
+                  href="mailto:support@bechedaw.com"
+                  className="block truncate transition-colors hover:text-[#46D2B2]"
+                >
                   support@bechedaw.com
                 </a>
               </li>
             </ul>
           </div>
 
-          <div>
-            <h3 className="mb-3 text-[13px] font-bold text-[#EEF4F2]">
+          {/* Newsletter */}
+          <div className="col-span-2 lg:col-span-1">
+            <h3 className="mb-1 text-[12px] font-bold text-[#EEF4F2] sm:mb-3 sm:text-[13px]">
               {t('footerNewsTitle')}
             </h3>
-            <p className="text-[12.5px] text-[#9BB2AC]">{t('footerNewsSub')}</p>
-            <form onSubmit={handleSubscribe} className="mt-3 flex gap-2">
+            <p className="hidden text-[12.5px] text-[#9BB2AC] sm:block">{t('footerNewsSub')}</p>
+            <form onSubmit={handleSubscribe} className="mt-2 flex gap-2 sm:mt-3">
               <input
                 type="email"
                 value={email}
@@ -115,7 +126,7 @@ export function Footer() {
               />
               <button
                 type="submit"
-                className="h-9 shrink-0 rounded-full bg-[#32C2A2] px-4 text-[12.5px] font-bold text-[#06211B] transition-opacity hover:opacity-90 cursor-pointer"
+                className="h-9 shrink-0 rounded-full bg-[#32C2A2] px-4 text-[12px] font-bold text-[#06211B] transition-opacity hover:opacity-90 cursor-pointer"
               >
                 {t('footerNewsBtn')}
               </button>
@@ -123,11 +134,11 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="flex flex-col items-center justify-between gap-3 pt-5 text-xs sm:flex-row">
+        <div className="flex flex-col items-center justify-between gap-2.5 pt-4 text-[11px] sm:flex-row sm:pt-5 sm:text-xs">
           <p>
             &copy; {lang === 'bn' ? toBanglaDigits(year) : year} Bechedaw.com. {t('footerRights')}
           </p>
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-4 sm:gap-5">
             <a
               href="https://x.com"
               target="_blank"
@@ -135,7 +146,7 @@ export function Footer() {
               aria-label="X (formerly Twitter)"
               className="text-[#9BB2AC] transition-colors hover:text-white"
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
               </svg>
             </a>
