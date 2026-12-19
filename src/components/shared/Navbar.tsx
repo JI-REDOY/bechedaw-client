@@ -167,8 +167,10 @@ export function Navbar() {
                 >
                   {active && (
                     <motion.span
-                      layoutId="navbar-active-pill"
-                      transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                      key={item.href}
+                      initial={{ opacity: 0, scale: 0.92 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.18, ease: 'easeOut' }}
                       className="absolute inset-0 rounded-full bg-[var(--brand)] shadow-xs"
                     />
                   )}

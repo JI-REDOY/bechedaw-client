@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useId } from 'react';
-import { motion } from 'framer-motion';
+import React from 'react';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { cn } from '@/lib/utils';
 
@@ -13,58 +12,52 @@ export function LanguageToggle({
   className?: string;
 }) {
   const { lang, setLang } = useLanguage();
-  const pillId = useId();
+  const isBn = lang === 'bn';
 
   return (
     <div
       role="group"
       aria-label="Language switcher"
       className={cn(
-        'inline-flex shrink-0 items-center gap-0.5 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] p-[3px]',
-        compact ? 'h-8' : 'h-9',
+        'relative inline-grid shrink-0 grid-cols-2 items-center rounded-full border border-[var(--border)] bg-[var(--surface-soft)] p-[3px]',
+        compact ? 'h-8 w-[66px]' : 'h-9 w-[78px]',
         className,
       )}
     >
-      {(
-        [
-          { code: 'en', label: 'EN', isBn: false },
-          { code: 'bn', label: 'বাং', isBn: true },
-        ] as const
-      ).map((opt) => {
-        const active = lang === opt.code;
-        return (
-          <motion.button
-            key={opt.code}
-            type="button"
-            onClick={() => setLang(opt.code)}
-            whileTap={{ scale: 0.94 }}
-            aria-pressed={active}
-            className={cn(
-              'relative inline-flex items-center justify-center rounded-full font-bold leading-none transition-colors duration-150 cursor-pointer',
-              opt.isBn && 'font-bn',
-              compact
-                ? opt.isBn
-                  ? 'h-6 px-2 text-[11px]'
-                  : 'h-6 px-2 text-[10px]'
-                : opt.isBn
-                  ? 'h-7 px-2.5 text-[12px]'
-                  : 'h-7 px-2.5 text-[11px]',
-              active
-                ? 'text-[var(--brand-ink)]'
-                : 'text-[var(--muted)] hover:text-[var(--ink)]',
-            )}
-          >
-            {active && (
-              <motion.span
-                layoutId={`lang-pill-${pillId}`}
-                transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                className="absolute inset-0 rounded-full bg-[var(--brand)] shadow-xs"
-              />
-            )}
-            <span className="relative z-10">{opt.label}</span>
-          </motion.button>
-        );
-      })}
+      {/* Pure CSS sliding thumb — immune to sticky-header scroll projection */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-full bg-[var(--brand)] shadow-xs transition-transform duration-200 ease-out',
+          isBn ? 'translate-x-full' : 'translate-x-0',
+        )}
+      />
+
+      <button
+        type="button"
+        onClick={() => setLang('en')}
+        aria-pressed={!isBn}
+        className={cn(
+          'relative z-10 inline-flex h-full items-center justify-center rounded-full font-bold leading-none transition-colors duration-150 cursor-pointer',
+          compact ? 'text-[10px]' : 'text-[11px]',
+          !isBn ? 'text-[var(--brand-ink)]' : 'text-[var(--muted)] hover:text-[var(--ink)]',
+        )}
+      >
+        EN
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setLang('bn')}
+        aria-pressed={isBn}
+        className={cn(
+          'font-bn relative z-10 inline-flex h-full items-center justify-center rounded-full font-bold leading-none transition-colors duration-150 cursor-pointer',
+          compact ? 'text-[11px]' : 'text-[12px]',
+          isBn ? 'text-[var(--brand-ink)]' : 'text-[var(--muted)] hover:text-[var(--ink)]',
+        )}
+      >
+        বাং
+      </button>
     </div>
   );
 }
