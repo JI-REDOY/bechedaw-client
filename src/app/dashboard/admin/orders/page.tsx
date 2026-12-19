@@ -19,6 +19,8 @@ export default function AdminOrdersPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [paymentStatus, setPaymentStatus] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [loading, setLoading] = useState(true);
   const [refundTarget, setRefundTarget] = useState<Order | null>(null);
   const [posOrderId, setPosOrderId] = useState<string | null>(null);
@@ -31,6 +33,8 @@ export default function AdminOrdersPage() {
       if (search.trim()) qs.set('search', search.trim());
       if (status) qs.set('status', status);
       if (paymentStatus) qs.set('paymentStatus', paymentStatus);
+      if (fromDate) qs.set('fromDate', fromDate);
+      if (toDate) qs.set('toDate', `${toDate}T23:59:59.999Z`);
       const res = await apiFetch<{ success: boolean; data: Order[] }>(
         `/orders/admin/all?${qs.toString()}`,
       );
@@ -40,7 +44,7 @@ export default function AdminOrdersPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, status, paymentStatus]);
+  }, [search, status, paymentStatus, fromDate, toDate]);
 
   useEffect(() => {
     void loadOrders();
@@ -107,6 +111,36 @@ export default function AdminOrdersPage() {
           <option value="failed">Failed</option>
           <option value="refunded">Refunded</option>
         </select>
+        <div className="flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 shadow-[var(--shadow-card)]">
+          <span className="text-[10.5px] font-bold uppercase text-[var(--subtle)]">{tr('From', 'হতে')}</span>
+          <input
+            type="date"
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+            aria-label="Filter from date"
+            className="bg-transparent text-xs font-semibold text-[var(--ink)] focus:outline-none"
+          />
+          <span className="text-[10.5px] font-bold uppercase text-[var(--subtle)]">{tr('To', 'পর্যন্ত')}</span>
+          <input
+            type="date"
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+            aria-label="Filter to date"
+            className="bg-transparent text-xs font-semibold text-[var(--ink)] focus:outline-none"
+          />
+          {(fromDate || toDate) && (
+            <button
+              type="button"
+              onClick={() => {
+                setFromDate('');
+                setToDate('');
+              }}
+              className="ml-1 rounded-full bg-[var(--band)] px-2 py-0.5 text-[10px] font-bold text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer"
+            >
+              {tr('Clear', 'মুছুন')}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)]">

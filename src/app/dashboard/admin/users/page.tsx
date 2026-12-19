@@ -7,6 +7,7 @@ import {
   Ban,
   Check,
   CheckCircle,
+  Eye,
   FileText,
   Search,
   ShieldCheck,
@@ -17,6 +18,7 @@ import {
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
+import { AdminMemberDetailModal } from '@/components/dashboard/AdminMemberDetailModal';
 import {
   DocumentPreviewModal,
   type DocPreviewTarget,
@@ -43,6 +45,7 @@ function AdminUsersInner() {
   const [loading, setLoading] = useState(true);
   const [banTarget, setBanTarget] = useState<User | null>(null);
   const [previewDoc, setPreviewDoc] = useState<DocPreviewTarget | null>(null);
+  const [detailUserId, setDetailUserId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -328,6 +331,9 @@ function AdminUsersInner() {
                     </td>
                     <td className="px-4 py-3.5">
                       <div className="flex justify-end gap-2">
+                        <Button variant="secondary" size="sm" onClick={() => setDetailUserId(u._id)}>
+                          <Eye className="h-3.5 w-3.5" /> {tr('Orders', 'অর্ডার')}
+                        </Button>
                         {!u.isBanned && (
                           <Button variant="secondary" size="sm" onClick={() => handlePromote(u._id)}>
                             <Store className="h-3.5 w-3.5 text-[var(--brand-text)]" /> Promote Seller
@@ -373,6 +379,11 @@ function AdminUsersInner() {
         onCancel={() => setBanTarget(null)}
       />
       <DocumentPreviewModal target={previewDoc} onClose={() => setPreviewDoc(null)} />
+      <AdminMemberDetailModal
+        userId={detailUserId}
+        initialMode="orders"
+        onClose={() => setDetailUserId(null)}
+      />
     </DashboardShell>
   );
 }

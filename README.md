@@ -39,9 +39,10 @@
 ### 5 Optional Distinction Features
 - **Real-Time Messaging (`Socket.io`):** Live Buyer ↔ Seller chat per listing (`/dashboard/messages`).
 - **Wishlist + Price-Drop Notifications:** Automatic buyer notifications when a seller lowers the price on a saved listing.
-- **Downloadable PDF Receipts (`PDFKit`):** Official branded PDF invoice/receipt for every paid order.
+- **Downloadable PDF Receipts (`PDFKit`) & `48mm` Thermal POS Receipts:** Official A4 PDF invoice + role-aware `48mm` thermal POS slip (`Buyer`, `Seller Dispatch`, `Admin Audit`) with barcode and instant print.
 - **Featured Listing Promotion:** Sellers can request Featured placement; Admins approve/toggle featured items.
-- **Email Notifications (`Nodemailer`):** Automated email alerts for seller/listing approvals, payments, shipments, and price drops.
+- **Email Notifications (`Nodemailer`):** Automated email alerts for seller/listing approvals, payments, shipments, support replies, and price drops.
+- **Extra Platform Features:** Universal Buyer/Seller **NID Verification** (with gold Verified Seal, public profiles `/users/[id]`, and inline Admin PDF/image viewer), **Real-Time Contact Support Inbox** (`Socket.IO` + Ticket tracking), **Newsletter persistence**, **Auto-sliding Community Reviews**, **Bilingual EN/BN**, and **Light/Dark Dual Theme**.
 
 ---
 
@@ -49,7 +50,7 @@
 - **Framework:** `next` (App Router), `react`, `react-dom`, `typescript`
 - **Styling & UI:** `tailwindcss`, `@tailwindcss/postcss`, `lucide-react`, `class-variance-authority`, `clsx`, `tailwind-merge`
 - **Motion & Charts:** `framer-motion`, `recharts`
-- **Auth & Realtime:** `better-auth`, `socket.io-client`
+- **Auth, Payments & Realtime:** `better-auth`, `@stripe/stripe-js`, `@stripe/react-stripe-js`, `socket.io-client`
 - **Forms, Validation & Toasts:** `react-hook-form`, `@hookform/resolvers`, `zod`, `sonner`
 
 ---

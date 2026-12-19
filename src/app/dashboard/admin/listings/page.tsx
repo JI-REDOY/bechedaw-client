@@ -17,6 +17,7 @@ export default function AdminListingsPage() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
+  const [sort, setSort] = useState('newest');
   const [loading, setLoading] = useState(true);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -27,6 +28,7 @@ export default function AdminListingsPage() {
       const qs = new URLSearchParams({ limit: '50' });
       if (search.trim()) qs.set('search', search.trim());
       if (status) qs.set('status', status);
+      if (sort) qs.set('sort', sort);
       const res = await apiFetch<{ success: boolean; data: Listing[] }>(
         `/listings/admin/all?${qs.toString()}`,
       );
@@ -36,7 +38,7 @@ export default function AdminListingsPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, status]);
+  }, [search, status, sort]);
 
   useEffect(() => {
     void loadListings();
@@ -112,6 +114,17 @@ export default function AdminListingsPage() {
           <option value="approved">{tr('Approved', 'অনুমোদিত')}</option>
           <option value="rejected">{tr('Rejected', 'বাতিলকৃত')}</option>
           <option value="sold">{tr('Sold', 'বিক্রিত')}</option>
+        </select>
+        <select
+          value={sort}
+          onChange={(e) => setSort(e.target.value)}
+          aria-label="Sort listings"
+          className="h-10 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-bold text-[var(--ink)] shadow-[var(--shadow-card)] focus:border-[var(--brand)] focus:outline-none"
+        >
+          <option value="newest">{tr('Sort: Newest', 'সাজান: নতুন')}</option>
+          <option value="price_asc">{tr('Price: Low to High', 'দাম: কম থেকে বেশি')}</option>
+          <option value="price_desc">{tr('Price: High to Low', 'দাম: বেশি থেকে কম')}</option>
+          <option value="popular">{tr('Most Views', 'সর্বাধিক দেখা')}</option>
         </select>
       </div>
 

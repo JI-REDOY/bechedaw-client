@@ -2,10 +2,11 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Ban, Check, FileText, ShieldCheck, X } from 'lucide-react';
+import { Ban, Check, Eye, FileText, ShieldCheck, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
+import { AdminMemberDetailModal } from '@/components/dashboard/AdminMemberDetailModal';
 import {
   DocumentPreviewModal,
   type DocPreviewTarget,
@@ -129,6 +130,7 @@ export default function AdminSellersPage() {
   const [applications, setApplications] = useState<SellerApplication[]>([]);
   const [sellers, setSellers] = useState<User[]>([]);
   const [previewDoc, setPreviewDoc] = useState<DocPreviewTarget | null>(null);
+  const [detailSellerId, setDetailSellerId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const loadData = useCallback(async () => {
@@ -416,6 +418,9 @@ export default function AdminSellersPage() {
                     </td>
                     <td className="px-4 py-3.5">
                       <div className="flex flex-wrap justify-end gap-1.5">
+                        <Button variant="secondary" size="sm" onClick={() => setDetailSellerId(s._id)}>
+                          <Eye className="h-3.5 w-3.5" /> {tr('Activity', 'কার্যক্রম')}
+                        </Button>
                         {s.verificationStatus === 'pending' && (
                           <Button
                             size="sm"
@@ -459,6 +464,11 @@ export default function AdminSellersPage() {
         )}
       </div>
       <DocumentPreviewModal target={previewDoc} onClose={() => setPreviewDoc(null)} />
+      <AdminMemberDetailModal
+        userId={detailSellerId}
+        initialMode="listings"
+        onClose={() => setDetailSellerId(null)}
+      />
     </DashboardShell>
   );
 }
