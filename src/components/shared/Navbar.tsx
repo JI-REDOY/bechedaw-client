@@ -54,6 +54,38 @@ export function Navbar() {
 
   const menuRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const navItemRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const [pillStyle, setPillStyle] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
+
+  const activeNavHref =
+    NAV_ITEMS.find((item) =>
+      item.href === '/' ? pathname === '/' : pathname.startsWith(item.href),
+    )?.href || null;
+
+  useEffect(() => {
+    const measure = () => {
+      const container = navRef.current;
+      const el = activeNavHref ? navItemRefs.current[activeNavHref] : null;
+      if (!container || !el) {
+        setPillStyle((prev) => ({ ...prev, width: 0, ready: false }));
+        return;
+      }
+      setPillStyle({ left: el.offsetLeft, width: el.offsetWidth, ready: true });
+    };
+
+    measure();
+    const raf = requestAnimationFrame(measure);
+    window.addEventListener('resize', measure);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', measure);
+    };
+  }, [activeNavHref, lang]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -145,39 +177,42 @@ export function Navbar() {
             <BrandLogo size="sm" className="inline-flex lg:hidden" />
           </div>
 
-          {/* Center: Floating Pill Nav (Desktop) with unmistakable animated active pill */}
+          {/* Center: Floating Pill Nav (Desktop) with horizontal-only train sliding pill */}
           <nav
-            className="hidden items-center gap-0.5 justify-self-center rounded-full border border-[var(--border)] bg-[var(--surface-soft)] p-1 lg:flex"
+            ref={navRef}
+            className="relative hidden items-center gap-0.5 justify-self-center rounded-full border border-[var(--border)] bg-[var(--surface-soft)] p-1 lg:flex"
             aria-label="Primary Navigation"
           >
+            {pillStyle.ready && (
+              <motion.span
+                aria-hidden="true"
+                initial={false}
+                animate={{ x: pillStyle.left - 4, width: pillStyle.width }}
+                transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                className="pointer-events-none absolute top-1 bottom-1 left-1 rounded-full bg-[var(--brand)] shadow-xs"
+              />
+            )}
             {NAV_ITEMS.map((item) => {
-              const active =
-                item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+              const active = activeNavHref === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  ref={(el) => {
+                    navItemRefs.current[item.href] = el;
+                  }}
                   className={cn(
-                    'relative whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-bold transition-colors duration-150',
+                    'relative z-10 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-bold transition-colors duration-150',
                     lang === 'bn' && 'text-[13.5px]',
                     active
                       ? 'text-[var(--brand-ink)]'
                       : 'text-[var(--muted)] hover:text-[var(--ink)]',
                   )}
                 >
-                  {active && (
-                    <motion.span
-                      key={item.href}
-                      initial={{ opacity: 0, scale: 0.92 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ duration: 0.18, ease: 'easeOut' }}
-                      className="absolute inset-0 rounded-full bg-[var(--brand)] shadow-xs"
-                    />
-                  )}
                   <motion.span
                     whileHover={{ y: active ? 0 : -1 }}
                     whileTap={{ scale: 0.95 }}
-                    className="relative z-10 inline-block"
+                    className="inline-block"
                   >
                     {t(item.labelKey)}
                   </motion.span>
