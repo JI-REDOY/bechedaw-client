@@ -9,10 +9,11 @@ import { SellerApprovalGate } from '@/components/dashboard/SellerApprovalGate';
 import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
 import { Button } from '@/components/ui/Button';
 import { apiFetch } from '@/lib/api';
-import { formatBDT } from '@/lib/utils';
+import { useLanguage } from '@/components/providers/LanguageProvider';
 import type { Order } from '@/types';
 
 export default function SellerSalesPage() {
+  const { tr, formatPrice } = useLanguage();
   const [sales, setSales] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -58,8 +59,11 @@ export default function SellerSalesPage() {
   return (
     <DashboardShell
       roleScope="seller"
-      title="My Sales"
-      subtitle="Orders received for your listings — mark paid orders as shipped or delivered"
+      title={tr('My Sales', 'আমার বিক্রি')}
+      subtitle={tr(
+        'Orders received for your listings — mark paid orders as shipped or delivered',
+        'প্রাপ্ত অর্ডারগুলো পরিচালনা করুন ও শিপমেন্ট স্ট্যাটাস আপডেট করুন',
+      )}
     >
       <SellerApprovalGate>
         <div className="overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
@@ -72,12 +76,12 @@ export default function SellerSalesPage() {
               <table className="w-full min-w-[780px] text-left text-sm tabular-nums">
                 <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
                   <tr>
-                    <th className="px-4 py-3.5">Item</th>
-                    <th className="px-4 py-3.5">Buyer</th>
-                    <th className="px-4 py-3.5">Amount</th>
-                    <th className="px-4 py-3.5">Payment</th>
-                    <th className="px-4 py-3.5">Status</th>
-                    <th className="px-4 py-3.5 text-right">Actions</th>
+                    <th className="px-4 py-3.5">{tr('Item', 'পণ্য')}</th>
+                    <th className="px-4 py-3.5">{tr('Buyer', 'ক্রেতা')}</th>
+                    <th className="px-4 py-3.5">{tr('Amount', 'পরিমাণ')}</th>
+                    <th className="px-4 py-3.5">{tr('Payment', 'পেমেন্ট')}</th>
+                    <th className="px-4 py-3.5">{tr('Status', 'অবস্থা')}</th>
+                    <th className="px-4 py-3.5 text-right">{tr('Actions', 'অ্যাকশন')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-soft)]">
@@ -101,8 +105,8 @@ export default function SellerSalesPage() {
                             {order.shippingAddress.city} &middot; {order.shippingAddress.phone}
                           </div>
                         </td>
-                        <td className="px-4 py-3.5 font-extrabold text-[var(--brand-text)]">
-                          {formatBDT(order.amount)}
+                        <td className="font-price px-4 py-3.5 font-extrabold text-[var(--brand-text)]">
+                          {formatPrice(order.amount)}
                         </td>
                         <td className="px-4 py-3.5">
                           <StatusBadge status={order.paymentStatus} />

@@ -5,10 +5,13 @@ import { BadgeCheck, Mail, MapPin, Phone, Save, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/components/providers/AuthProvider';
+import { useLanguage } from '@/components/providers/LanguageProvider';
 import { apiFetch, uploadFileToServer } from '@/lib/api';
+import { translateStatus } from '@/lib/i18n';
 
 export function ProfileForm({ showSellerFields = false }: { showSellerFields?: boolean }) {
   const { user, refreshUser } = useAuth();
+  const { lang, tr } = useLanguage();
   const [name, setName] = useState('');
   const [profileImage, setProfileImage] = useState('');
   const [phone, setPhone] = useState('');
@@ -79,8 +82,15 @@ export function ProfileForm({ showSellerFields = false }: { showSellerFields?: b
       <div className="overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)] flex flex-col">
         <div className="panel-forest h-24 w-full px-5 pt-4">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#32C2A2]/25 bg-[#32C2A2]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#5CE0C1]">
-            <BadgeCheck className="h-3 w-3" /> {user?.role}
-            {user?.role === 'seller' && user?.sellerStatus ? ` · ${user.sellerStatus}` : ''}
+            <BadgeCheck className="h-3 w-3" />{' '}
+            {user?.role === 'admin'
+              ? tr('Admin', 'অ্যাডমিন')
+              : user?.role === 'seller'
+                ? tr('Seller', 'সেলার')
+                : tr('Buyer', 'ক্রেতা')}
+            {user?.role === 'seller' && user?.sellerStatus
+              ? ` · ${translateStatus(user.sellerStatus, lang)}`
+              : ''}
           </span>
         </div>
 
@@ -100,7 +110,7 @@ export function ProfileForm({ showSellerFields = false }: { showSellerFields?: b
 
             <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-3.5 text-xs font-bold text-[var(--ink)] transition-colors hover:border-[var(--brand)]">
               <Upload className="h-3.5 w-3.5 text-[var(--brand-text)]" />
-              {uploading ? 'Uploading...' : 'Change Photo'}
+              {uploading ? tr('Uploading...', 'আপলোড হচ্ছে...') : tr('Change Photo', 'ছবি পরিবর্তন')}
               <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
             </label>
           </div>
@@ -119,11 +129,11 @@ export function ProfileForm({ showSellerFields = false }: { showSellerFields?: b
             </div>
             <div className="flex items-center gap-2.5">
               <Phone className="h-4 w-4 shrink-0 text-[var(--brand-text)]" />
-              <span>{phone || 'No phone number added yet'}</span>
+              <span>{phone || tr('No phone number added yet', 'ফোন নম্বর যোগ করা হয়নি')}</span>
             </div>
             <div className="flex items-center gap-2.5">
               <MapPin className="h-4 w-4 shrink-0 text-[var(--brand-text)]" />
-              <span className="truncate">{address || 'No address added yet'}</span>
+              <span className="truncate">{address || tr('No address added yet', 'ঠিকানা যোগ করা হয়নি')}</span>
             </div>
           </div>
 
@@ -136,15 +146,23 @@ export function ProfileForm({ showSellerFields = false }: { showSellerFields?: b
           <div className="mt-auto pt-4">
             <div className="panel-forest rounded-2xl p-4 text-white">
               <div className="text-[10px] font-bold uppercase tracking-[0.09em] text-[#F6CA70]">
-                Account Standing
+                {tr('Account Standing', 'অ্যাকাউন্টের অবস্থা')}
               </div>
               <div className="mt-1.5 flex items-center justify-between text-xs">
-                <span className="text-[#A9C4BC]">Role Access</span>
-                <span className="font-bold uppercase text-[#5CE0C1]">{user?.role}</span>
+                <span className="text-[#A9C4BC]">{tr('Role Access', 'অ্যাকাউন্ট ধরন')}</span>
+                <span className="font-bold uppercase text-[#5CE0C1]">
+                  {user?.role === 'admin'
+                    ? tr('Admin', 'অ্যাডমিন')
+                    : user?.role === 'seller'
+                      ? tr('Seller', 'সেলার')
+                      : tr('Buyer', 'ক্রেতা')}
+                </span>
               </div>
               <div className="mt-1 flex items-center justify-between text-xs">
-                <span className="text-[#A9C4BC]">Security</span>
-                <span className="font-bold text-white">Protected JWT Session</span>
+                <span className="text-[#A9C4BC]">{tr('Security', 'নিরাপত্তা')}</span>
+                <span className="font-bold text-white">
+                  {tr('Protected JWT Session', 'সুরক্ষিত JWT সেশন')}
+                </span>
               </div>
             </div>
           </div>
@@ -159,17 +177,20 @@ export function ProfileForm({ showSellerFields = false }: { showSellerFields?: b
         <div className="space-y-4">
           <div className="border-b border-[var(--border-soft)] pb-3">
             <h3 className="font-display text-base font-extrabold text-[var(--ink)]">
-              Account &amp; Contact Information
+              {tr('Account & Contact Information', 'অ্যাকাউন্ট ও যোগাযোগের তথ্য')}
             </h3>
             <p className="text-xs text-[var(--muted)]">
-              Keep your profile up to date for smoother delivery and buyer trust.
+              {tr(
+                'Keep your profile up to date for smoother delivery and buyer trust.',
+                'সহজ ডেলিভারি ও ক্রেতার আস্থার জন্য আপনার তথ্য হালনাগাদ রাখুন।',
+              )}
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Full Name *
+                {tr('Full Name *', 'পুরো নাম *')}
               </label>
               <input
                 required
@@ -180,7 +201,7 @@ export function ProfileForm({ showSellerFields = false }: { showSellerFields?: b
             </div>
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Phone Number
+                {tr('Phone Number', 'ফোন নম্বর')}
               </label>
               <input
                 value={phone}
@@ -191,18 +212,18 @@ export function ProfileForm({ showSellerFields = false }: { showSellerFields?: b
             </div>
             <div className="sm:col-span-2">
               <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Address
+                {tr('Address', 'ঠিকানা')}
               </label>
               <input
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="Street, Area, City"
+                placeholder={tr('Street, Area, City', 'রাস্তা, এলাকা, শহর')}
                 className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
               />
             </div>
             <div className="sm:col-span-2">
               <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Profile Image URL
+                {tr('Profile Image URL', 'প্রোফাইল ছবির লিংক')}
               </label>
               <input
                 type="url"
@@ -217,7 +238,7 @@ export function ProfileForm({ showSellerFields = false }: { showSellerFields?: b
               <>
                 <div className="border-t border-[var(--border-soft)] pt-4 sm:col-span-2">
                   <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                    Business / Store Name
+                    {tr('Business / Store Name', 'দোকান / ব্যবসার নাম')}
                   </label>
                   <input
                     value={businessName}
@@ -227,7 +248,7 @@ export function ProfileForm({ showSellerFields = false }: { showSellerFields?: b
                 </div>
                 <div className="sm:col-span-2">
                   <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                    Business Description
+                    {tr('Business Description', 'ব্যবসার বিবরণ')}
                   </label>
                   <textarea
                     rows={3}
@@ -244,7 +265,7 @@ export function ProfileForm({ showSellerFields = false }: { showSellerFields?: b
         <div className="flex justify-end border-t border-[var(--border-soft)] pt-4">
           <Button size="lg" type="submit" disabled={saving}>
             <Save className="h-4 w-4" />
-            {saving ? 'Saving...' : 'Save Changes'}
+            {saving ? tr('Saving...', 'সংরক্ষণ হচ্ছে...') : tr('Save Changes', 'পরিবর্তন সংরক্ষণ')}
           </Button>
         </div>
       </form>

@@ -18,8 +18,9 @@ import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { KpiCard } from '@/components/dashboard/DashboardWidgets';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useTheme } from '@/components/providers/ThemeProvider';
+import { useLanguage } from '@/components/providers/LanguageProvider';
 import { apiFetch } from '@/lib/api';
-import { formatBDT } from '@/lib/utils';
+import { toBanglaDigits, translateCategory } from '@/lib/i18n';
 
 interface AdminAnalytics {
   summary: {
@@ -41,6 +42,8 @@ interface AdminAnalytics {
 
 export default function AdminOverviewPage() {
   const { theme } = useTheme();
+  const { lang, tr, formatPrice } = useLanguage();
+  const num = (v: number | string) => (lang === 'bn' ? toBanglaDigits(v) : String(v));
   const isDark = theme === 'dark';
   const chartBrand = isDark ? '#32C2A2' : '#136656';
   const chartHoney = isDark ? '#F5BC56' : '#E09A25';
@@ -69,11 +72,19 @@ export default function AdminOverviewPage() {
   const s = data?.summary;
   const totalListingBar = Math.max(s?.listings.total ?? 0, 1);
 
+  const catChartData = (data?.popularCategories || []).map((c) => ({
+    ...c,
+    displayName: translateCategory(c.name, lang),
+  }));
+
   return (
     <DashboardShell
       roleScope="admin"
-      title="Platform Overview & Analytics"
-      subtitle="Live MongoDB aggregation pipelines — revenue, moderation queue & category insights"
+      title={tr('Platform Overview & Analytics', 'প্ল্যাটফর্ম সারসংক্ষেপ ও অ্যানালিটিক্স')}
+      subtitle={tr(
+        'Live MongoDB aggregation pipelines — revenue, moderation queue & category insights',
+        'লাইভ MongoDB অ্যানালিটিক্স — আয়, মডারেশন কিউ ও ক্যাটাগরি বিশ্লেষণ',
+      )}
     >
       {loading ? (
         <div className="space-y-4">
@@ -99,36 +110,45 @@ export default function AdminOverviewPage() {
           {/* 5 KPI Cards — 2-col mobile (last spans 2 cols cleanly), 5-col desktop */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5 lg:gap-3.5">
             <KpiCard
-              label="Total Revenue"
-              value={formatBDT(s?.totalRevenue ?? 0)}
-              sub={`${s?.paidTransactions ?? 0} verified payments`}
+              label={tr('Total Revenue', 'মোট আয়')}
+              value={formatPrice(s?.totalRevenue ?? 0)}
+              sub={tr(`${s?.paidTransactions ?? 0} verified payments`, `${num(s?.paidTransactions ?? 0)}টি যাচাইকৃত পেমেন্ট`)}
               icon={<TrendingUp className="h-4 w-4" />}
             />
             <KpiCard
-              label="Total Users"
-              value={s?.totalUsers ?? 0}
-              sub={`${s?.totalBuyers ?? 0} active buyers`}
+              label={tr('Total Users', 'মোট ইউজার')}
+              value={num(s?.totalUsers ?? 0)}
+              sub={tr(`${s?.totalBuyers ?? 0} active buyers`, `${num(s?.totalBuyers ?? 0)} জন সক্রিয় ক্রেতা`)}
               icon={<Users className="h-4 w-4" />}
             />
             <KpiCard
-              label="Sellers"
-              value={s?.totalSellers ?? 0}
-              sub={`${s?.approvedSellers ?? 0} approved · ${s?.pendingSellers ?? 0} pending`}
+              label={tr('Sellers', 'সেলার')}
+              value={num(s?.totalSellers ?? 0)}
+              sub={tr(
+                `${s?.approvedSellers ?? 0} approved · ${s?.pendingSellers ?? 0} pending`,
+                `${num(s?.approvedSellers ?? 0)} অনুমোদিত · ${num(s?.pendingSellers ?? 0)} অপেক্ষমাণ`,
+              )}
               tone={s?.pendingSellers ? 'accent' : 'brand'}
               icon={<Store className="h-4 w-4" />}
             />
             <KpiCard
-              label="Listings"
-              value={s?.listings.total ?? 0}
-              sub={`${s?.listings.active ?? 0} active · ${s?.listings.pending ?? 0} pending`}
+              label={tr('Listings', 'লিস্টিং')}
+              value={num(s?.listings.total ?? 0)}
+              sub={tr(
+                `${s?.listings.active ?? 0} active · ${s?.listings.pending ?? 0} pending`,
+                `${num(s?.listings.active ?? 0)} সক্রিয় · ${num(s?.listings.pending ?? 0)} অপেক্ষমাণ`,
+              )}
               tone={s?.listings.pending ? 'accent' : 'brand'}
               icon={<Package className="h-4 w-4" />}
             />
             <div className="col-span-2 lg:col-span-1">
               <KpiCard
-                label="Total Orders"
-                value={s?.totalOrders ?? 0}
-                sub={`${s?.sellerApplications.pending ?? 0} ${(s?.sellerApplications.pending ?? 0) === 1 ? 'app' : 'apps'} in queue`}
+                label={tr('Total Orders', 'মোট অর্ডার')}
+                value={num(s?.totalOrders ?? 0)}
+                sub={tr(
+                  `${s?.sellerApplications.pending ?? 0} ${(s?.sellerApplications.pending ?? 0) === 1 ? 'app' : 'apps'} in queue`,
+                  `${num(s?.sellerApplications.pending ?? 0)}টি আবেদন অপেক্ষায়`,
+                )}
                 icon={<ShoppingBag className="h-4 w-4" />}
               />
             </div>
@@ -141,10 +161,10 @@ export default function AdminOverviewPage() {
                 <div>
                   <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.09em] text-[var(--muted)]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[var(--honey)]" />
-                    Revenue Pipeline
+                    {tr('Revenue Pipeline', 'আয়ের ধারা')}
                   </div>
                   <h2 className="font-display text-[15px] font-extrabold text-[var(--ink)] sm:text-base">
-                    Monthly Revenue &amp; Listing Trends
+                    {tr('Monthly Revenue & Listing Trends', 'মাসিক আয় ও লিস্টিং ট্রেন্ড')}
                   </h2>
                 </div>
                 <span className="rounded-full border border-[var(--brand)]/20 bg-[var(--brand-soft)] px-2.5 py-0.5 text-[10.5px] font-bold text-[var(--brand-text)]">
@@ -164,11 +184,11 @@ export default function AdminOverviewPage() {
                       <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} vertical={false} />
                       <XAxis dataKey="label" tick={{ fontSize: 11, fill: chartTick }} axisLine={false} tickLine={false} />
                       <YAxis tick={{ fontSize: 11, fill: chartTick }} axisLine={false} tickLine={false} />
-                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatBDT(v)} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatPrice(v)} />
                       <Area
                         type="monotone"
                         dataKey="revenue"
-                        name="Revenue"
+                        name={tr('Revenue', 'আয়')}
                         stroke={chartBrand}
                         strokeWidth={2.5}
                         fill="url(#adminRevGrad)"
@@ -188,13 +208,13 @@ export default function AdminOverviewPage() {
                       <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} vertical={false} />
                       <XAxis dataKey="label" tick={{ fontSize: 11, fill: chartTick }} axisLine={false} tickLine={false} />
                       <YAxis tick={{ fontSize: 11, fill: chartTick }} axisLine={false} tickLine={false} />
-                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatBDT(v)} />
-                      <Bar dataKey="revenue" name="Revenue" fill="url(#adminSingleBar)" radius={[12, 12, 0, 0]} maxBarSize={68} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(v: number) => formatPrice(v)} />
+                      <Bar dataKey="revenue" name={tr('Revenue', 'আয়')} fill="url(#adminSingleBar)" radius={[12, 12, 0, 0]} maxBarSize={68} />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
                   <div className="flex h-full items-center justify-center rounded-2xl bg-[var(--band)] text-xs font-medium text-[var(--muted)]">
-                    No monthly trend data yet.
+                    {tr('No monthly trend data yet.', 'এখনো কোনো মাসিক ডেটা নেই।')}
                   </div>
                 )}
               </div>
@@ -205,10 +225,10 @@ export default function AdminOverviewPage() {
                 <div>
                   <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.09em] text-[var(--muted)]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand)]" />
-                    Inventory Mix
+                    {tr('Inventory Mix', 'পণ্যের বিন্যাস')}
                   </div>
                   <h2 className="font-display text-[15px] font-extrabold text-[var(--ink)] sm:text-base">
-                    Popular Categories
+                    {tr('Popular Categories', 'জনপ্রিয় ক্যাটাগরি')}
                   </h2>
                 </div>
                 <span className="rounded-full border border-[var(--brand)]/20 bg-[var(--brand-soft)] px-2.5 py-0.5 text-[10.5px] font-bold text-[var(--brand-text)]">
@@ -216,26 +236,27 @@ export default function AdminOverviewPage() {
                 </span>
               </div>
               <div className="mt-3 h-48 w-full flex-1 sm:h-[186px]">
-                {data?.popularCategories && data.popularCategories.length > 0 ? (
+                {catChartData.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data.popularCategories} layout="vertical" margin={{ left: 6, right: 12, top: 4, bottom: 0 }}>
+                    <BarChart data={catChartData} layout="vertical" margin={{ left: 6, right: 12, top: 4, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} horizontal={false} />
                       <XAxis type="number" tick={{ fontSize: 11, fill: chartTick }} axisLine={false} tickLine={false} />
                       <YAxis
                         type="category"
-                        dataKey="name"
-                        width={92}
+                        dataKey="displayName"
+                        width={108}
+                        interval={0}
                         tick={{ fontSize: 11, fill: chartLabel }}
                         axisLine={false}
                         tickLine={false}
                       />
                       <Tooltip contentStyle={tooltipStyle} />
-                      <Bar dataKey="listingCount" name="Listings" fill={chartBrand} radius={[0, 8, 8, 0]} barSize={16} />
+                      <Bar dataKey="listingCount" name={tr('Listings', 'লিস্টিং')} fill={chartBrand} radius={[0, 8, 8, 0]} barSize={16} />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
                   <div className="flex h-full items-center justify-center rounded-2xl bg-[var(--band)] text-xs font-medium text-[var(--muted)]">
-                    No categories data yet.
+                    {tr('No categories data yet.', 'এখনো কোনো ক্যাটাগরি ডেটা নেই।')}
                   </div>
                 )}
               </div>
@@ -257,9 +278,9 @@ export default function AdminOverviewPage() {
                   />
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-bold text-[var(--muted)] tabular-nums">
-                  <span>● {s?.listings.active ?? 0} Active</span>
-                  <span className="text-[var(--honey)]">● {s?.listings.pending ?? 0} Pending</span>
-                  <span className="text-[var(--accent)]">● {s?.listings.sold ?? 0} Sold</span>
+                  <span>● {num(s?.listings.active ?? 0)} {tr('Active', 'সক্রিয়')}</span>
+                  <span className="text-[var(--honey)]">● {num(s?.listings.pending ?? 0)} {tr('Pending', 'অপেক্ষমাণ')}</span>
+                  <span className="text-[var(--accent)]">● {num(s?.listings.sold ?? 0)} {tr('Sold', 'বিক্রিত')}</span>
                 </div>
               </div>
             </div>
@@ -271,14 +292,14 @@ export default function AdminOverviewPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.09em] text-[#F6CA70]">
-                    <ShieldCheck className="h-3.5 w-3.5" /> Moderation Queue
+                    <ShieldCheck className="h-3.5 w-3.5" /> {tr('Moderation Queue', 'মডারেশন কিউ')}
                   </div>
                   <h2 className="font-display mt-0.5 text-[15px] font-extrabold text-white sm:text-base">
-                    Pending Actions
+                    {tr('Pending Actions', 'অপেক্ষমাণ কাজ')}
                   </h2>
                 </div>
                 <span className="rounded-full bg-[#32C2A2]/18 px-2.5 py-0.5 text-[10.5px] font-bold text-[#5CE0C1] tabular-nums">
-                  {(s?.listings.pending ?? 0) + (s?.sellerApplications.pending ?? 0)} open
+                  {num((s?.listings.pending ?? 0) + (s?.sellerApplications.pending ?? 0))} {tr('open', 'টি বাকি')}
                 </span>
               </div>
 
@@ -287,27 +308,27 @@ export default function AdminOverviewPage() {
                   href="/dashboard/admin/listings"
                   className="group flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5 text-xs font-bold text-white transition-all hover:border-[#32C2A2]/50 hover:bg-white/[0.11]"
                 >
-                  <span>Pending Listings Moderation</span>
+                  <span>{tr('Pending Listings Moderation', 'অপেক্ষমাণ লিস্টিং অনুমোদন')}</span>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F2B142] px-2.5 py-0.5 text-[11px] font-extrabold text-[#2B1C03] tabular-nums">
-                    {s?.listings.pending ?? 0} <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                    {num(s?.listings.pending ?? 0)} <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </Link>
                 <Link
                   href="/dashboard/admin/sellers"
                   className="group flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5 text-xs font-bold text-white transition-all hover:border-[#32C2A2]/50 hover:bg-white/[0.11]"
                 >
-                  <span>Seller NID Applications</span>
+                  <span>{tr('Seller NID Applications', 'সেলার এনআইডি আবেদন')}</span>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F2B142] px-2.5 py-0.5 text-[11px] font-extrabold text-[#2B1C03] tabular-nums">
-                    {s?.sellerApplications.pending ?? 0} <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                    {num(s?.sellerApplications.pending ?? 0)} <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </Link>
                 <Link
                   href="/dashboard/admin/orders"
                   className="group flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5 text-xs font-bold text-white transition-all hover:border-[#32C2A2]/50 hover:bg-white/[0.11]"
                 >
-                  <span>Orders &amp; Refund Requests</span>
+                  <span>{tr('Orders & Refund Requests', 'অর্ডার ও রিফান্ড অনুরোধ')}</span>
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#5CE0C1] tabular-nums">
-                    {s?.totalOrders ?? 0} total <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                    {num(s?.totalOrders ?? 0)} {tr('total', 'মোট')} <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </Link>
               </div>
@@ -317,32 +338,32 @@ export default function AdminOverviewPage() {
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="text-[10px] font-bold uppercase tracking-[0.09em] text-[var(--muted)]">
-                    Leaderboard
+                    {tr('Leaderboard', 'লিডারবোর্ড')}
                   </div>
                   <h2 className="font-display text-[15px] font-extrabold text-[var(--ink)] sm:text-base">
-                    Top Performing Sellers
+                    {tr('Top Performing Sellers', 'শীর্ষ বিক্রেতারা')}
                   </h2>
                 </div>
                 <Link
                   href="/dashboard/admin/sellers"
                   className="text-xs font-bold text-[var(--brand-text)] hover:underline"
                 >
-                  All sellers &rarr;
+                  {tr('All sellers →', 'সব সেলার →')}
                 </Link>
               </div>
 
               <div className="mt-2.5 flex-1 overflow-x-auto">
                 {!data?.topSellers?.length ? (
                   <div className="flex h-full min-h-[120px] items-center justify-center rounded-2xl bg-[var(--band)] text-xs font-medium text-[var(--muted)]">
-                    No paid seller sales yet.
+                    {tr('No paid seller sales yet.', 'এখনো কোনো পেইড বিক্রি নেই।')}
                   </div>
                 ) : (
                   <table className="w-full min-w-[380px] text-left text-xs tabular-nums sm:text-sm">
                     <thead className="border-b border-[var(--border-soft)] text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
                       <tr>
-                        <th className="py-2">Seller</th>
-                        <th className="py-2">Orders</th>
-                        <th className="py-2 text-right">Revenue</th>
+                        <th className="py-2">{tr('Seller', 'সেলার')}</th>
+                        <th className="py-2">{tr('Orders', 'অর্ডার')}</th>
+                        <th className="py-2 text-right">{tr('Revenue', 'আয়')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border-soft)]">
@@ -361,9 +382,9 @@ export default function AdminOverviewPage() {
                               </div>
                             </div>
                           </td>
-                          <td className="py-2 text-xs font-bold text-[var(--ink)]">{ts.orderCount}</td>
-                          <td className="py-2 text-right text-xs font-extrabold text-[var(--brand-text)] sm:text-[13px]">
-                            {formatBDT(ts.totalRevenue)}
+                          <td className="py-2 text-xs font-bold text-[var(--ink)]">{num(ts.orderCount)}</td>
+                          <td className="font-price py-2 text-right text-xs font-extrabold text-[var(--brand-text)] sm:text-[13px]">
+                            {formatPrice(ts.totalRevenue)}
                           </td>
                         </tr>
                       ))}

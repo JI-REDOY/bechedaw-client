@@ -5,10 +5,13 @@ import { CreditCard } from 'lucide-react';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { KpiCard, StatusBadge } from '@/components/dashboard/DashboardWidgets';
 import { apiFetch } from '@/lib/api';
-import { formatBDT } from '@/lib/utils';
+import { useLanguage } from '@/components/providers/LanguageProvider';
+import { formatDateLocale, toBanglaDigits } from '@/lib/i18n';
 import type { Order, Payment } from '@/types';
 
 export default function AdminTransactionsPage() {
+  const { lang, tr, formatPrice } = useLanguage();
+  const num = (v: number) => (lang === 'bn' ? toBanglaDigits(v) : String(v));
   const [payments, setPayments] = useState<Payment[]>([]);
   const [summary, setSummary] = useState({ totalRevenue: 0, paidTransactions: 0 });
   const [loading, setLoading] = useState(true);
@@ -30,24 +33,31 @@ export default function AdminTransactionsPage() {
   return (
     <DashboardShell
       roleScope="admin"
-      title="Payment Transactions"
-      subtitle="Audit server-verified Stripe and SSLCommerz payments across Bechedaw.com"
+      title={tr('Payment Transactions', 'পেমেন্ট লেনদেন')}
+      subtitle={tr(
+        'Audit server-verified Stripe and SSLCommerz payments across Bechedaw.com',
+        'Stripe ও SSLCommerz-এর সার্ভার-যাচাইকৃত সকল লেনদেন দেখুন',
+      )}
     >
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-3.5">
         <div className="col-span-2 lg:col-span-1">
           <KpiCard
-            label="Verified Platform Revenue"
-            value={formatBDT(summary.totalRevenue)}
-            sub="Sum of all paid transactions"
+            label={tr('Verified Platform Revenue', 'যাচাইকৃত মোট আয়')}
+            value={formatPrice(summary.totalRevenue)}
+            sub={tr('Sum of all paid transactions', 'সকল পরিশোধিত লেনদেনের যোগফল')}
             icon={<CreditCard className="h-4 w-4" />}
           />
         </div>
         <KpiCard
-          label="Successful Payments"
-          value={summary.paidTransactions}
-          sub="Unique server-verified TXNs"
+          label={tr('Successful Payments', 'সফল পেমেন্ট')}
+          value={num(summary.paidTransactions)}
+          sub={tr('Unique server-verified TXNs', 'সার্ভার-যাচাইকৃত লেনদেন')}
         />
-        <KpiCard label="Total Payment Logs" value={payments.length} sub="Including pending/failed" />
+        <KpiCard
+          label={tr('Total Payment Logs', 'মোট লেনদেন লগ')}
+          value={num(payments.length)}
+          sub={tr('Including pending/failed', 'পেন্ডিং/ব্যর্থসহ')}
+        />
       </div>
 
       <div className="overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
@@ -89,14 +99,14 @@ export default function AdminTransactionsPage() {
                       <td className="px-4 py-3.5 text-xs font-bold uppercase text-[var(--ink)]">
                         {p.method}
                       </td>
-                      <td className="px-4 py-3.5 font-extrabold text-[var(--ink)]">
-                        {formatBDT(p.amount)}
+                      <td className="font-price px-4 py-3.5 font-extrabold text-[var(--ink)]">
+                        {formatPrice(p.amount)}
                       </td>
                       <td className="px-4 py-3.5">
                         <StatusBadge status={p.status} />
                       </td>
                       <td className="px-4 py-3.5 text-xs text-[var(--muted)]">
-                        {new Date(p.createdAt).toLocaleDateString()}
+                        {formatDateLocale(p.createdAt, lang)}
                       </td>
                     </tr>
                   );

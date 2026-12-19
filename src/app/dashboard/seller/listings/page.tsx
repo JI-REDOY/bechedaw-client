@@ -10,10 +10,12 @@ import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
-import { formatBDT } from '@/lib/utils';
+import { useLanguage } from '@/components/providers/LanguageProvider';
+import { formatDateLocale, toBanglaDigits } from '@/lib/i18n';
 import type { Listing } from '@/types';
 
 export default function SellerListingsPage() {
+  const { lang, tr, formatPrice } = useLanguage();
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -65,12 +67,15 @@ export default function SellerListingsPage() {
   return (
     <DashboardShell
       roleScope="seller"
-      title="My Listings"
-      subtitle="Manage your inventory, monitor approval status, or request Featured promotion"
+      title={tr('My Listings', 'আমার লিস্টিং')}
+      subtitle={tr(
+        'Manage your inventory, monitor approval status, or request Featured promotion',
+        'ইনভেন্টরি পরিচালনা করুন, অনুমোদন অবস্থা দেখুন ও ফিচার্ড প্রমোশনের আবেদন করুন',
+      )}
       actions={
         <Link href="/dashboard/seller/listings/create">
           <Button size="sm">
-            <PlusCircle className="h-4 w-4" /> Create Listing
+            <PlusCircle className="h-4 w-4" /> {tr('Create Listing', 'নতুন লিস্টিং')}
           </Button>
         </Link>
       }
@@ -91,12 +96,12 @@ export default function SellerListingsPage() {
               <table className="w-full min-w-[780px] text-left text-sm tabular-nums">
                 <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
                   <tr>
-                    <th className="px-4 py-3.5">Product</th>
-                    <th className="px-4 py-3.5">Price</th>
-                    <th className="px-4 py-3.5">Status</th>
-                    <th className="px-4 py-3.5">Views</th>
-                    <th className="px-4 py-3.5">Created</th>
-                    <th className="px-4 py-3.5 text-right">Actions</th>
+                    <th className="px-4 py-3.5">{tr('Product', 'পণ্য')}</th>
+                    <th className="px-4 py-3.5">{tr('Price', 'দাম')}</th>
+                    <th className="px-4 py-3.5">{tr('Status', 'অবস্থা')}</th>
+                    <th className="px-4 py-3.5">{tr('Views', 'ভিউ')}</th>
+                    <th className="px-4 py-3.5">{tr('Created', 'তারিখ')}</th>
+                    <th className="px-4 py-3.5 text-right">{tr('Actions', 'অ্যাকশন')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-soft)]">
@@ -126,15 +131,17 @@ export default function SellerListingsPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 font-extrabold text-[var(--brand-text)]">
-                        {formatBDT(item.price)}
+                      <td className="font-price px-4 py-3.5 font-extrabold text-[var(--brand-text)]">
+                        {formatPrice(item.price)}
                       </td>
                       <td className="px-4 py-3.5">
                         <StatusBadge status={item.status} />
                       </td>
-                      <td className="px-4 py-3.5 text-[var(--muted)]">{item.views}</td>
+                      <td className="px-4 py-3.5 text-[var(--muted)]">
+                        {lang === 'bn' ? toBanglaDigits(item.views) : item.views}
+                      </td>
                       <td className="px-4 py-3.5 text-xs text-[var(--muted)]">
-                        {new Date(item.createdAt).toLocaleDateString()}
+                        {formatDateLocale(item.createdAt, lang)}
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="flex justify-end gap-1.5">

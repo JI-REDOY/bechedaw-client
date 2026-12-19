@@ -10,10 +10,12 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
 import { API_BASE_URL, getStoredJwt } from '@/lib/auth-client';
-import { formatBDT } from '@/lib/utils';
+import { useLanguage } from '@/components/providers/LanguageProvider';
+import { formatDateLocale } from '@/lib/i18n';
 import type { Order } from '@/types';
 
 export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'seller' }) {
+  const { lang, tr, formatPrice } = useLanguage();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [cancelId, setCancelId] = useState<string | null>(null);
@@ -82,17 +84,24 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
   return (
     <DashboardShell
       roleScope={roleScope}
-      title={roleScope === 'seller' ? 'My Purchases' : 'My Orders'}
-      subtitle="Track payments, delivery progress, receipts, and reviews"
+      title={roleScope === 'seller' ? tr('My Purchases', 'আমার ক্রয়') : tr('My Orders', 'আমার অর্ডার')}
+      subtitle={tr(
+        'Track payments, delivery progress, receipts, and reviews',
+        'পেমেন্ট, ডেলিভারি অবস্থা, PDF রসিদ ও রিভিউ দেখুন',
+      )}
     >
       <div className="overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
         {loading ? (
-          <div className="p-8 text-center text-sm text-[var(--muted)]">Loading your orders...</div>
+          <div className="p-8 text-center text-sm text-[var(--muted)]">
+            {tr('Loading your orders...', 'অর্ডার লোড হচ্ছে...')}
+          </div>
         ) : orders.length === 0 ? (
           <div className="p-12 text-center">
-            <p className="font-bold text-[var(--ink)]">No orders placed yet</p>
+            <p className="font-bold text-[var(--ink)]">
+              {tr('No orders placed yet', 'এখনো কোনো অর্ডার নেই')}
+            </p>
             <Link href="/listings" className="mt-4 inline-block">
-              <Button>Browse Marketplace</Button>
+              <Button>{tr('Browse Marketplace', 'মার্কেটপ্লেস দেখুন')}</Button>
             </Link>
           </div>
         ) : (
@@ -100,11 +109,11 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
             <table className="w-full min-w-[780px] text-left text-sm tabular-nums">
               <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
                 <tr>
-                  <th className="px-4 py-3.5">Order / Item</th>
-                  <th className="px-4 py-3.5">Amount</th>
-                  <th className="px-4 py-3.5">Payment</th>
-                  <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5 text-right">Actions</th>
+                  <th className="px-4 py-3.5">{tr('Order / Item', 'অর্ডার / পণ্য')}</th>
+                  <th className="px-4 py-3.5">{tr('Amount', 'পরিমাণ')}</th>
+                  <th className="px-4 py-3.5">{tr('Payment', 'পেমেন্ট')}</th>
+                  <th className="px-4 py-3.5">{tr('Status', 'অবস্থা')}</th>
+                  <th className="px-4 py-3.5 text-right">{tr('Actions', 'অ্যাকশন')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-soft)]">
@@ -125,13 +134,13 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
                           </div>
                           <div className="font-mono text-[11px] text-[var(--muted)]">
                             #{order._id.slice(-8).toUpperCase()} &middot;{' '}
-                            {new Date(order.createdAt).toLocaleDateString()}
+                            {formatDateLocale(order.createdAt, lang)}
                           </div>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 font-extrabold text-[var(--brand-text)]">
-                      {formatBDT(order.amount)}
+                    <td className="font-price px-4 py-3.5 font-extrabold text-[var(--brand-text)]">
+                      {formatPrice(order.amount)}
                     </td>
                     <td className="px-4 py-3.5">
                       <StatusBadge status={order.paymentStatus} />
@@ -143,7 +152,7 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
                       <div className="flex flex-wrap justify-end gap-1.5">
                         <Link href={`/dashboard/user/orders/${order._id}`}>
                           <Button variant="secondary" size="sm">
-                            <Eye className="h-3.5 w-3.5" /> Details
+                            <Eye className="h-3.5 w-3.5" /> {tr('Details', 'বিস্তারিত')}
                           </Button>
                         </Link>
                         {order.paymentStatus === 'paid' && (

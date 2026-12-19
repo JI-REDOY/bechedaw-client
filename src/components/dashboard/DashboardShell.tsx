@@ -28,46 +28,49 @@ import { RouteGuard } from '@/components/shared/RouteGuard';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { LanguageToggle } from '@/components/shared/LanguageToggle';
 import { useAuth } from '@/components/providers/AuthProvider';
+import { useLanguage } from '@/components/providers/LanguageProvider';
 import type { UserRole } from '@/types';
 import { cn } from '@/lib/utils';
 
 interface NavItem {
   href: string;
   label: string;
+  labelBn: string;
   shortLabel?: string;
+  shortLabelBn?: string;
   icon: React.ReactNode;
 }
 
 const ROLE_NAV: Record<'user' | 'seller' | 'admin', NavItem[]> = {
   user: [
-    { href: '/dashboard/user', label: 'Overview', shortLabel: 'Home', icon: <LayoutDashboard className="h-4 w-4" /> },
-    { href: '/dashboard/user/orders', label: 'My Orders', shortLabel: 'Orders', icon: <ShoppingBag className="h-4 w-4" /> },
-    { href: '/dashboard/user/wishlist', label: 'Wishlist', shortLabel: 'Saved', icon: <Heart className="h-4 w-4" /> },
-    { href: '/dashboard/user/reviews', label: 'My Reviews', shortLabel: 'Reviews', icon: <Star className="h-4 w-4" /> },
-    { href: '/dashboard/messages', label: 'Messages', shortLabel: 'Chat', icon: <MessageSquare className="h-4 w-4" /> },
-    { href: '/dashboard/user/become-seller', label: 'Become a Seller', shortLabel: 'Sell', icon: <Store className="h-4 w-4" /> },
-    { href: '/dashboard/user/profile', label: 'Profile Settings', shortLabel: 'Profile', icon: <Settings className="h-4 w-4" /> },
+    { href: '/dashboard/user', label: 'Overview', labelBn: 'সারসংক্ষেপ', shortLabel: 'Home', shortLabelBn: 'হোম', icon: <LayoutDashboard className="h-4 w-4" /> },
+    { href: '/dashboard/user/orders', label: 'My Orders', labelBn: 'আমার অর্ডার', shortLabel: 'Orders', shortLabelBn: 'অর্ডার', icon: <ShoppingBag className="h-4 w-4" /> },
+    { href: '/dashboard/user/wishlist', label: 'Wishlist', labelBn: 'উইশলিস্ট', shortLabel: 'Saved', shortLabelBn: 'সেভড', icon: <Heart className="h-4 w-4" /> },
+    { href: '/dashboard/user/reviews', label: 'My Reviews', labelBn: 'আমার রিভিউ', shortLabel: 'Reviews', shortLabelBn: 'রিভিউ', icon: <Star className="h-4 w-4" /> },
+    { href: '/dashboard/messages', label: 'Messages', labelBn: 'মেসেজ', shortLabel: 'Chat', shortLabelBn: 'চ্যাট', icon: <MessageSquare className="h-4 w-4" /> },
+    { href: '/dashboard/user/become-seller', label: 'Become a Seller', labelBn: 'সেলার হোন', shortLabel: 'Sell', shortLabelBn: 'বিক্রি', icon: <Store className="h-4 w-4" /> },
+    { href: '/dashboard/user/profile', label: 'Profile Settings', labelBn: 'প্রোফাইল সেটিংস', shortLabel: 'Profile', shortLabelBn: 'প্রোফাইল', icon: <Settings className="h-4 w-4" /> },
   ],
   seller: [
-    { href: '/dashboard/seller', label: 'Overview', shortLabel: 'Home', icon: <LayoutDashboard className="h-4 w-4" /> },
-    { href: '/dashboard/seller/listings', label: 'My Listings', shortLabel: 'Items', icon: <Package className="h-4 w-4" /> },
-    { href: '/dashboard/seller/listings/create', label: 'Create Listing', shortLabel: 'New', icon: <PlusCircle className="h-4 w-4" /> },
-    { href: '/dashboard/seller/sales', label: 'My Sales', shortLabel: 'Sales', icon: <TrendingUp className="h-4 w-4" /> },
-    { href: '/dashboard/seller/purchases', label: 'My Purchases', shortLabel: 'Orders', icon: <ShoppingBag className="h-4 w-4" /> },
-    { href: '/dashboard/user/wishlist', label: 'Wishlist', shortLabel: 'Saved', icon: <Heart className="h-4 w-4" /> },
-    { href: '/dashboard/messages', label: 'Messages', shortLabel: 'Chat', icon: <MessageSquare className="h-4 w-4" /> },
-    { href: '/dashboard/seller/profile', label: 'Store Profile', shortLabel: 'Store', icon: <Settings className="h-4 w-4" /> },
+    { href: '/dashboard/seller', label: 'Overview', labelBn: 'সারসংক্ষেপ', shortLabel: 'Home', shortLabelBn: 'হোম', icon: <LayoutDashboard className="h-4 w-4" /> },
+    { href: '/dashboard/seller/listings', label: 'My Listings', labelBn: 'আমার লিস্টিং', shortLabel: 'Items', shortLabelBn: 'পণ্য', icon: <Package className="h-4 w-4" /> },
+    { href: '/dashboard/seller/listings/create', label: 'Create Listing', labelBn: 'নতুন লিস্টিং', shortLabel: 'New', shortLabelBn: 'নতুন', icon: <PlusCircle className="h-4 w-4" /> },
+    { href: '/dashboard/seller/sales', label: 'My Sales', labelBn: 'আমার বিক্রি', shortLabel: 'Sales', shortLabelBn: 'বিক্রি', icon: <TrendingUp className="h-4 w-4" /> },
+    { href: '/dashboard/seller/purchases', label: 'My Purchases', labelBn: 'আমার ক্রয়', shortLabel: 'Orders', shortLabelBn: 'অর্ডার', icon: <ShoppingBag className="h-4 w-4" /> },
+    { href: '/dashboard/user/wishlist', label: 'Wishlist', labelBn: 'উইশলিস্ট', shortLabel: 'Saved', shortLabelBn: 'সেভড', icon: <Heart className="h-4 w-4" /> },
+    { href: '/dashboard/messages', label: 'Messages', labelBn: 'মেসেজ', shortLabel: 'Chat', shortLabelBn: 'চ্যাট', icon: <MessageSquare className="h-4 w-4" /> },
+    { href: '/dashboard/seller/profile', label: 'Store Profile', labelBn: 'স্টোর প্রোফাইল', shortLabel: 'Store', shortLabelBn: 'স্টোর', icon: <Settings className="h-4 w-4" /> },
   ],
   admin: [
-    { href: '/dashboard/admin', label: 'Overview & Analytics', shortLabel: 'Home', icon: <LayoutDashboard className="h-4 w-4" /> },
-    { href: '/dashboard/admin/users', label: 'Manage Users', shortLabel: 'Users', icon: <Users className="h-4 w-4" /> },
-    { href: '/dashboard/admin/sellers', label: 'Manage Sellers', shortLabel: 'Sellers', icon: <Store className="h-4 w-4" /> },
-    { href: '/dashboard/admin/listings', label: 'Manage Listings', shortLabel: 'Items', icon: <Package className="h-4 w-4" /> },
-    { href: '/dashboard/admin/categories', label: 'Categories', shortLabel: 'Cats', icon: <FolderTree className="h-4 w-4" /> },
-    { href: '/dashboard/admin/orders', label: 'Orders & Refunds', shortLabel: 'Orders', icon: <ShoppingBag className="h-4 w-4" /> },
-    { href: '/dashboard/admin/transactions', label: 'Transactions', shortLabel: 'Txns', icon: <CreditCard className="h-4 w-4" /> },
-    { href: '/dashboard/admin/reviews', label: 'Manage Reviews', shortLabel: 'Reviews', icon: <Star className="h-4 w-4" /> },
-    { href: '/dashboard/messages', label: 'Messages', shortLabel: 'Chat', icon: <MessageSquare className="h-4 w-4" /> },
+    { href: '/dashboard/admin', label: 'Overview & Analytics', labelBn: 'সারসংক্ষেপ ও অ্যানালিটিক্স', shortLabel: 'Home', shortLabelBn: 'হোম', icon: <LayoutDashboard className="h-4 w-4" /> },
+    { href: '/dashboard/admin/users', label: 'Manage Users', labelBn: 'ইউজার পরিচালনা', shortLabel: 'Users', shortLabelBn: 'ইউজার', icon: <Users className="h-4 w-4" /> },
+    { href: '/dashboard/admin/sellers', label: 'Manage Sellers', labelBn: 'সেলার পরিচালনা', shortLabel: 'Sellers', shortLabelBn: 'সেলার', icon: <Store className="h-4 w-4" /> },
+    { href: '/dashboard/admin/listings', label: 'Manage Listings', labelBn: 'লিস্টিং পরিচালনা', shortLabel: 'Items', shortLabelBn: 'পণ্য', icon: <Package className="h-4 w-4" /> },
+    { href: '/dashboard/admin/categories', label: 'Categories', labelBn: 'ক্যাটাগরি', shortLabel: 'Cats', shortLabelBn: 'ক্যাটাগরি', icon: <FolderTree className="h-4 w-4" /> },
+    { href: '/dashboard/admin/orders', label: 'Orders & Refunds', labelBn: 'অর্ডার ও রিফান্ড', shortLabel: 'Orders', shortLabelBn: 'অর্ডার', icon: <ShoppingBag className="h-4 w-4" /> },
+    { href: '/dashboard/admin/transactions', label: 'Transactions', labelBn: 'লেনদেন', shortLabel: 'Txns', shortLabelBn: 'লেনদেন', icon: <CreditCard className="h-4 w-4" /> },
+    { href: '/dashboard/admin/reviews', label: 'Manage Reviews', labelBn: 'রিভিউ পরিচালনা', shortLabel: 'Reviews', shortLabelBn: 'রিভিউ', icon: <Star className="h-4 w-4" /> },
+    { href: '/dashboard/messages', label: 'Messages', labelBn: 'মেসেজ', shortLabel: 'Chat', shortLabelBn: 'চ্যাট', icon: <MessageSquare className="h-4 w-4" /> },
   ],
 };
 
@@ -125,6 +128,7 @@ function DashboardShellInner({
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
+  const { lang, tr } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const effectiveRole: 'user' | 'seller' | 'admin' =
@@ -159,9 +163,16 @@ function DashboardShellInner({
 
   const handleLogout = async () => {
     await logout();
-    toast.success('Logged out');
+    toast.success(tr('Logged out', 'লগআউট সম্পন্ন হয়েছে'));
     router.replace('/');
   };
+
+  const roleText =
+    user?.role === 'admin'
+      ? tr('Admin', 'অ্যাডমিন')
+      : user?.role === 'seller'
+        ? tr('Seller', 'সেলার')
+        : tr('Buyer', 'ক্রেতা');
 
   const initials = (user?.name || 'U')
     .split(' ')
@@ -177,10 +188,10 @@ function DashboardShellInner({
         <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#32C2A2]/25 bg-[#32C2A2]/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#5CE0C1]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#F2B142]" />
           {effectiveRole === 'admin'
-            ? 'Admin Workspace'
+            ? tr('Admin Workspace', 'অ্যাডমিন ওয়ার্কস্পেস')
             : effectiveRole === 'seller'
-              ? 'Seller Workspace'
-              : 'Buyer Workspace'}
+              ? tr('Seller Workspace', 'সেলার ওয়ার্কস্পেস')
+              : tr('Buyer Workspace', 'ক্রেতা ওয়ার্কস্পেস')}
         </div>
       </div>
 
@@ -200,18 +211,22 @@ function DashboardShellInner({
               )}
             >
               <span className={active ? 'text-[#06211B]' : 'text-[#5CE0C1]/85'}>{item.icon}</span>
-              <span className="truncate">{item.label}</span>
+              <span className="truncate">{lang === 'bn' ? item.labelBn : item.label}</span>
             </Link>
           );
         })}
       </nav>
 
       <div className="mt-3 space-y-2 border-t border-white/10 pt-3">
+        <div className="flex items-center justify-between px-2 lg:hidden">
+          <span className="text-[11px] font-bold text-[#A9C4BC]">{tr('Language', 'ভাষা')}</span>
+          <LanguageToggle compact />
+        </div>
         <Link
           href="/"
           className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#A9C4BC] transition-colors hover:bg-white/[0.07] hover:text-white"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to Marketplace
+          <ArrowLeft className="h-3.5 w-3.5" /> {tr('Back to Marketplace', 'মার্কেটপ্লেসে ফিরুন')}
         </Link>
 
         <div className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.06] p-2.5">
@@ -299,7 +314,7 @@ function DashboardShellInner({
             <ThemeToggle className="h-8 w-8" />
             <span className="hidden items-center gap-1.5 rounded-full border border-[var(--brand)]/20 bg-[var(--brand-soft)] px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide text-[var(--brand-text)] md:inline-flex">
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--honey)]" />
-              {user?.role}
+              {roleText}
             </span>
           </div>
         </header>
@@ -333,7 +348,11 @@ function DashboardShellInner({
               >
                 {item.icon}
               </span>
-              <span className="truncate">{item.shortLabel || item.label}</span>
+              <span className="truncate">
+                {lang === 'bn'
+                  ? item.shortLabelBn || item.labelBn
+                  : item.shortLabel || item.label}
+              </span>
             </Link>
           );
         })}
@@ -345,7 +364,7 @@ function DashboardShellInner({
           <span className="flex h-7 w-10 items-center justify-center rounded-full">
             <Menu className="h-4 w-4" />
           </span>
-          <span>More</span>
+          <span>{tr('More', 'আরও')}</span>
         </button>
       </nav>
     </div>

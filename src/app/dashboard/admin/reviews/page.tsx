@@ -7,9 +7,11 @@ import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
+import { useLanguage } from '@/components/providers/LanguageProvider';
 import type { Review } from '@/types';
 
 export default function AdminReviewsPage() {
+  const { tr } = useLanguage();
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -49,8 +51,11 @@ export default function AdminReviewsPage() {
   return (
     <DashboardShell
       roleScope="admin"
-      title="Manage Reviews"
-      subtitle="Monitor buyer ratings and remove abusive or fraudulent reviews"
+      title={tr('Manage Reviews', 'রিভিউ পরিচালনা')}
+      subtitle={tr(
+        'Monitor buyer ratings and remove abusive or fraudulent reviews',
+        'ক্রেতাদের রেটিং পর্যবেক্ষণ করুন ও ভুয়া রিভিউ সরান',
+      )}
     >
       <div className="overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
         {loading ? (

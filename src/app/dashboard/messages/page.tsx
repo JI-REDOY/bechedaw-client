@@ -7,8 +7,8 @@ import { ArrowLeft, MessageSquare, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { useAuth } from '@/components/providers/AuthProvider';
+import { useLanguage } from '@/components/providers/LanguageProvider';
 import { apiFetch } from '@/lib/api';
-import { formatBDT } from '@/lib/utils';
 
 interface ChatConversation {
   _id: string;
@@ -30,6 +30,7 @@ const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:5000'
 
 function MessagesInner() {
   const { user } = useAuth();
+  const { tr, formatPrice } = useLanguage();
   const searchParams = useSearchParams();
   const initialConv = searchParams.get('conv');
   const initialListingId = searchParams.get('listingId');
@@ -151,8 +152,8 @@ function MessagesInner() {
   return (
     <DashboardShell
       roleScope="any"
-      title="Real-Time Messages"
-      subtitle="Live buyer & seller chat powered by Socket.io"
+      title={tr('Real-Time Messages', 'রিয়েল-টাইম মেসেজ')}
+      subtitle={tr('Live buyer & seller chat powered by Socket.io', 'ক্রেতা ও বিক্রেতার সাথে সরাসরি লাইভ চ্যাট')}
     >
       <div className="grid h-[calc(100vh-164px)] min-h-[460px] grid-cols-1 overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)] lg:h-[calc(100vh-104px)] lg:grid-cols-12">
         {/* Conversations List */}
@@ -162,13 +163,18 @@ function MessagesInner() {
           }`}
         >
           <div className="border-b border-[var(--border-soft)] bg-[var(--surface-soft)] px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
-            Conversations ({conversations.length})
+            {tr(`Conversations (${conversations.length})`, `কথোপকথন (${conversations.length})`)}
           </div>
           {conversations.length === 0 ? (
             <div className="p-8 text-center text-sm text-[var(--muted)]">
               <MessageSquare className="mx-auto h-8 w-8 text-[var(--subtle)]" />
-              <p className="mt-2 font-semibold">No messages yet</p>
-              <p className="mt-1 text-xs">Click &ldquo;Message Seller&rdquo; on any listing to start chatting.</p>
+              <p className="mt-2 font-semibold">{tr('No messages yet', 'এখনো কোনো মেসেজ নেই')}</p>
+              <p className="mt-1 text-xs">
+                {tr(
+                  'Click “Message Seller” on any listing to start chatting.',
+                  'চ্যাট শুরু করতে যেকোনো পণ্যে “মেসেজ দিন” বাটনে ক্লিক করুন।',
+                )}
+              </p>
             </div>
           ) : (
             conversations.map((conv) => {
@@ -237,8 +243,8 @@ function MessagesInner() {
                     {activeConv.listingId?.title}
                   </div>
                   {activeConv.listingId?.price && (
-                    <div className="text-xs font-bold text-[var(--brand-text)] tabular-nums">
-                      {formatBDT(activeConv.listingId.price)}
+                    <div className="font-price text-xs font-bold text-[var(--brand-text)]">
+                      {formatPrice(activeConv.listingId.price)}
                     </div>
                   )}
                 </div>
@@ -279,7 +285,7 @@ function MessagesInner() {
                 <input
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  placeholder="Write a message..."
+                  placeholder={tr('Write a message...', 'মেসেজ লিখুন...')}
                   className="h-10 flex-1 rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm focus:border-[var(--brand)] focus:outline-none"
                 />
                 <button
@@ -287,7 +293,7 @@ function MessagesInner() {
                   disabled={sending || !text.trim()}
                   className="flex h-10 items-center gap-1.5 rounded-xl bg-[var(--brand)] px-4 text-sm font-bold text-[var(--brand-ink)] hover:bg-[var(--brand-dark)] disabled:opacity-50 cursor-pointer"
                 >
-                  <Send className="h-4 w-4" /> Send
+                  <Send className="h-4 w-4" /> {tr('Send', 'পাঠান')}
                 </button>
               </form>
             </>

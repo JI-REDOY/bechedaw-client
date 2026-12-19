@@ -1,5 +1,9 @@
+'use client';
+
 import React from 'react';
 import { Badge } from '@/components/ui/Badge';
+import { useLanguage } from '@/components/providers/LanguageProvider';
+import { translateStatus } from '@/lib/i18n';
 
 export function KpiCard({
   label,
@@ -32,7 +36,7 @@ export function KpiCard({
           </span>
         )}
       </div>
-      <div className="font-display mt-1.5 text-[20px] font-extrabold leading-tight tracking-[-0.03em] text-[var(--ink)] tabular-nums sm:mt-2 sm:text-[23px]">
+      <div className="font-price mt-1.5 text-[20px] font-extrabold leading-tight text-[var(--ink)] sm:mt-2 sm:text-[23px]">
         {value}
       </div>
       {sub && (
@@ -49,18 +53,20 @@ export function KpiCard({
 }
 
 export function StatusBadge({ status }: { status: string }) {
+  const { lang } = useLanguage();
   const s = (status || '').toLowerCase();
+  const label = translateStatus(s, lang);
   if (['approved', 'active', 'paid', 'delivered', 'confirmed'].includes(s)) {
-    return <Badge tone="success">{s.toUpperCase()}</Badge>;
+    return <Badge tone="success">{label}</Badge>;
   }
   if (['pending', 'shipped'].includes(s)) {
-    return <Badge tone="accent">{s.toUpperCase()}</Badge>;
+    return <Badge tone="accent">{label}</Badge>;
   }
   if (['rejected', 'cancelled', 'failed', 'refunded'].includes(s)) {
-    return <Badge tone="danger">{s.toUpperCase()}</Badge>;
+    return <Badge tone="danger">{label}</Badge>;
   }
   if (s === 'sold') {
-    return <Badge tone="dark">SOLD</Badge>;
+    return <Badge tone="dark">{label}</Badge>;
   }
-  return <Badge tone="neutral">{s.toUpperCase()}</Badge>;
+  return <Badge tone="neutral">{label}</Badge>;
 }

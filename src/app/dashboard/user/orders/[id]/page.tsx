@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { apiFetch } from '@/lib/api';
 import { API_BASE_URL, getStoredJwt } from '@/lib/auth-client';
 import { useAuth } from '@/components/providers/AuthProvider';
-import { formatBDT } from '@/lib/utils';
+import { useLanguage } from '@/components/providers/LanguageProvider';
 import type { Order, Payment, Review } from '@/types';
 
 interface OrderDetailData {
@@ -23,6 +23,7 @@ interface OrderDetailData {
 export default function OrderDetailsPage() {
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
+  const { tr, formatPrice } = useLanguage();
 
   const [data, setData] = useState<OrderDetailData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -118,8 +119,8 @@ export default function OrderDetailsPage() {
   return (
     <DashboardShell
       roleScope="any"
-      title={order ? `Order #${order._id.slice(-8).toUpperCase()}` : 'Order Details'}
-      subtitle="Full order timeline, payment verification, receipt, and review"
+      title={order ? `${tr('Order', 'অর্ডার')} #${order._id.slice(-8).toUpperCase()}` : tr('Order Details', 'অর্ডার বিস্তারিত')}
+      subtitle={tr('Full order timeline, payment verification, receipt, and review', 'অর্ডারের বিস্তারিত সময়রেখা, পেমেন্ট, PDF রসিদ ও রিভিউ')}
     >
       <Link
         href={
@@ -158,8 +159,8 @@ export default function OrderDetailsPage() {
                     <h2 className="text-lg font-extrabold text-[var(--ink)]">
                       {order.listingSnapshot?.title}
                     </h2>
-                    <div className="mt-1 text-xl font-extrabold text-[var(--brand-text)] tabular-nums">
-                      {formatBDT(order.amount)}
+                    <div className="font-price mt-1 text-xl font-extrabold text-[var(--brand-text)]">
+                      {formatPrice(order.amount)}
                     </div>
                     <div className="mt-2 flex flex-wrap gap-2">
                       <StatusBadge status={order.status} />

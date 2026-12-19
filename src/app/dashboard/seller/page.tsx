@@ -26,8 +26,9 @@ import { KpiCard, StatusBadge } from '@/components/dashboard/DashboardWidgets';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useTheme } from '@/components/providers/ThemeProvider';
+import { useLanguage } from '@/components/providers/LanguageProvider';
 import { apiFetch } from '@/lib/api';
-import { formatBDT } from '@/lib/utils';
+import { formatNumberLocale, toBanglaDigits } from '@/lib/i18n';
 import type { Order } from '@/types';
 
 interface SellerAnalytics {
@@ -45,6 +46,8 @@ interface SellerAnalytics {
 
 export default function SellerOverviewPage() {
   const { theme } = useTheme();
+  const { lang, tr, formatPrice } = useLanguage();
+  const num = (v: number | string) => (lang === 'bn' ? toBanglaDigits(v) : String(v));
   const isDark = theme === 'dark';
   const chartBrand = isDark ? '#32C2A2' : '#136656';
   const chartBrandTop = isDark ? '#5CE0C1' : '#1D8B74';
@@ -74,12 +77,15 @@ export default function SellerOverviewPage() {
   return (
     <DashboardShell
       roleScope="seller"
-      title="Seller Dashboard Overview"
-      subtitle="Inventory status, sales revenue, shipments & quick listing tools"
+      title={tr('Seller Dashboard Overview', 'সেলার ড্যাশবোর্ড সারসংক্ষেপ')}
+      subtitle={tr(
+        'Inventory status, sales revenue, shipments & quick listing tools',
+        'ইনভেন্টরি অবস্থা, বিক্রয় আয়, শিপমেন্ট ও দ্রুত লিস্টিং টুলস',
+      )}
       actions={
         <Link href="/dashboard/seller/listings/create" className="hidden sm:inline-flex">
           <Button size="sm">
-            <PlusCircle className="h-4 w-4" /> New Listing
+            <PlusCircle className="h-4 w-4" /> {tr('New Listing', 'নতুন লিস্টিং')}
           </Button>
         </Link>
       }
@@ -107,27 +113,36 @@ export default function SellerOverviewPage() {
             {/* 4 KPI Cards — 2-col on mobile, 4-col on desktop */}
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-3.5">
               <KpiCard
-                label="Sales Revenue"
-                value={formatBDT(data?.summary.totalSalesRevenue ?? 0)}
-                sub={`Rating ${data?.summary.avgRating || 'New'} ★ (${data?.summary.totalReviews ?? 0})`}
+                label={tr('Sales Revenue', 'মোট বিক্রি')}
+                value={formatPrice(data?.summary.totalSalesRevenue ?? 0)}
+                sub={tr(
+                  `Rating ${data?.summary.avgRating || 'New'} ★ (${data?.summary.totalReviews ?? 0})`,
+                  `রেটিং ${data?.summary.avgRating ? num(data.summary.avgRating) : 'নতুন'} ★ (${num(data?.summary.totalReviews ?? 0)})`,
+                )}
                 icon={<TrendingUp className="h-4 w-4" />}
               />
               <KpiCard
-                label="Total Listings"
-                value={data?.summary.listings.total ?? 0}
-                sub={`${data?.summary.listings.active ?? 0} active · ${data?.summary.listings.pending ?? 0} pending · ${data?.summary.listings.sold ?? 0} sold`}
+                label={tr('Total Listings', 'মোট লিস্টিং')}
+                value={num(data?.summary.listings.total ?? 0)}
+                sub={tr(
+                  `${data?.summary.listings.active ?? 0} active · ${data?.summary.listings.pending ?? 0} pending · ${data?.summary.listings.sold ?? 0} sold`,
+                  `${num(data?.summary.listings.active ?? 0)} সক্রিয় · ${num(data?.summary.listings.pending ?? 0)} অপেক্ষমাণ · ${num(data?.summary.listings.sold ?? 0)} বিক্রিত`,
+                )}
                 icon={<Package className="h-4 w-4" />}
               />
               <KpiCard
-                label="Orders Received"
-                value={data?.summary.totalOrdersReceived ?? 0}
-                sub={`${(data?.summary.listings.totalViews ?? 0).toLocaleString()} listing views`}
+                label={tr('Orders Received', 'প্রাপ্ত অর্ডার')}
+                value={num(data?.summary.totalOrdersReceived ?? 0)}
+                sub={tr(
+                  `${(data?.summary.listings.totalViews ?? 0).toLocaleString()} listing views`,
+                  `${formatNumberLocale(data?.summary.listings.totalViews ?? 0, lang)} বার দেখা হয়েছে`,
+                )}
                 icon={<ShoppingBag className="h-4 w-4" />}
               />
               <KpiCard
-                label="Pending Dispatch"
-                value={data?.summary.pendingShipments ?? 0}
-                sub="Paid orders awaiting ship"
+                label={tr('Pending Dispatch', 'পাঠানোর বাকি')}
+                value={num(data?.summary.pendingShipments ?? 0)}
+                sub={tr('Paid orders awaiting ship', 'পেইড অর্ডার পাঠানোর অপেক্ষায়')}
                 tone={data?.summary.pendingShipments ? 'accent' : 'brand'}
                 icon={<Truck className="h-4 w-4" />}
               />
@@ -140,14 +155,14 @@ export default function SellerOverviewPage() {
                   <div>
                     <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.09em] text-[var(--muted)]">
                       <span className="h-1.5 w-1.5 rounded-full bg-[var(--honey)]" />
-                      Performance
+                      {tr('Performance', 'পারফরম্যান্স')}
                     </div>
                     <h2 className="font-display text-[15px] font-extrabold text-[var(--ink)] sm:text-base">
-                      Monthly Sales Revenue
+                      {tr('Monthly Sales Revenue', 'মাসিক বিক্রয় আয়')}
                     </h2>
                   </div>
                   <span className="rounded-full border border-[var(--brand)]/20 bg-[var(--brand-soft)] px-2.5 py-0.5 text-[10.5px] font-bold text-[var(--brand-text)] tabular-nums">
-                    {(data?.summary.listings.totalViews ?? 0).toLocaleString()} views
+                    {formatNumberLocale(data?.summary.listings.totalViews ?? 0, lang)} {tr('views', 'ভিউ')}
                   </span>
                 </div>
 
@@ -164,13 +179,13 @@ export default function SellerOverviewPage() {
                         <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} vertical={false} />
                         <XAxis dataKey="label" tick={{ fontSize: 11, fill: chartTick }} axisLine={false} tickLine={false} />
                         <YAxis tick={{ fontSize: 11, fill: chartTick }} axisLine={false} tickLine={false} />
-                        <Tooltip contentStyle={tooltipStyle} formatter={(val: number) => formatBDT(val)} />
-                        <Bar dataKey="revenue" name="Revenue" fill="url(#sellerBarGrad)" radius={[10, 10, 0, 0]} maxBarSize={44} />
+                        <Tooltip contentStyle={tooltipStyle} formatter={(val: number) => formatPrice(val)} />
+                        <Bar dataKey="revenue" name={tr('Revenue', 'আয়')} fill="url(#sellerBarGrad)" radius={[10, 10, 0, 0]} maxBarSize={44} />
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
                     <div className="flex h-full items-center justify-center rounded-2xl bg-[var(--band)] text-xs font-medium text-[var(--muted)]">
-                      Completed sales revenue will appear here.
+                      {tr('Completed sales revenue will appear here.', 'বিক্রি সম্পন্ন হলে আয় এখানে দেখাবে।')}
                     </div>
                   )}
                 </div>
@@ -192,9 +207,9 @@ export default function SellerOverviewPage() {
                     />
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-[var(--muted)] tabular-nums">
-                    <span>● {data?.summary.listings.active ?? 0} Active</span>
-                    <span className="text-[var(--honey)]">● {data?.summary.listings.pending ?? 0} Pending Review</span>
-                    <span className="text-[var(--accent)]">● {data?.summary.listings.sold ?? 0} Sold</span>
+                    <span>● {num(data?.summary.listings.active ?? 0)} {tr('Active', 'সক্রিয়')}</span>
+                    <span className="text-[var(--honey)]">● {num(data?.summary.listings.pending ?? 0)} {tr('Pending Review', 'রিভিউতে')}</span>
+                    <span className="text-[var(--accent)]">● {num(data?.summary.listings.sold ?? 0)} {tr('Sold', 'বিক্রিত')}</span>
                   </div>
                 </div>
               </div>
@@ -203,17 +218,17 @@ export default function SellerOverviewPage() {
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <div className="text-[10px] font-bold uppercase tracking-[0.09em] text-[var(--muted)]">
-                      Fulfillment
+                      {tr('Fulfillment', 'ডেলিভারি')}
                     </div>
                     <h2 className="font-display text-[15px] font-extrabold text-[var(--ink)] sm:text-base">
-                      Recent Sales Orders
+                      {tr('Recent Sales Orders', 'সাম্প্রতিক বিক্রয় অর্ডার')}
                     </h2>
                   </div>
                   <Link
                     href="/dashboard/seller/sales"
                     className="text-xs font-bold text-[var(--brand-text)] hover:underline"
                   >
-                    Manage all &rarr;
+                    {tr('Manage all →', 'সব দেখুন →')}
                   </Link>
                 </div>
 
@@ -222,7 +237,7 @@ export default function SellerOverviewPage() {
                     <div className="flex h-full min-h-[180px] flex-col items-center justify-center rounded-2xl bg-[var(--band)] p-6 text-center">
                       <ShoppingBag className="h-7 w-7 text-[var(--subtle)]" />
                       <p className="mt-2 text-xs font-semibold text-[var(--muted)]">
-                        No sales orders received yet.
+                        {tr('No sales orders received yet.', 'এখনো কোনো বিক্রয় অর্ডার আসেনি।')}
                       </p>
                     </div>
                   ) : (
@@ -248,9 +263,9 @@ export default function SellerOverviewPage() {
                             <div className="truncate text-xs font-bold text-[var(--ink)] sm:text-[13px]">
                               {o.listingSnapshot?.title}
                             </div>
-                            <div className="truncate text-[11px] text-[var(--muted)] tabular-nums">
-                              {formatBDT(o.amount)} &middot;{' '}
-                              {typeof o.buyerId === 'object' ? o.buyerId.name : 'Buyer'}
+                            <div className="font-price truncate text-[11px] text-[var(--muted)]">
+                              {formatPrice(o.amount)} &middot;{' '}
+                              {typeof o.buyerId === 'object' ? o.buyerId.name : tr('Buyer', 'ক্রেতা')}
                             </div>
                           </div>
                         </div>
@@ -262,7 +277,7 @@ export default function SellerOverviewPage() {
               </div>
             </div>
 
-            {/* Bottom Quick Seller Actions Strip — Zero Empty Gap */}
+            {/* Bottom Quick Seller Actions Strip */}
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-3.5">
               <Link
                 href="/dashboard/seller/listings/create"
@@ -270,9 +285,11 @@ export default function SellerOverviewPage() {
               >
                 <div className="min-w-0">
                   <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#F6CA70]">
-                    Publish Item
+                    {tr('Publish Item', 'পণ্য দিন')}
                   </div>
-                  <div className="font-display mt-0.5 truncate text-sm font-extrabold">Create Listing</div>
+                  <div className="font-display mt-0.5 truncate text-sm font-extrabold">
+                    {tr('Create Listing', 'নতুন লিস্টিং')}
+                  </div>
                 </div>
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F2B142] text-[#2B1C03] transition-transform group-hover:scale-105">
                   <PlusCircle className="h-4 w-4" />
@@ -285,10 +302,10 @@ export default function SellerOverviewPage() {
               >
                 <div className="min-w-0">
                   <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">
-                    Inventory
+                    {tr('Inventory', 'ইনভেন্টরি')}
                   </div>
                   <div className="font-display mt-0.5 truncate text-sm font-extrabold text-[var(--ink)]">
-                    My Listings
+                    {tr('My Listings', 'আমার লিস্টিং')}
                   </div>
                 </div>
                 <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--brand-text)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -300,10 +317,10 @@ export default function SellerOverviewPage() {
               >
                 <div className="min-w-0">
                   <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">
-                    Orders
+                    {tr('Orders', 'অর্ডার')}
                   </div>
                   <div className="font-display mt-0.5 truncate text-sm font-extrabold text-[var(--ink)]">
-                    Manage Sales
+                    {tr('Manage Sales', 'বিক্রি পরিচালনা')}
                   </div>
                 </div>
                 <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--brand-text)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -315,10 +332,10 @@ export default function SellerOverviewPage() {
               >
                 <div className="min-w-0">
                   <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">
-                    Identity
+                    {tr('Identity', 'পরিচিতি')}
                   </div>
                   <div className="font-display mt-0.5 truncate text-sm font-extrabold text-[var(--ink)]">
-                    Store Profile
+                    {tr('Store Profile', 'স্টোর প্রোফাইল')}
                   </div>
                 </div>
                 <Settings className="h-4 w-4 shrink-0 text-[var(--brand-text)] transition-transform group-hover:rotate-45" />

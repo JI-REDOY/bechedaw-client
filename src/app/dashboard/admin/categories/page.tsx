@@ -8,9 +8,13 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
+import { useLanguage } from '@/components/providers/LanguageProvider';
+import { toBanglaDigits, translateCategory } from '@/lib/i18n';
 import type { Category } from '@/types';
 
 export default function AdminCategoriesPage() {
+  const { lang, tr } = useLanguage();
+  const num = (v: number) => (lang === 'bn' ? toBanglaDigits(v) : String(v));
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -98,8 +102,11 @@ export default function AdminCategoriesPage() {
   return (
     <DashboardShell
       roleScope="admin"
-      title="Manage Categories"
-      subtitle="Full category CRUD — categories with existing listings cannot be deleted"
+      title={tr('Manage Categories', 'ক্যাটাগরি পরিচালনা')}
+      subtitle={tr(
+        'Full category CRUD — categories with existing listings cannot be deleted',
+        'নতুন ক্যাটাগরি তৈরি বা এডিট করুন — পণ্যযুক্ত ক্যাটাগরি মুছা যায় না',
+      )}
     >
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[360px_1fr]">
         {/* Form */}
@@ -108,7 +115,7 @@ export default function AdminCategoriesPage() {
           className="h-fit space-y-3.5 rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)]"
         >
           <h2 className="font-display text-base font-extrabold text-[var(--ink)]">
-            {editing ? `Edit: ${editing.name}` : 'Create Category'}
+            {editing ? tr(`Edit: ${editing.name}`, `এডিট: ${translateCategory(editing.name, lang)}`) : tr('Create Category', 'নতুন ক্যাটাগরি')}
           </h2>
           <div>
             <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
@@ -183,10 +190,10 @@ export default function AdminCategoriesPage() {
               <table className="w-full min-w-[540px] text-left text-sm tabular-nums">
                 <thead className="border-b border-[var(--border-soft)] bg-[var(--surface-soft)] text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
                   <tr>
-                    <th className="px-4 py-3">Category</th>
-                    <th className="px-4 py-3">Listings</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <th className="px-4 py-3">{tr('Category', 'ক্যাটাগরি')}</th>
+                    <th className="px-4 py-3">{tr('Listings', 'পণ্য')}</th>
+                    <th className="px-4 py-3">{tr('Status', 'অবস্থা')}</th>
+                    <th className="px-4 py-3 text-right">{tr('Actions', 'অ্যাকশন')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-soft)]">
@@ -202,7 +209,7 @@ export default function AdminCategoriesPage() {
                             />
                           )}
                           <div className="min-w-0">
-                            <div className="font-bold text-[var(--ink)]">{c.name}</div>
+                            <div className="font-bold text-[var(--ink)]">{translateCategory(c.name, lang)}</div>
                             <div className="line-clamp-1 text-xs text-[var(--muted)]">
                               {c.description}
                             </div>
@@ -210,13 +217,13 @@ export default function AdminCategoriesPage() {
                         </div>
                       </td>
                       <td className="px-4 py-3 font-bold text-[var(--brand-text)]">
-                        {c.listingCount ?? 0}
+                        {num(c.listingCount ?? 0)}
                       </td>
                       <td className="px-4 py-3">
                         {c.isActive ? (
-                          <Badge tone="success">ACTIVE</Badge>
+                          <Badge tone="success">{tr('ACTIVE', 'সক্রিয়')}</Badge>
                         ) : (
-                          <Badge tone="neutral">INACTIVE</Badge>
+                          <Badge tone="neutral">{tr('INACTIVE', 'নিষ্ক্রিয়')}</Badge>
                         )}
                       </td>
                       <td className="px-4 py-3">

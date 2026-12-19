@@ -9,10 +9,11 @@ import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
-import { formatBDT } from '@/lib/utils';
+import { useLanguage } from '@/components/providers/LanguageProvider';
 import type { Order } from '@/types';
 
 export default function AdminOrdersPage() {
+  const { tr, formatPrice } = useLanguage();
   const [orders, setOrders] = useState<Order[]>([]);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
@@ -64,8 +65,11 @@ export default function AdminOrdersPage() {
   return (
     <DashboardShell
       roleScope="admin"
-      title="Manage Orders & Refunds"
-      subtitle="Search platform orders by ID or buyer, filter by payment status, and resolve refunds"
+      title={tr('Manage Orders & Refunds', 'অর্ডার ও রিফান্ড পরিচালনা')}
+      subtitle={tr(
+        'Search platform orders by ID or buyer, filter by payment status, and resolve refunds',
+        'অর্ডার আইডি বা ক্রেতা দিয়ে খুঁজুন, পেমেন্ট ফিল্টার ও রিফান্ড সমাধান করুন',
+      )}
     >
       <div className="mb-4 flex flex-wrap items-center gap-2.5">
         <div className="relative min-w-[220px] max-w-md flex-1">
@@ -146,8 +150,8 @@ export default function AdminOrdersPage() {
                           &rarr; {seller?.businessName || seller?.name || 'Seller'}
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 font-extrabold text-[var(--brand-text)]">
-                        {formatBDT(o.amount)}
+                      <td className="font-price px-4 py-3.5 font-extrabold text-[var(--brand-text)]">
+                        {formatPrice(o.amount)}
                       </td>
                       <td className="px-4 py-3.5">
                         <StatusBadge status={o.paymentStatus} />
@@ -185,7 +189,7 @@ export default function AdminOrdersPage() {
       <ConfirmDialog
         open={Boolean(refundTarget)}
         title="Approve refund for this order?"
-        description={`This will mark order #${refundTarget?._id.slice(-8).toUpperCase()} (${formatBDT(refundTarget?.amount || 0)}) as refunded and notify both buyer and seller.`}
+        description={`This will mark order #${refundTarget?._id.slice(-8).toUpperCase()} (${formatPrice(refundTarget?.amount || 0)}) as refunded and notify both buyer and seller.`}
         confirmLabel="Process Refund"
         loading={busy}
         onConfirm={processRefund}

@@ -8,9 +8,12 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
+import { useLanguage } from '@/components/providers/LanguageProvider';
+import { formatDateLocale } from '@/lib/i18n';
 import type { User } from '@/types';
 
 export default function AdminUsersPage() {
+  const { lang, tr } = useLanguage();
   const [users, setUsers] = useState<User[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -70,15 +73,18 @@ export default function AdminUsersPage() {
   return (
     <DashboardShell
       roleScope="admin"
-      title="Manage Users"
-      subtitle="Search buyer accounts, ban/unban abusive accounts, or promote users to Verified Seller"
+      title={tr('Manage Users', 'ইউজার পরিচালনা')}
+      subtitle={tr(
+        'Search buyer accounts, ban/unban abusive accounts, or promote users to Verified Seller',
+        'ক্রেতা অ্যাকাউন্ট খুঁজুন, ব্যান/আনব্যান করুন অথবা ভেরিফায়েড সেলার বানান',
+      )}
     >
       <div className="relative mb-4 max-w-md">
         <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search users by name or email..."
+          placeholder={tr('Search users by name or email...', 'নাম বা ইমেইল দিয়ে খুঁজুন...')}
           className="h-10 w-full rounded-full border border-[var(--border)] bg-[var(--surface)] pl-10 pr-4 text-sm text-[var(--ink)] shadow-[var(--shadow-card)] focus:border-[var(--brand)] focus:outline-none"
         />
       </div>
@@ -93,11 +99,11 @@ export default function AdminUsersPage() {
             <table className="w-full min-w-[700px] text-left text-sm">
               <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
                 <tr>
-                  <th className="px-4 py-3.5">User</th>
-                  <th className="px-4 py-3.5">Contact</th>
-                  <th className="px-4 py-3.5">Account Status</th>
-                  <th className="px-4 py-3.5">Joined</th>
-                  <th className="px-4 py-3.5 text-right">Actions</th>
+                  <th className="px-4 py-3.5">{tr('User', 'ইউজার')}</th>
+                  <th className="px-4 py-3.5">{tr('Contact', 'যোগাযোগ')}</th>
+                  <th className="px-4 py-3.5">{tr('Account Status', 'অ্যাকাউন্ট অবস্থা')}</th>
+                  <th className="px-4 py-3.5">{tr('Joined', 'যোগদান')}</th>
+                  <th className="px-4 py-3.5 text-right">{tr('Actions', 'অ্যাকশন')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-soft)]">
@@ -113,13 +119,13 @@ export default function AdminUsersPage() {
                     </td>
                     <td className="px-4 py-3.5">
                       {u.isBanned ? (
-                        <Badge tone="danger">BANNED</Badge>
+                        <Badge tone="danger">{tr('BANNED', 'নিষিদ্ধ')}</Badge>
                       ) : (
-                        <Badge tone="success">ACTIVE</Badge>
+                        <Badge tone="success">{tr('ACTIVE', 'সক্রিয়')}</Badge>
                       )}
                     </td>
                     <td className="px-4 py-3.5 text-xs text-[var(--muted)]">
-                      {new Date(u.createdAt).toLocaleDateString()}
+                      {formatDateLocale(u.createdAt, lang)}
                     </td>
                     <td className="px-4 py-3.5">
                       <div className="flex justify-end gap-2">

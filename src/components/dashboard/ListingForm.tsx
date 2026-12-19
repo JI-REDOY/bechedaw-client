@@ -6,8 +6,9 @@ import { BadgeCheck, ImagePlus, MapPin, Save, ShieldCheck, Trash2, Upload } from
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/components/providers/AuthProvider';
+import { useLanguage } from '@/components/providers/LanguageProvider';
 import { apiFetch, uploadFileToServer } from '@/lib/api';
-import { formatBDT } from '@/lib/utils';
+import { toBanglaDigits, translateCategory, translateCondition, translateLocation } from '@/lib/i18n';
 import type { Category, Listing, ListingCondition } from '@/types';
 
 interface ListingFormProps {
@@ -15,16 +16,11 @@ interface ListingFormProps {
   initialListing?: Listing;
 }
 
-const COND_LABELS: Record<ListingCondition, string> = {
-  new: 'New',
-  'like-new': 'Like New',
-  used: 'Used',
-  refurbished: 'Refurbished',
-};
-
 export function ListingForm({ mode, initialListing }: ListingFormProps) {
   const router = useRouter();
   const { user } = useAuth();
+  const { lang, tr, formatPrice } = useLanguage();
+  const num = (v: number | string) => (lang === 'bn' ? toBanglaDigits(v) : String(v));
   const [categories, setCategories] = useState<Category[]>([]);
 
   const [title, setTitle] = useState(initialListing?.title || '');
@@ -140,21 +136,21 @@ export function ListingForm({ mode, initialListing }: ListingFormProps) {
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Product Title *
+                {tr('Product Title *', 'পণ্যের শিরোনাম *')}
               </label>
               <input
                 required
                 minLength={4}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., iPhone 13 128GB Midnight — 89% Battery"
+                placeholder={tr('e.g., iPhone 13 128GB Midnight — 89% Battery', 'যেমন: iPhone 13 128GB — ৮৯% ব্যাটারি')}
                 className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm font-medium text-[var(--ink)] placeholder:text-[var(--subtle)] focus:border-[var(--brand)] focus:outline-none"
               />
             </div>
 
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Category *
+                {tr('Category *', 'ক্যাটাগরি *')}
               </label>
               <select
                 required
@@ -164,7 +160,7 @@ export function ListingForm({ mode, initialListing }: ListingFormProps) {
               >
                 {categories.map((c) => (
                   <option key={c._id} value={c._id} className="bg-[var(--surface)] text-[var(--ink)]">
-                    {c.name}
+                    {translateCategory(c.name, lang)}
                   </option>
                 ))}
               </select>
@@ -172,7 +168,7 @@ export function ListingForm({ mode, initialListing }: ListingFormProps) {
 
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Condition *
+                {tr('Condition *', 'অবস্থা *')}
               </label>
               <select
                 required
@@ -180,16 +176,16 @@ export function ListingForm({ mode, initialListing }: ListingFormProps) {
                 onChange={(e) => setCondition(e.target.value as ListingCondition)}
                 className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm font-medium text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
               >
-                <option value="new">New</option>
-                <option value="like-new">Like New</option>
-                <option value="used">Used</option>
-                <option value="refurbished">Refurbished</option>
+                <option value="new">{translateCondition('new', lang)}</option>
+                <option value="like-new">{translateCondition('like-new', lang)}</option>
+                <option value="used">{translateCondition('used', lang)}</option>
+                <option value="refurbished">{translateCondition('refurbished', lang)}</option>
               </select>
             </div>
 
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Price (BDT ৳) *
+                {tr('Price (৳) *', 'দাম (৳) *')}
               </label>
               <input
                 type="number"
@@ -198,31 +194,34 @@ export function ListingForm({ mode, initialListing }: ListingFormProps) {
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
                 placeholder="25000"
-                className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm font-bold text-[var(--ink)] tabular-nums focus:border-[var(--brand)] focus:outline-none"
+                className="font-price mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm font-bold text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
               />
               {mode === 'edit' && (
                 <p className="mt-1 text-[10.5px] font-semibold text-[var(--brand-text)]">
-                  Lowering price sends Wishlist Price-Drop alerts automatically!
+                  {tr(
+                    'Lowering price sends Wishlist Price-Drop alerts automatically!',
+                    'দাম কমালে উইশলিস্টে থাকা ক্রেতাদের অ্যালার্ট পাঠানো হবে!',
+                  )}
                 </p>
               )}
             </div>
 
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Location *
+                {tr('Location *', 'অবস্থান *')}
               </label>
               <input
                 required
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                placeholder="e.g., Dhanmondi, Dhaka"
+                placeholder={tr('e.g., Dhanmondi, Dhaka', 'যেমন: ধানমন্ডি, ঢাকা')}
                 className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
               />
             </div>
 
             <div className="sm:col-span-2">
               <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Description *
+                {tr('Description *', 'বিবরণ *')}
               </label>
               <textarea
                 required
@@ -230,7 +229,10 @@ export function ListingForm({ mode, initialListing }: ListingFormProps) {
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Include age, accessories, wear & tear, warranty, and pickup/delivery notes..."
+                placeholder={tr(
+                  'Include age, accessories, wear & tear, warranty, and pickup/delivery notes...',
+                  'ব্যবহারের সময়, এক্সেসরিজ, ওয়ারেন্টি ও ডেলিভারি তথ্য লিখুন...',
+                )}
                 className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] p-3 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
               />
             </div>
@@ -238,22 +240,22 @@ export function ListingForm({ mode, initialListing }: ListingFormProps) {
             {/* Multi-image upload / URL */}
             <div className="sm:col-span-2">
               <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                Product Images * ({images.length}/6)
+                {tr(`Product Images * (${images.length}/6)`, `পণ্যের ছবি * (${num(images.length)}/৬)`)}
               </label>
               <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
                 <input
                   type="url"
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}
-                  placeholder="Paste image URL (https://...)"
+                  placeholder={tr('Paste image URL (https://...)', 'ছবির লিংক পেস্ট করুন (https://...)')}
                   className="h-10 flex-1 rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
                 />
                 <Button type="button" variant="secondary" size="md" onClick={addImageUrl}>
-                  <ImagePlus className="h-4 w-4" /> Add URL
+                  <ImagePlus className="h-4 w-4" /> {tr('Add URL', 'লিংক যোগ')}
                 </Button>
                 <label className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-4 text-xs font-bold text-[var(--ink)] hover:border-[var(--brand)]">
                   <Upload className="h-4 w-4 text-[var(--brand-text)]" />
-                  {uploading ? 'Uploading...' : 'Upload'}
+                  {uploading ? tr('Uploading...', 'আপলোড হচ্ছে...') : tr('Upload', 'আপলোড')}
                   <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
                 </label>
               </div>
@@ -294,29 +296,29 @@ export function ListingForm({ mode, initialListing }: ListingFormProps) {
             <ShieldCheck className="h-4 w-4 text-[var(--brand-text)]" />
             <span>
               {mode === 'create'
-                ? 'Moderated quickly by admin before going public.'
-                : 'Changes sync immediately across search.'}
+                ? tr('Moderated quickly by admin before going public.', 'প্রকাশের আগে অ্যাডমিন দ্রুত যাচাই করবেন।')
+                : tr('Changes sync immediately across search.', 'পরিবর্তনগুলো সাথে সাথে সার্চে আপডেট হবে।')}
             </span>
           </div>
           <Button size="lg" type="submit" disabled={submitting}>
             <Save className="h-4 w-4" />
             {submitting
-              ? 'Saving...'
+              ? tr('Saving...', 'সংরক্ষণ হচ্ছে...')
               : mode === 'create'
-                ? 'Publish for Approval'
-                : 'Update Listing'}
+                ? tr('Publish for Approval', 'অনুমোদনের জন্য পাঠান')
+                : tr('Update Listing', 'আপডেট করুন')}
           </Button>
         </div>
       </div>
 
-      {/* RIGHT: LIVE Marketplace Card Preview (fills entire right column — ZERO dead gap!) */}
+      {/* RIGHT: LIVE Marketplace Card Preview */}
       <div className="flex flex-col gap-3 rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)]">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--brand-text)]">
-            Live Card Preview
+            {tr('Live Card Preview', 'লাইভ কার্ড প্রিভিউ')}
           </span>
           <span className="rounded-full bg-[var(--brand-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--brand-text)]">
-            Marketplace View
+            {tr('Marketplace View', 'মার্কেটপ্লেস ভিউ')}
           </span>
         </div>
 
@@ -327,36 +329,42 @@ export function ListingForm({ mode, initialListing }: ListingFormProps) {
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-1.5 text-[var(--subtle)]">
                 <ImagePlus className="h-8 w-8 opacity-60" />
-                <span className="text-xs font-semibold">Add a photo to preview</span>
+                <span className="text-xs font-semibold">
+                  {tr('Add a photo to preview', 'প্রিভিউ দেখতে ছবি যোগ করুন')}
+                </span>
               </div>
             )}
             <span className="absolute left-2.5 top-2.5 rounded-full bg-[var(--glass)] px-2.5 py-0.5 text-[10.5px] font-bold text-[var(--ink)] backdrop-blur-md">
-              {COND_LABELS[condition]}
+              {translateCondition(condition, lang)}
             </span>
           </div>
 
           <div className="p-3.5">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-lg font-extrabold text-[var(--ink)] tabular-nums">
-                {numericPrice > 0 ? formatBDT(numericPrice) : '৳0'}
+              <span className="font-price text-lg font-extrabold text-[var(--ink)]">
+                {numericPrice > 0 ? formatPrice(numericPrice) : formatPrice(0)}
               </span>
               <span className="truncate text-[11px] font-bold text-[var(--brand-text)]">
-                {selectedCategoryName}
+                {translateCategory(selectedCategoryName, lang)}
               </span>
             </div>
             <div className="mt-1 truncate text-sm font-bold text-[var(--ink)]">
-              {title.trim() || 'Your product title appears here'}
+              {title.trim() || tr('Your product title appears here', 'আপনার পণ্যের শিরোনাম এখানে দেখাবে')}
             </div>
             <p className="mt-1 line-clamp-2 text-xs text-[var(--muted)]">
-              {description.trim() || 'Write a clear honest description of condition, age, and accessories.'}
+              {description.trim() ||
+                tr(
+                  'Write a clear honest description of condition, age, and accessories.',
+                  'পণ্যের অবস্থা, বয়স ও এক্সেসরিজ সম্পর্কে পরিষ্কার তথ্য লিখুন।',
+                )}
             </p>
             <div className="mt-3 flex items-center justify-between border-t border-[var(--border-soft)] pt-2.5 text-[11px] text-[var(--muted)]">
               <span className="flex items-center gap-1 truncate">
                 <MapPin className="h-3 w-3 shrink-0 text-[var(--brand-text)]" />
-                {location.trim() || 'City, Area'}
+                {location.trim() ? translateLocation(location.trim(), lang) : tr('City, Area', 'শহর, এলাকা')}
               </span>
               <span className="inline-flex shrink-0 items-center gap-0.5 font-bold text-[var(--brand-text)]">
-                <BadgeCheck className="h-3.5 w-3.5" /> Verified
+                <BadgeCheck className="h-3.5 w-3.5" /> {tr('Verified', 'ভেরিফায়েড')}
               </span>
             </div>
           </div>
@@ -365,24 +373,28 @@ export function ListingForm({ mode, initialListing }: ListingFormProps) {
         {/* Helpful Seller Tips Panel */}
         <div className="panel-forest mt-auto rounded-2xl p-4 text-white">
           <div className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#F6CA70]">
-            Listing Checklist
+            {tr('Listing Checklist', 'লিস্টিং চেকলিস্ট')}
           </div>
           <ul className="mt-2 space-y-1.5 text-xs text-[#A9C4BC]">
-            <li className={images.length > 0 ? 'text-[#5CE0C1] font-semibold' : ''}>
-              {images.length > 0 ? '✓' : '○'} Bright cover photo uploaded ({images.length}/6)
+            <li className={images.length > 0 ? 'font-semibold text-[#5CE0C1]' : ''}>
+              {images.length > 0 ? '✓' : '○'}{' '}
+              {tr(`Bright cover photo uploaded (${images.length}/6)`, `পরিষ্কার ছবি আপলোড (${num(images.length)}/৬)`)}
             </li>
-            <li className={title.trim().length >= 4 ? 'text-[#5CE0C1] font-semibold' : ''}>
-              {title.trim().length >= 4 ? '✓' : '○'} Clear title with model &amp; specs
+            <li className={title.trim().length >= 4 ? 'font-semibold text-[#5CE0C1]' : ''}>
+              {title.trim().length >= 4 ? '✓' : '○'}{' '}
+              {tr('Clear title with model & specs', 'মডেল ও তথ্যসহ শিরোনাম')}
             </li>
-            <li className={numericPrice > 0 ? 'text-[#5CE0C1] font-semibold' : ''}>
-              {numericPrice > 0 ? '✓' : '○'} Realistic BDT price set
+            <li className={numericPrice > 0 ? 'font-semibold text-[#5CE0C1]' : ''}>
+              {numericPrice > 0 ? '✓' : '○'}{' '}
+              {tr('Realistic price set', 'সঠিক দাম নির্ধারণ')}
             </li>
-            <li className={description.trim().length >= 15 ? 'text-[#5CE0C1] font-semibold' : ''}>
-              {description.trim().length >= 15 ? '✓' : '○'} Honest condition description (15+ chars)
+            <li className={description.trim().length >= 15 ? 'font-semibold text-[#5CE0C1]' : ''}>
+              {description.trim().length >= 15 ? '✓' : '○'}{' '}
+              {tr('Honest condition description (15+ chars)', 'পণ্যের অবস্থা বিস্তারিত (১৫+ অক্ষর)')}
             </li>
           </ul>
           <div className="mt-3 border-t border-white/10 pt-2.5 text-[11px] text-[#A9C4BC]">
-            Posting as <strong className="text-white">{user?.businessName || user?.name}</strong>
+            {tr('Posting as', 'পোস্ট হচ্ছে:')} <strong className="text-white">{user?.businessName || user?.name}</strong>
           </div>
         </div>
       </div>

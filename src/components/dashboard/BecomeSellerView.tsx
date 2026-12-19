@@ -7,12 +7,14 @@ import { BadgeCheck, Clock, ShieldCheck, Store, Upload, XCircle } from 'lucide-r
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/components/providers/AuthProvider';
+import { useLanguage } from '@/components/providers/LanguageProvider';
 import { apiFetch, uploadFileToServer } from '@/lib/api';
 import type { SellerApplication } from '@/types';
 
 export function BecomeSellerView({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const { user, isLoading, refreshUser } = useAuth();
+  const { tr } = useLanguage();
 
   const [existingApp, setExistingApp] = useState<SellerApplication | null>(null);
   const [fetching, setFetching] = useState(false);
@@ -88,44 +90,47 @@ export function BecomeSellerView({ embedded = false }: { embedded?: boolean }) {
         <div className="panel-forest flex flex-col justify-between rounded-[22px] p-6 text-white shadow-[var(--shadow-card)] sm:p-7">
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[#32C2A2]/30 bg-[#32C2A2]/15 px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider text-[#5CE0C1]">
-              <Store className="h-3.5 w-3.5" /> Seller Onboarding
+              <Store className="h-3.5 w-3.5" /> {tr('Seller Onboarding', 'সেলার অনবোর্ডিং')}
             </div>
             <h2 className="font-display mt-4 text-2xl font-extrabold leading-tight tracking-tight sm:text-[26px]">
-              Sell with trust across Bangladesh.
+              {tr('Sell with trust across Bangladesh.', 'পুরো বাংলাদেশে আস্থার সাথে বিক্রি করুন।')}
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-[#A9C4BC]">
-              Verified sellers unlock listing creation, live sales analytics, direct buyer chat, and instant payout tracking.
+              {tr(
+                'Verified sellers unlock listing creation, live sales analytics, direct buyer chat, and instant payout tracking.',
+                'ভেরিফায়েড সেলাররা পাবেন লিস্টিং পোস্ট, লাইভ বিক্রির হিসাব, ক্রেতার সাথে চ্যাট ও নিরাপদ পেমেন্ট ট্র্যাকিং।',
+              )}
             </p>
 
             <ul className="mt-6 space-y-3 border-t border-white/10 pt-5 text-xs text-[#D5E6E1]">
               <li className="flex items-start gap-2.5">
                 <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#32C2A2]/20 text-[10px] font-extrabold text-[#5CE0C1]">1</span>
-                <span>Submit your store name, category plans, and NID document.</span>
+                <span>{tr('Submit your store name, category plans, and NID document.', 'স্টোরের নাম, ব্যবসার বিবরণ ও এনআইডি আপলোড করুন।')}</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#32C2A2]/20 text-[10px] font-extrabold text-[#5CE0C1]">2</span>
-                <span>Platform admins review applications quickly to prevent scams.</span>
+                <span>{tr('Platform admins review applications quickly to prevent scams.', 'প্রতারণা রোধে অ্যাডমিন দ্রুত আবেদন যাচাই করবেন।')}</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#F2B142]/25 text-[10px] font-extrabold text-[#F6CA70]">3</span>
-                <span>Start listing items and receiving protected Stripe / SSLCommerz orders.</span>
+                <span>{tr('Start listing items and receiving protected Stripe / SSLCommerz orders.', 'পণ্য লিস্ট করে নিরাপদ Stripe ও SSLCommerz অর্ডার নিন।')}</span>
               </li>
             </ul>
           </div>
 
           <div className="mt-6 flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.06] p-3.5 text-xs text-[#A9C4BC]">
             <ShieldCheck className="h-4 w-4 shrink-0 text-[#5CE0C1]" />
-            <span>Your NID is strictly private and visible only to platform admins.</span>
+            <span>{tr('Your NID is strictly private and visible only to platform admins.', 'আপনার এনআইডি শুধুমাত্র অ্যাডমিন দেখতে পারবেন।')}</span>
           </div>
         </div>
 
         {/* Right Application Card */}
         <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] sm:p-7">
           <h3 className="font-display text-lg font-extrabold text-[var(--ink)]">
-            Seller Verification Application
+            {tr('Seller Verification Application', 'সেলার ভেরিফিকেশন আবেদন')}
           </h3>
           <p className="mt-1 text-xs text-[var(--muted)]">
-            Complete the form below to request Verified Seller privileges.
+            {tr('Complete the form below to request Verified Seller privileges.', 'ভেরিফায়েড সেলার হতে নিচের ফর্মটি পূরণ করুন।')}
           </p>
 
           {isLoading || fetching ? (
@@ -188,46 +193,49 @@ export function BecomeSellerView({ embedded = false }: { embedded?: boolean }) {
 
               <div>
                 <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                  Business / Store Name *
+                  {tr('Business / Store Name *', 'দোকান / ব্যবসার নাম *')}
                 </label>
                 <input
                   required
                   value={businessName}
                   onChange={(e) => setBusinessName(e.target.value)}
-                  placeholder="e.g., Dhanmondi Gadget Hub"
+                  placeholder={tr('e.g., Dhanmondi Gadget Hub', 'যেমন: ধানমন্ডি গ্যাজেট হাব')}
                   className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                  Business Description *
+                  {tr('Business Description *', 'ব্যবসার বিবরণ *')}
                 </label>
                 <textarea
                   required
                   rows={4}
                   value={businessDescription}
                   onChange={(e) => setBusinessDescription(e.target.value)}
-                  placeholder="Describe the categories, condition quality, and your local delivery coverage..."
+                  placeholder={tr(
+                    'Describe the categories, condition quality, and your local delivery coverage...',
+                    'কোন ধরনের পণ্য বিক্রি করবেন এবং ডেলিভারি এলাকা লিখুন...',
+                  )}
                   className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] p-3 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                  NID Number or Verification Document *
+                  {tr('NID Number or Verification Document *', 'এনআইডি নম্বর বা ভেরিফিকেশন ডকুমেন্ট *')}
                 </label>
                 <div className="mt-1 flex flex-col gap-2 sm:flex-row">
                   <input
                     required
                     value={nidOrDocument}
                     onChange={(e) => setNidOrDocument(e.target.value)}
-                    placeholder="Enter NID number or document URL"
+                    placeholder={tr('Enter NID number or document URL', 'এনআইডি নম্বর বা ডকুমেন্ট লিংক লিখুন')}
                     className="h-10 flex-1 rounded-xl border border-[var(--border)] bg-[var(--band)] px-3.5 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
                   />
                   <label className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-4 text-xs font-bold text-[var(--ink)] hover:border-[var(--brand)]">
                     <Upload className="h-4 w-4 text-[var(--brand-text)]" />
-                    {uploading ? 'Uploading...' : 'Upload NID'}
+                    {uploading ? tr('Uploading...', 'আপলোড হচ্ছে...') : tr('Upload NID', 'এনআইডি আপলোড')}
                     <input
                       type="file"
                       accept="image/*,.pdf"
@@ -240,7 +248,9 @@ export function BecomeSellerView({ embedded = false }: { embedded?: boolean }) {
 
               <div className="flex justify-end border-t border-[var(--border-soft)] pt-4">
                 <Button size="lg" type="submit" disabled={submitting} className="w-full sm:w-auto">
-                  {submitting ? 'Submitting Application...' : 'Submit Seller Application'}
+                  {submitting
+                    ? tr('Submitting Application...', 'আবেদন পাঠানো হচ্ছে...')
+                    : tr('Submit Seller Application', 'আবেদন জমা দিন')}
                 </Button>
               </div>
             </form>

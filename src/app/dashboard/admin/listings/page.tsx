@@ -8,10 +8,12 @@ import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
-import { formatBDT } from '@/lib/utils';
+import { useLanguage } from '@/components/providers/LanguageProvider';
+import { toBanglaDigits, translateCategory, translateLocation } from '@/lib/i18n';
 import type { Category, Listing } from '@/types';
 
 export default function AdminListingsPage() {
+  const { lang, tr, formatPrice } = useLanguage();
   const [listings, setListings] = useState<Listing[]>([]);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
@@ -84,8 +86,11 @@ export default function AdminListingsPage() {
   return (
     <DashboardShell
       roleScope="admin"
-      title="Manage Listings"
-      subtitle="Moderate pending listings, feature high-quality deals, or remove inappropriate items"
+      title={tr('Manage Listings', 'লিস্টিং পরিচালনা')}
+      subtitle={tr(
+        'Moderate pending listings, feature high-quality deals, or remove inappropriate items',
+        'অপেক্ষমাণ লিস্টিং অনুমোদন করুন, ফিচার্ড করুন বা অপ্রাসঙ্গিক পণ্য সরান',
+      )}
     >
       <div className="mb-4 flex flex-wrap items-center gap-2.5">
         <div className="relative min-w-[220px] max-w-md flex-1">
@@ -93,7 +98,7 @@ export default function AdminListingsPage() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search listings by title or location..."
+            placeholder={tr('Search listings by title or location...', 'শিরোনাম বা অবস্থান দিয়ে খুঁজুন...')}
             className="h-10 w-full rounded-full border border-[var(--border)] bg-[var(--surface)] pl-10 pr-4 text-sm text-[var(--ink)] shadow-[var(--shadow-card)] focus:border-[var(--brand)] focus:outline-none"
           />
         </div>
@@ -102,11 +107,11 @@ export default function AdminListingsPage() {
           onChange={(e) => setStatus(e.target.value)}
           className="h-10 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-bold text-[var(--ink)] shadow-[var(--shadow-card)] focus:border-[var(--brand)] focus:outline-none"
         >
-          <option value="">All Statuses</option>
-          <option value="pending">Pending Review</option>
-          <option value="approved">Approved</option>
-          <option value="rejected">Rejected</option>
-          <option value="sold">Sold</option>
+          <option value="">{tr('All Statuses', 'সব স্ট্যাটাস')}</option>
+          <option value="pending">{tr('Pending Review', 'রিভিউতে')}</option>
+          <option value="approved">{tr('Approved', 'অনুমোদিত')}</option>
+          <option value="rejected">{tr('Rejected', 'বাতিলকৃত')}</option>
+          <option value="sold">{tr('Sold', 'বিক্রিত')}</option>
         </select>
       </div>
 
@@ -120,11 +125,11 @@ export default function AdminListingsPage() {
             <table className="w-full min-w-[860px] text-left text-sm tabular-nums">
               <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
                 <tr>
-                  <th className="px-4 py-3.5">Listing</th>
-                  <th className="px-4 py-3.5">Seller</th>
-                  <th className="px-4 py-3.5">Price</th>
-                  <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5 text-right">Moderation</th>
+                  <th className="px-4 py-3.5">{tr('Listing', 'পণ্য')}</th>
+                  <th className="px-4 py-3.5">{tr('Seller', 'সেলার')}</th>
+                  <th className="px-4 py-3.5">{tr('Price', 'দাম')}</th>
+                  <th className="px-4 py-3.5">{tr('Status', 'অবস্থা')}</th>
+                  <th className="px-4 py-3.5 text-right">{tr('Moderation', 'মডারেশন')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-soft)]">
@@ -144,10 +149,10 @@ export default function AdminListingsPage() {
                               {item.title}
                             </div>
                             <div className="text-xs text-[var(--muted)]">
-                              {cat} &middot; {item.location}
+                              {translateCategory(cat, lang)} &middot; {translateLocation(item.location, lang)}
                               {item.featureRequested && (
                                 <span className="ml-2 font-bold text-[var(--accent)]">
-                                  ★ Promo Requested
+                                  ★ {tr('Promo Requested', 'প্রমো অনুরোধ')}
                                 </span>
                               )}
                             </div>
@@ -160,8 +165,8 @@ export default function AdminListingsPage() {
                         </div>
                         <div className="text-[var(--muted)]">{item.sellerId?.email}</div>
                       </td>
-                      <td className="px-4 py-3.5 font-extrabold text-[var(--brand-text)]">
-                        {formatBDT(item.price)}
+                      <td className="font-price px-4 py-3.5 font-extrabold text-[var(--brand-text)]">
+                        {formatPrice(item.price)}
                       </td>
                       <td className="px-4 py-3.5">
                         <StatusBadge status={item.status} />

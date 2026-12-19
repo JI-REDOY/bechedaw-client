@@ -8,9 +8,13 @@ import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { apiFetch } from '@/lib/api';
+import { useLanguage } from '@/components/providers/LanguageProvider';
+import { toBanglaDigits } from '@/lib/i18n';
 import type { SellerApplication, User } from '@/types';
 
 export default function AdminSellersPage() {
+  const { lang, tr } = useLanguage();
+  const num = (v: number) => (lang === 'bn' ? toBanglaDigits(v) : String(v));
   const [tab, setTab] = useState<'applications' | 'sellers'>('applications');
   const [statusFilter, setStatusFilter] = useState('');
   const [applications, setApplications] = useState<SellerApplication[]>([]);
@@ -86,8 +90,11 @@ export default function AdminSellersPage() {
   return (
     <DashboardShell
       roleScope="admin"
-      title="Manage Sellers & Applications"
-      subtitle="Review pending seller NID applications, approve/reject accounts, or suspend sellers"
+      title={tr('Manage Sellers & Applications', 'সেলার ও আবেদন পরিচালনা')}
+      subtitle={tr(
+        'Review pending seller NID applications, approve/reject accounts, or suspend sellers',
+        'সেলার এনআইডি আবেদন যাচাই, অনুমোদন বা স্থগিত করুন',
+      )}
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
         <div className="inline-flex rounded-full border border-[var(--border-soft)] bg-[var(--surface)] p-1 shadow-[var(--shadow-card)]">
@@ -100,7 +107,7 @@ export default function AdminSellersPage() {
                 : 'text-[var(--muted)] hover:text-[var(--ink)]'
             }`}
           >
-            Applications ({applications.length})
+            {tr(`Applications (${applications.length})`, `আবেদন (${num(applications.length)})`)}
           </button>
           <button
             type="button"
@@ -111,7 +118,7 @@ export default function AdminSellersPage() {
                 : 'text-[var(--muted)] hover:text-[var(--ink)]'
             }`}
           >
-            All Sellers ({sellers.length})
+            {tr(`All Sellers (${sellers.length})`, `সব সেলার (${num(sellers.length)})`)}
           </button>
         </div>
 
@@ -120,10 +127,10 @@ export default function AdminSellersPage() {
           onChange={(e) => setStatusFilter(e.target.value)}
           className="h-10 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-bold text-[var(--ink)] shadow-[var(--shadow-card)] focus:border-[var(--brand)] focus:outline-none"
         >
-          <option value="">All Statuses</option>
-          <option value="pending">Pending</option>
-          <option value="approved">Approved</option>
-          <option value="rejected">Rejected</option>
+          <option value="">{tr('All Statuses', 'সব স্ট্যাটাস')}</option>
+          <option value="pending">{tr('Pending', 'অপেক্ষমাণ')}</option>
+          <option value="approved">{tr('Approved', 'অনুমোদিত')}</option>
+          <option value="rejected">{tr('Rejected', 'বাতিলকৃত')}</option>
         </select>
       </div>
 

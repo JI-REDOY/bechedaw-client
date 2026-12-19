@@ -19,8 +19,9 @@ import { KpiCard, StatusBadge } from '@/components/dashboard/DashboardWidgets';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useTheme } from '@/components/providers/ThemeProvider';
 import { useAuth } from '@/components/providers/AuthProvider';
+import { useLanguage } from '@/components/providers/LanguageProvider';
 import { apiFetch } from '@/lib/api';
-import { formatBDT } from '@/lib/utils';
+import { formatDateLocale, toBanglaDigits } from '@/lib/i18n';
 import type { Order, Review } from '@/types';
 
 interface UserAnalyticsData {
@@ -39,6 +40,8 @@ interface UserAnalyticsData {
 export default function UserDashboardPage() {
   const { theme } = useTheme();
   const { user } = useAuth();
+  const { lang, tr, formatPrice } = useLanguage();
+  const num = (v: number | string) => (lang === 'bn' ? toBanglaDigits(v) : String(v));
   const isDark = theme === 'dark';
   const chartBrand = isDark ? '#32C2A2' : '#136656';
   const chartHoney = isDark ? '#F5BC56' : '#E09A25';
@@ -68,8 +71,11 @@ export default function UserDashboardPage() {
   return (
     <DashboardShell
       roleScope="user"
-      title="Buyer Dashboard Overview"
-      subtitle="Track orders, spending analytics, wishlist price drops & verified reviews"
+      title={tr('Buyer Dashboard Overview', 'ক্রেতা ড্যাশবোর্ড সারসংক্ষেপ')}
+      subtitle={tr(
+        'Track orders, spending analytics, wishlist price drops & verified reviews',
+        'অর্ডার, খরচের হিসাব, উইশলিস্ট ও ভেরিফায়েড রিভিউ দেখুন',
+      )}
     >
       {loading ? (
         <div className="space-y-4">
@@ -95,50 +101,50 @@ export default function UserDashboardPage() {
           {/* 4 KPI Cards — 2-col on mobile, 4-col desktop */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-3.5">
             <KpiCard
-              label="Total Orders"
-              value={data?.summary.totalOrders ?? 0}
-              sub={`${data?.summary.activeOrders ?? 0} in progress`}
+              label={tr('Total Orders', 'মোট অর্ডার')}
+              value={num(data?.summary.totalOrders ?? 0)}
+              sub={tr(`${data?.summary.activeOrders ?? 0} in progress`, `${num(data?.summary.activeOrders ?? 0)}টি চলমান`)}
               icon={<ShoppingBag className="h-4 w-4" />}
             />
             <KpiCard
-              label="Total Spent"
-              value={formatBDT(data?.summary.totalSpent ?? 0)}
-              sub={`${data?.summary.deliveredOrders ?? 0} delivered`}
+              label={tr('Total Spent', 'মোট খরচ')}
+              value={formatPrice(data?.summary.totalSpent ?? 0)}
+              sub={tr(`${data?.summary.deliveredOrders ?? 0} delivered`, `${num(data?.summary.deliveredOrders ?? 0)}টি ডেলিভার্ড`)}
               icon={<Wallet className="h-4 w-4" />}
             />
             <KpiCard
-              label="Wishlist Saved"
-              value={data?.summary.wishlistCount ?? 0}
-              sub="Price-drop alerts on"
+              label={tr('Wishlist Saved', 'উইশলিস্ট')}
+              value={num(data?.summary.wishlistCount ?? 0)}
+              sub={tr('Price-drop alerts on', 'দাম কমলে অ্যালার্ট পাবেন')}
               icon={<Heart className="h-4 w-4" />}
             />
             <KpiCard
-              label="Reviews Written"
-              value={data?.recentReviews?.length ?? 0}
-              sub="Verified buyer scores"
+              label={tr('Reviews Written', 'মোট রিভিউ')}
+              value={num(data?.recentReviews?.length ?? 0)}
+              sub={tr('Verified buyer scores', 'ভেরিফায়েড ক্রেতা রিভিউ')}
               icon={<Star className="h-4 w-4" />}
             />
           </div>
 
-          {/* Balanced 2-Col Mid Grid — Spending Trend Left + Orders/Reviews Stacked Right */}
+          {/* Balanced 2-Col Mid Grid */}
           <div className="grid grid-cols-1 gap-4 lg:flex-1 lg:grid-cols-12">
             <div className="flex flex-col rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] sm:p-5 lg:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.09em] text-[var(--muted)]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[var(--honey)]" />
-                    Spending History
+                    {tr('Spending History', 'খরচের ইতিহাস')}
                   </div>
                   <h2 className="font-display text-[15px] font-extrabold text-[var(--ink)] sm:text-base">
-                    Monthly Spending Trend
+                    {tr('Monthly Spending Trend', 'মাসিক খরচের ট্রেন্ড')}
                   </h2>
                 </div>
                 <div className="flex items-center gap-2 text-[10.5px] font-bold tabular-nums">
                   <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[var(--brand-text)]">
-                    {data?.summary.deliveredOrders ?? 0} Delivered
+                    {num(data?.summary.deliveredOrders ?? 0)} {tr('Delivered', 'ডেলিভার্ড')}
                   </span>
                   <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[var(--accent)]">
-                    {data?.summary.activeOrders ?? 0} Active
+                    {num(data?.summary.activeOrders ?? 0)} {tr('Active', 'চলমান')}
                   </span>
                 </div>
               </div>
@@ -156,11 +162,11 @@ export default function UserDashboardPage() {
                       <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} vertical={false} />
                       <XAxis dataKey="label" tick={{ fontSize: 11, fill: chartTick }} axisLine={false} tickLine={false} />
                       <YAxis tick={{ fontSize: 11, fill: chartTick }} axisLine={false} tickLine={false} />
-                      <Tooltip contentStyle={tooltipStyle} formatter={(val: number) => formatBDT(val)} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(val: number) => formatPrice(val)} />
                       <Area
                         type="monotone"
                         dataKey="spent"
-                        name="Spent"
+                        name={tr('Spent', 'খরচ')}
                         stroke={chartBrand}
                         strokeWidth={2.5}
                         fill="url(#buyerSpendGrad)"
@@ -180,13 +186,16 @@ export default function UserDashboardPage() {
                       <CartesianGrid strokeDasharray="3 3" stroke={chartGrid} vertical={false} />
                       <XAxis dataKey="label" tick={{ fontSize: 11, fill: chartTick }} axisLine={false} tickLine={false} />
                       <YAxis tick={{ fontSize: 11, fill: chartTick }} axisLine={false} tickLine={false} />
-                      <Tooltip contentStyle={tooltipStyle} formatter={(val: number) => formatBDT(val)} />
-                      <Bar dataKey="spent" name="Spent" fill="url(#buyerSingleBar)" radius={[12, 12, 0, 0]} maxBarSize={68} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={(val: number) => formatPrice(val)} />
+                      <Bar dataKey="spent" name={tr('Spent', 'খরচ')} fill="url(#buyerSingleBar)" radius={[12, 12, 0, 0]} maxBarSize={68} />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
                   <div className="flex h-full items-center justify-center rounded-2xl bg-[var(--band)] p-6 text-center text-xs font-medium text-[var(--muted)]">
-                    No completed spending history yet. Place your first order to unlock trends!
+                    {tr(
+                      'No completed spending history yet. Place your first order to unlock trends!',
+                      'এখনো কোনো খরচের ইতিহাস নেই। প্রথম অর্ডার করলে গ্রাফ এখানে দেখা যাবে!',
+                    )}
                   </div>
                 )}
               </div>
@@ -197,19 +206,19 @@ export default function UserDashboardPage() {
               <div className="flex flex-1 flex-col rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] sm:p-5">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="font-display text-[15px] font-extrabold text-[var(--ink)]">
-                    Recent Orders
+                    {tr('Recent Orders', 'সাম্প্রতিক অর্ডার')}
                   </h2>
                   <Link
                     href="/dashboard/user/orders"
                     className="text-xs font-bold text-[var(--brand-text)] hover:underline"
                   >
-                    View all &rarr;
+                    {tr('View all →', 'সব দেখুন →')}
                   </Link>
                 </div>
                 <div className="mt-2.5 flex-1 space-y-2 overflow-y-auto thin-scroll">
                   {!data?.recentOrders?.length ? (
                     <div className="flex h-full min-h-[100px] items-center justify-center rounded-xl bg-[var(--band)] px-4 text-center text-xs text-[var(--muted)]">
-                      You have not placed any orders yet.
+                      {tr('You have not placed any orders yet.', 'আপনি এখনো কোনো অর্ডার করেননি।')}
                     </div>
                   ) : (
                     data.recentOrders.slice(0, 3).map((o) => (
@@ -222,8 +231,8 @@ export default function UserDashboardPage() {
                           <div className="truncate text-xs font-bold text-[var(--ink)]">
                             {o.listingSnapshot?.title}
                           </div>
-                          <div className="text-[10.5px] text-[var(--muted)] tabular-nums">
-                            {formatBDT(o.amount)} &middot; {new Date(o.createdAt).toLocaleDateString()}
+                          <div className="font-price text-[10.5px] text-[var(--muted)]">
+                            {formatPrice(o.amount)} &middot; {formatDateLocale(o.createdAt, lang)}
                           </div>
                         </div>
                         <StatusBadge status={o.status} />
@@ -237,19 +246,19 @@ export default function UserDashboardPage() {
               <div className="flex flex-1 flex-col rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] sm:p-5">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="font-display text-[15px] font-extrabold text-[var(--ink)]">
-                    Recent Reviews
+                    {tr('Recent Reviews', 'সাম্প্রতিক রিভিউ')}
                   </h2>
                   <Link
                     href="/dashboard/user/reviews"
                     className="text-xs font-bold text-[var(--brand-text)] hover:underline"
                   >
-                    Manage &rarr;
+                    {tr('Manage →', 'দেখুন →')}
                   </Link>
                 </div>
                 <div className="mt-2.5 flex-1 space-y-2 overflow-y-auto thin-scroll">
                   {!data?.recentReviews?.length ? (
                     <div className="flex h-full min-h-[96px] items-center justify-center rounded-xl bg-[var(--band)] px-4 text-center text-xs text-[var(--muted)]">
-                      Delivered orders can be reviewed here.
+                      {tr('Delivered orders can be reviewed here.', 'ডেলিভার্ড অর্ডারগুলোর রিভিউ এখানে থাকবে।')}
                     </div>
                   ) : (
                     data.recentReviews.slice(0, 2).map((r) => (
@@ -259,7 +268,7 @@ export default function UserDashboardPage() {
                       >
                         <div className="flex items-center justify-between gap-2 text-xs">
                           <span className="truncate font-bold text-[var(--ink)]">
-                            {r.listingId?.title || 'Purchased Item'}
+                            {r.listingId?.title || tr('Purchased Item', 'কেনা পণ্য')}
                           </span>
                           <span className="shrink-0 font-bold text-[var(--honey)]">
                             {'★'.repeat(r.rating)}
@@ -288,10 +297,12 @@ export default function UserDashboardPage() {
                 </span>
                 <div className="min-w-0">
                   <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#F6CA70]">
-                    {isApprovedSeller ? 'Seller Studio' : 'Start Earning'}
+                    {isApprovedSeller ? tr('Seller Studio', 'সেলার স্টুডিও') : tr('Start Earning', 'আয় শুরু করুন')}
                   </div>
                   <div className="font-display truncate text-sm font-extrabold">
-                    {isApprovedSeller ? 'Switch to Seller Dashboard' : 'Upgrade to Verified Seller'}
+                    {isApprovedSeller
+                      ? tr('Switch to Seller Dashboard', 'সেলার ড্যাশবোর্ডে যান')
+                      : tr('Upgrade to Verified Seller', 'ভেরিফায়েড সেলার হোন')}
                   </div>
                 </div>
               </div>
@@ -310,10 +321,10 @@ export default function UserDashboardPage() {
                 </span>
                 <div className="min-w-0">
                   <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--muted)]">
-                    Marketplace
+                    {tr('Marketplace', 'মার্কেটপ্লেস')}
                   </div>
                   <div className="font-display truncate text-sm font-extrabold text-[var(--ink)]">
-                    Browse Verified Local Deals
+                    {tr('Browse Verified Local Deals', 'ভেরিফায়েড লোকাল ডিল দেখুন')}
                   </div>
                 </div>
               </div>
