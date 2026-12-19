@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { motion } from 'framer-motion';
 import { BrandLogo } from './BrandLogo';
 import { ThemeToggle } from './ThemeToggle';
 import { LanguageToggle } from './LanguageToggle';
@@ -144,9 +145,9 @@ export function Navbar() {
             <BrandLogo size="sm" className="inline-flex lg:hidden" />
           </div>
 
-          {/* Center: Floating Pill Nav (Desktop) */}
+          {/* Center: Floating Pill Nav (Desktop) with unmistakable animated active pill */}
           <nav
-            className="hidden items-center gap-1 justify-self-center rounded-full border border-[var(--border-soft)] bg-[var(--surface-soft)] p-1 lg:flex"
+            className="hidden items-center gap-0.5 justify-self-center rounded-full border border-[var(--border)] bg-[var(--surface-soft)] p-1 lg:flex"
             aria-label="Primary Navigation"
           >
             {NAV_ITEMS.map((item) => {
@@ -157,14 +158,27 @@ export function Navbar() {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    'whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-all duration-150',
+                    'relative whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-bold transition-colors duration-150',
                     lang === 'bn' && 'text-[13.5px]',
                     active
-                      ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]'
+                      ? 'text-[var(--brand-ink)]'
                       : 'text-[var(--muted)] hover:text-[var(--ink)]',
                   )}
                 >
-                  {t(item.labelKey)}
+                  {active && (
+                    <motion.span
+                      layoutId="navbar-active-pill"
+                      transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                      className="absolute inset-0 rounded-full bg-[var(--brand)] shadow-xs"
+                    />
+                  )}
+                  <motion.span
+                    whileHover={{ y: active ? 0 : -1 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="relative z-10 inline-block"
+                  >
+                    {t(item.labelKey)}
+                  </motion.span>
                 </Link>
               );
             })}
@@ -415,7 +429,7 @@ export function Navbar() {
                     className={cn(
                       'block rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors',
                       active
-                        ? 'bg-[var(--brand-soft)] text-[var(--brand-text)]'
+                        ? 'bg-[var(--brand)] text-[var(--brand-ink)]'
                         : 'text-[var(--ink)] hover:bg-[var(--surface-soft)]',
                     )}
                   >
