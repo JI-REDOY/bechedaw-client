@@ -18,7 +18,13 @@ const CONDITION_KEY: Record<string, MessageKey> = {
   refurbished: 'condRefurbished',
 };
 
-export function ListingCard({ listing }: { listing: Listing }) {
+export function ListingCard({
+  listing,
+  compact = false,
+}: {
+  listing: Listing;
+  compact?: boolean;
+}) {
   const { user, refreshUser } = useAuth();
   const { lang, t } = useLanguage();
   const initialSaved = Boolean(user?.wishlist?.includes(listing._id));
@@ -84,8 +90,17 @@ export function ListingCard({ listing }: { listing: Listing }) {
     : `/listings/${listing._id}`;
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-[15px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--brand)]/35 hover:shadow-[var(--shadow-float)] sm:rounded-[22px]">
-      <Link href={`/listings/${listing._id}`} className="relative block aspect-[4/3] w-full overflow-hidden bg-[var(--surface-soft)]">
+    <article
+      className={`group flex h-full flex-col overflow-hidden rounded-[15px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--brand)]/35 hover:shadow-[var(--shadow-float)] ${
+        compact ? 'sm:rounded-[18px]' : 'sm:rounded-[22px]'
+      }`}
+    >
+      <Link
+        href={`/listings/${listing._id}`}
+        className={`relative block w-full overflow-hidden bg-[var(--surface-soft)] ${
+          compact ? 'aspect-[4/3] lg:aspect-auto lg:h-[132px] xl:h-[146px]' : 'aspect-[4/3]'
+        }`}
+      >
         <img
           src={coverImage}
           alt={listing.title}
@@ -118,36 +133,50 @@ export function ListingCard({ listing }: { listing: Listing }) {
         </button>
       </Link>
 
-      <div className="flex flex-1 flex-col p-2.5 sm:p-[15px]">
+      <div className={`flex flex-1 flex-col ${compact ? 'p-2.5 lg:p-3' : 'p-2.5 sm:p-[15px]'}`}>
         <div className="flex items-baseline justify-between gap-1.5">
           <div className="min-w-0 tabular-nums">
-            <span className="text-[14px] font-extrabold tracking-[-0.025em] text-[var(--ink)] sm:text-[18px]">
+            <span
+              className={`font-extrabold tracking-[-0.025em] text-[var(--ink)] ${
+                compact ? 'text-[14px] sm:text-[16px]' : 'text-[14px] sm:text-[18px]'
+              }`}
+            >
               {formatBDTLocale(listing.price, lang)}
             </span>
             {hasPriceDrop && listing.previousPrice && (
-              <span className="ml-1.5 hidden text-[11.5px] font-medium text-[var(--subtle)] line-through sm:inline">
+              <span className="ml-1.5 hidden text-[11px] font-medium text-[var(--subtle)] line-through sm:inline">
                 {formatBDTLocale(listing.previousPrice, lang)}
               </span>
             )}
           </div>
-          <span className="hidden shrink-0 truncate text-[11px] font-bold text-[var(--brand-text)] sm:inline">
+          <span className="hidden shrink-0 truncate text-[10.5px] font-bold text-[var(--brand-text)] sm:inline">
             {categoryName}
           </span>
         </div>
 
         <Link href={`/listings/${listing._id}`}>
-          <h3 className="mt-1 line-clamp-1 text-[12px] font-bold leading-snug text-[var(--ink)] transition-colors group-hover:text-[var(--brand-text)] sm:mt-1.5 sm:text-[14px]">
+          <h3
+            className={`line-clamp-1 font-bold leading-snug text-[var(--ink)] transition-colors group-hover:text-[var(--brand-text)] ${
+              compact ? 'mt-1 text-[12px] sm:text-[13.5px]' : 'mt-1 text-[12px] sm:mt-1.5 sm:text-[14px]'
+            }`}
+          >
             {listing.title}
           </h3>
         </Link>
 
-        <p className="mt-1 hidden line-clamp-2 text-[12px] leading-[1.48] text-[var(--muted)] sm:block">
-          {listing.description}
-        </p>
+        {!compact && (
+          <p className="mt-1 hidden line-clamp-2 text-[12px] leading-[1.48] text-[var(--muted)] sm:block">
+            {listing.description}
+          </p>
+        )}
 
-        <div className="mt-auto pt-2 sm:pt-3">
-          <div className="mb-1.5 h-px bg-[var(--border-soft)] sm:mb-2.5" />
-          <div className="mb-2 flex items-center justify-between gap-1.5 text-[9.5px] text-[var(--muted)] sm:mb-2.5 sm:text-[11.5px]">
+        <div className={`mt-auto ${compact ? 'pt-1.5 lg:pt-2' : 'pt-2 sm:pt-3'}`}>
+          <div className={`h-px bg-[var(--border-soft)] ${compact ? 'mb-1.5' : 'mb-1.5 sm:mb-2.5'}`} />
+          <div
+            className={`flex items-center justify-between gap-1.5 text-[9.5px] text-[var(--muted)] ${
+              compact ? 'mb-1.5 sm:text-[11px]' : 'mb-2 sm:mb-2.5 sm:text-[11.5px]'
+            }`}
+          >
             <span className="min-w-0 truncate">{listing.location}</span>
             {listing.sellerId?.sellerStatus === 'approved' && (
               <span className="shrink-0 font-bold text-[var(--brand-text)]">
@@ -156,10 +185,20 @@ export function ListingCard({ listing }: { listing: Listing }) {
             )}
           </div>
 
-          <div className="grid grid-cols-[1fr_30px] gap-1.5 sm:grid-cols-[1fr_38px] sm:gap-[7px]">
+          <div
+            className={`grid gap-1.5 ${
+              compact
+                ? 'grid-cols-[1fr_30px] lg:grid-cols-[1fr_32px]'
+                : 'grid-cols-[1fr_30px] sm:grid-cols-[1fr_38px] sm:gap-[7px]'
+            }`}
+          >
             <Link
               href={`/listings/${listing._id}`}
-              className="flex h-[30px] items-center justify-center rounded-[8px] border border-[var(--border-soft)] bg-[var(--surface-soft)] text-[10.5px] font-bold text-[var(--ink)] transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand)] hover:text-[var(--brand-ink)] sm:h-[36px] sm:rounded-[10px] sm:text-[12px]"
+              className={`flex items-center justify-center rounded-[8px] border border-[var(--border-soft)] bg-[var(--surface-soft)] font-bold text-[var(--ink)] transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand)] hover:text-[var(--brand-ink)] ${
+                compact
+                  ? 'h-[30px] text-[10.5px] lg:h-[32px] lg:rounded-[9px] lg:text-[11.5px]'
+                  : 'h-[30px] text-[10.5px] sm:h-[36px] sm:rounded-[10px] sm:text-[12px]'
+              }`}
             >
               {t('viewDetails')}
             </Link>
@@ -167,9 +206,13 @@ export function ListingCard({ listing }: { listing: Listing }) {
               href={chatHref}
               title={t('askSeller')}
               aria-label={t('askSeller')}
-              className="flex h-[30px] items-center justify-center rounded-[8px] border border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--brand-text)] transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] sm:h-[36px] sm:rounded-[10px]"
+              className={`flex items-center justify-center rounded-[8px] border border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--brand-text)] transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand-soft)] ${
+                compact
+                  ? 'h-[30px] lg:h-[32px] lg:rounded-[9px]'
+                  : 'h-[30px] sm:h-[36px] sm:rounded-[10px]'
+              }`}
             >
-              <MessageSquare className="h-3.5 w-3.5 sm:h-[15px] sm:w-[15px]" />
+              <MessageSquare className="h-3.5 w-3.5" />
             </Link>
           </div>
         </div>
