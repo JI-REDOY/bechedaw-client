@@ -9,14 +9,38 @@ import { BrandLogo } from '@/components/shared/BrandLogo';
 import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { LanguageToggle } from '@/components/shared/LanguageToggle';
 import { Button } from '@/components/ui/Button';
-import { authClient, fetchAndStoreJwt, setStoredJwt } from '@/lib/auth-client';
+import { authClient, setStoredJwt } from '@/lib/auth-client';
 import { useAuth } from '@/components/providers/AuthProvider';
+import type { UserRole } from '@/types';
 
 const DEMO_ACCOUNTS = [
   { label: 'Admin', email: 'admin@bechedaw.com', pass: 'Admin123' },
   { label: 'Seller', email: 'seller@bechedaw.com', pass: 'Seller123' },
   { label: 'Buyer', email: 'buyer@bechedaw.com', pass: 'Buyer123' },
 ];
+
+function getRoleDefaultDashboard(role: UserRole): string {
+  if (role === 'admin') return '/dashboard/admin';
+  if (role === 'seller') return '/dashboard/seller';
+  return '/dashboard/user';
+}
+
+function getSafePostLoginPath(nextPath: string | null, role: UserRole): string {
+  const fallback = getRoleDefaultDashboard(role);
+  if (!nextPath || !nextPath.startsWith('/') || nextPath.startsWith('//')) {
+    return fallback;
+  }
+  if (nextPath.startsWith('/dashboard/admin') && role !== 'admin') {
+    return fallback;
+  }
+  if (nextPath.startsWith('/dashboard/seller') && role !== 'seller' && role !== 'admin') {
+    return fallback;
+  }
+  if (nextPath === '/dashboard/user' && role !== 'user') {
+    return fallback;
+  }
+  return nextPath;
+}
 
 function LoginFormInner() {
   const router = useRouter();
@@ -49,7 +73,6 @@ function LoginFormInner() {
         return;
       }
 
-      await fetchAndStoreJwt();
       const freshUser = await refreshUser();
 
       if (!freshUser) {
@@ -58,15 +81,7 @@ function LoginFormInner() {
       }
 
       toast.success(`Welcome back, ${freshUser.name}!`);
-      if (nextPath) {
-        router.push(nextPath);
-      } else if (freshUser.role === 'admin') {
-        router.push('/dashboard/admin');
-      } else if (freshUser.role === 'seller') {
-        router.push('/dashboard/seller');
-      } else {
-        router.push('/dashboard/user');
-      }
+      router.replace(getSafePostLoginPath(nextPath, freshUser.role));
     } catch {
       toast.error('Login failed. Please verify your credentials.');
     } finally {

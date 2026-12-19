@@ -15,13 +15,13 @@ interface RouteGuardProps {
  * waits until AuthProvider finishes resolving session/JWT before making any redirect decision.
  */
 export function RouteGuard({ children, allowedRoles }: RouteGuardProps) {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, isLoggingOut } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const rolesKey = allowedRoles ? allowedRoles.join(',') : '';
 
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || isLoggingOut) return;
 
     if (!user) {
       router.replace(`/login?next=${encodeURIComponent(pathname)}`);
@@ -34,7 +34,7 @@ export function RouteGuard({ children, allowedRoles }: RouteGuardProps) {
         router.replace('/unauthorized');
       }
     }
-  }, [user, isLoading, rolesKey, router, pathname]);
+  }, [user, isLoading, isLoggingOut, rolesKey, router, pathname]);
 
   if (isLoading) {
     return (

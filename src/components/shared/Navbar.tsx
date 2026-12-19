@@ -100,7 +100,7 @@ export function Navbar() {
     await logout();
     setMenuOpen(false);
     toast.success('Signed out successfully');
-    router.push('/');
+    router.replace('/');
   };
 
   const markAllRead = async () => {

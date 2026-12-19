@@ -135,7 +135,7 @@ function DashboardShellInner({
   const handleLogout = async () => {
     await logout();
     toast.success('Logged out');
-    router.push('/');
+    router.replace('/');
   };
 
   const SidebarContent = (
