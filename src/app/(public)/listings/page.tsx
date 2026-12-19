@@ -2,6 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { motion } from 'framer-motion';
 import { Filter, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ListingCard } from '@/components/listings/ListingCard';
@@ -105,8 +106,8 @@ function BrowseListingsContent() {
   };
 
   const FilterPanel = (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between border-b border-[var(--border-soft)] pb-3">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between border-b border-[var(--border-soft)] pb-2.5">
         <div className="flex items-center gap-2 text-sm font-extrabold text-[var(--ink)]">
           <SlidersHorizontal className="h-4 w-4 text-[var(--brand-text)]" />
           Filters
@@ -122,11 +123,11 @@ function BrowseListingsContent() {
 
       {/* Search */}
       <div>
-        <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+        <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Keyword Search
         </label>
-        <div className="relative mt-2">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
+        <div className="relative mt-1.5">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
           <input
             type="text"
             value={search}
@@ -135,58 +136,67 @@ function BrowseListingsContent() {
               setSearch(e.target.value);
             }}
             placeholder="Title or description..."
-            className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] pl-9 pr-3 text-sm focus:border-[var(--brand)] focus:outline-none"
+            className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] pl-8 pr-3 text-xs font-medium text-[var(--ink)] placeholder:text-[var(--subtle)] focus:border-[var(--brand)] focus:outline-none"
           />
         </div>
       </div>
 
       {/* Category */}
       <div>
-        <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+        <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Category
         </label>
-        <div className="mt-2 space-y-1.5">
+        <div className="mt-1.5 space-y-1">
           <button
             type="button"
             onClick={() => {
               setPage(1);
               setCategory('');
             }}
-            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors cursor-pointer ${
+            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${
               category === ''
-                ? 'bg-[var(--brand-soft)] font-bold text-[var(--brand-text)]'
-                : 'text-[var(--ink)] hover:bg-[var(--band)]'
+                ? 'bg-[var(--brand)] font-bold text-[var(--brand-ink)]'
+                : 'text-[var(--ink)] hover:bg-[var(--surface-soft)]'
             }`}
           >
             <span>All Categories</span>
           </button>
-          {categories.map((cat) => (
-            <button
-              key={cat._id}
-              type="button"
-              onClick={() => {
-                setPage(1);
-                setCategory(cat.slug);
-              }}
-              className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors cursor-pointer ${
-                category === cat.slug || category === cat._id
-                  ? 'bg-[var(--brand-soft)] font-bold text-[var(--brand-text)]'
-                  : 'text-[var(--ink)] hover:bg-[var(--band)]'
-              }`}
-            >
-              <span>{cat.name}</span>
-              <span className="text-xs text-[var(--muted)] tabular-nums">{cat.listingCount ?? 0}</span>
-            </button>
-          ))}
+          {categories.map((cat) => {
+            const isActive = category === cat.slug || category === cat._id;
+            return (
+              <button
+                key={cat._id}
+                type="button"
+                onClick={() => {
+                  setPage(1);
+                  setCategory(cat.slug);
+                }}
+                className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-[var(--brand)] font-bold text-[var(--brand-ink)]'
+                    : 'text-[var(--ink)] hover:bg-[var(--surface-soft)]'
+                }`}
+              >
+                <span>{cat.name}</span>
+                <span
+                  className={`text-[11px] tabular-nums ${
+                    isActive ? 'text-[var(--brand-ink)]/85' : 'text-[var(--muted)]'
+                  }`}
+                >
+                  {cat.listingCount ?? 0}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* Price Range */}
       <div>
-        <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+        <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Price Range (BDT)
         </label>
-        <div className="mt-2 grid grid-cols-2 gap-2">
+        <div className="mt-1.5 grid grid-cols-2 gap-2">
           <input
             type="number"
             min={0}
@@ -196,7 +206,7 @@ function BrowseListingsContent() {
               setMinPrice(e.target.value);
             }}
             placeholder="Min ৳"
-            className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm tabular-nums focus:border-[var(--brand)] focus:outline-none"
+            className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-2.5 text-xs text-[var(--ink)] tabular-nums focus:border-[var(--brand)] focus:outline-none"
           />
           <input
             type="number"
@@ -207,17 +217,17 @@ function BrowseListingsContent() {
               setMaxPrice(e.target.value);
             }}
             placeholder="Max ৳"
-            className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm tabular-nums focus:border-[var(--brand)] focus:outline-none"
+            className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-2.5 text-xs text-[var(--ink)] tabular-nums focus:border-[var(--brand)] focus:outline-none"
           />
         </div>
       </div>
 
       {/* Condition */}
       <div>
-        <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+        <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Condition
         </label>
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
           {CONDITIONS.map((c) => {
             const active = selectedConditions.includes(c.value);
             return (
@@ -225,10 +235,10 @@ function BrowseListingsContent() {
                 key={c.value}
                 type="button"
                 onClick={() => toggleCondition(c.value)}
-                className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition-colors cursor-pointer ${
                   active
-                    ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
-                    : 'border-[var(--border)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)]'
+                    ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)]'
+                    : 'border-[var(--border)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
                 }`}
               >
                 {c.label}
@@ -240,7 +250,7 @@ function BrowseListingsContent() {
 
       {/* Location */}
       <div>
-        <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+        <label className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
           Location
         </label>
         <input
@@ -252,7 +262,7 @@ function BrowseListingsContent() {
             setLocation(e.target.value);
           }}
           placeholder="e.g., Dhaka, Chattogram..."
-          className="mt-2 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm focus:border-[var(--brand)] focus:outline-none"
+          className="mt-1.5 h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-xs text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
         />
         <datalist id="bechedaw-locations">
           {locations.map((loc) => (
@@ -264,21 +274,18 @@ function BrowseListingsContent() {
   );
 
   return (
-    <div className="mx-auto max-w-[1260px] px-4 py-10 sm:px-6 lg:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-6">
-        <div>
-          <div className="text-xs font-extrabold uppercase tracking-wider text-[var(--brand-text)]">
-            Admin-Moderated Marketplace
-          </div>
-          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-[var(--ink)]">
+    <div className="mx-auto max-w-[1260px] px-4 py-6 sm:px-6 lg:flex lg:h-[calc(100vh-74px)] lg:flex-col lg:overflow-hidden lg:px-8 lg:py-4">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-soft)] pb-3">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-[var(--ink)] sm:text-[26px]">
             Browse Verified Listings
           </h1>
-          <p className="mt-1 text-sm text-[var(--muted)] tabular-nums">
+          <span className="text-xs font-semibold text-[var(--muted)] tabular-nums">
             Showing {listings.length} of {meta.total} approved items
-          </p>
+          </span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <Button
             variant="secondary"
             size="sm"
@@ -294,10 +301,10 @@ function BrowseListingsContent() {
               setSort(e.target.value);
             }}
             aria-label="Sort listings"
-            className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 text-sm font-semibold text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
+            className="h-9 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 text-xs font-bold text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none cursor-pointer"
           >
             {SORT_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
+              <option key={o.value} value={o.value} className="bg-[var(--surface)] text-[var(--ink)]">
                 Sort: {o.label}
               </option>
             ))}
@@ -305,23 +312,23 @@ function BrowseListingsContent() {
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* Desktop Sidebar */}
-        <aside className="hidden lg:col-span-3 lg:block">
-          <div className="sticky top-24 rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)]">
+      <div className="mt-4 grid grid-cols-1 gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[264px_1fr]">
+        {/* Desktop Sidebar — fits viewport height cleanly */}
+        <aside className="hidden lg:block lg:h-full lg:min-h-0">
+          <div className="thin-scroll h-full overflow-y-auto rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)]">
             {FilterPanel}
           </div>
         </aside>
 
         {/* Mobile Filter Modal */}
         {mobileFilters && (
-          <div className="fixed inset-0 z-50 flex bg-black/40 lg:hidden">
+          <div className="fixed inset-0 z-50 flex bg-black/50 lg:hidden">
             <div className="h-full w-80 max-w-[85vw] overflow-y-auto bg-[var(--surface)] p-5 shadow-2xl">
               <div className="mb-4 flex justify-end">
                 <button
                   type="button"
                   onClick={() => setMobileFilters(false)}
-                  className="rounded-lg p-1.5 hover:bg-[var(--band)]"
+                  className="rounded-lg p-1.5 hover:bg-[var(--surface-soft)] cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -334,68 +341,81 @@ function BrowseListingsContent() {
           </div>
         )}
 
-        {/* Listings Grid + Pagination */}
-        <div className="lg:col-span-9">
-          {loading ? (
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-5 xl:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <ListingCardSkeleton key={i} />
-              ))}
-            </div>
-          ) : listings.length === 0 ? (
-            <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-14 text-center shadow-[var(--shadow-card)]">
-              <p className="text-lg font-extrabold text-[var(--ink)]">No listings match your filters</p>
-              <p className="mt-1.5 text-sm text-[var(--muted)]">
-                Try broadening your price range, clearing condition pills, or asking Bechedaw AI.
-              </p>
-              <Button className="mt-5" onClick={resetFilters}>
-                Reset All Filters
-              </Button>
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-5 xl:grid-cols-3">
+        {/* Right Column: ONLY cards scroll inside viewport, pagination stays pinned */}
+        <div className="flex flex-col lg:h-full lg:min-h-0">
+          <div className="thin-scroll lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1.5">
+            {loading ? (
+              <div className="grid grid-cols-2 gap-2.5 pb-4 sm:gap-4 xl:grid-cols-3">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <ListingCardSkeleton key={i} />
+                ))}
+              </div>
+            ) : listings.length === 0 ? (
+              <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-14 text-center shadow-[var(--shadow-card)]">
+                <p className="text-lg font-extrabold text-[var(--ink)]">
+                  No listings match your filters
+                </p>
+                <p className="mt-1.5 text-sm text-[var(--muted)]">
+                  Try broadening your price range, clearing condition pills, or asking Bechedaw AI.
+                </p>
+                <Button className="mt-5" onClick={resetFilters}>
+                  Reset All Filters
+                </Button>
+              </div>
+            ) : (
+              <motion.div
+                key={`${page}-${sort}-${category}`}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.24, ease: 'easeOut' }}
+                className="grid grid-cols-2 gap-2.5 pb-4 sm:gap-4 xl:grid-cols-3"
+              >
                 {listings.map((item) => (
                   <ListingCard key={item._id} listing={item} />
                 ))}
-              </div>
+              </motion.div>
+            )}
+          </div>
 
-              {/* Backend Pagination */}
-              {meta.totalPages > 1 && (
-                <div className="mt-10 flex items-center justify-center gap-2 tabular-nums">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={page <= 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+          {/* Pinned Pagination Bar */}
+          {meta.totalPages > 1 && (
+            <div className="mt-2 flex shrink-0 items-center justify-between gap-2 border-t border-[var(--border-soft)] bg-[var(--bg)] pb-1 pt-3 tabular-nums">
+              <span className="hidden text-xs font-semibold text-[var(--muted)] sm:inline">
+                Page {page} of {meta.totalPages}
+              </span>
+              <div className="mx-auto flex items-center gap-1.5 sm:mx-0">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  Previous
+                </Button>
+                {Array.from({ length: meta.totalPages }, (_, i) => i + 1).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setPage(p)}
+                    className={`flex h-9 w-9 items-center justify-center rounded-full border text-xs font-bold transition-all cursor-pointer ${
+                      p === page
+                        ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)] shadow-xs'
+                        : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
+                    }`}
                   >
-                    Previous
-                  </Button>
-                  {Array.from({ length: meta.totalPages }, (_, i) => i + 1).map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => setPage(p)}
-                      className={`flex h-9 w-9 items-center justify-center rounded-lg border text-sm font-bold transition-colors cursor-pointer ${
-                        p === page
-                          ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)]'
-                          : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--brand)]'
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  ))}
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={page >= meta.totalPages}
-                    onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
-                  >
-                    Next
-                  </Button>
-                </div>
-              )}
-            </>
+                    {p}
+                  </button>
+                ))}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={page >= meta.totalPages}
+                  onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
           )}
         </div>
       </div>
@@ -408,7 +428,7 @@ export default function BrowseListingsPage() {
     <Suspense
       fallback={
         <div className="mx-auto max-w-[1260px] px-4 py-12">
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
               <ListingCardSkeleton key={i} />
             ))}
