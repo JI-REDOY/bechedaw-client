@@ -38,10 +38,18 @@ export function RouteGuard({ children, allowedRoles }: RouteGuardProps) {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-9 w-9 animate-spin rounded-full border-3 border-[var(--brand)] border-t-transparent" />
-          <p className="text-sm font-medium text-[var(--muted)]">Verifying your session...</p>
+      <div className="flex min-h-[65vh] items-center justify-center">
+        <div className="flex flex-col items-center gap-3.5">
+          <div className="relative flex h-14 w-14 items-center justify-center">
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 animate-spin rounded-full border-2 border-[var(--border)] border-t-[var(--brand)] border-r-[var(--honey)]"
+            />
+            <span className="h-3 w-3 animate-pulse rounded-full bg-[var(--brand)]" />
+          </div>
+          <p className="text-xs font-bold tracking-wide text-[var(--muted)]">
+            Verifying your session...
+          </p>
         </div>
       </div>
     );

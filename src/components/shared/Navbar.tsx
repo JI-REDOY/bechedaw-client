@@ -17,7 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { motion } from 'framer-motion';
+import { motion, useScroll, useSpring } from 'framer-motion';
 import { BrandLogo } from './BrandLogo';
 import { ThemeToggle } from './ThemeToggle';
 import { LanguageToggle } from './LanguageToggle';
@@ -43,6 +43,8 @@ export function Navbar() {
   const router = useRouter();
   const { user, isLoading, logout, getDashboardPath } = useAuth();
   const { lang, t } = useLanguage();
+  const { scrollYProgress } = useScroll();
+  const progressScale = useSpring(scrollYProgress, { stiffness: 300, damping: 32, restDelta: 0.001 });
 
   const [searchQuery, setSearchQuery] = useState('');
   const [cmdOpen, setCmdOpen] = useState(false);
@@ -492,6 +494,13 @@ export function Navbar() {
             )}
           </div>
         )}
+
+        {/* Whisper-thin emerald scroll progress hairline */}
+        <motion.span
+          aria-hidden="true"
+          style={{ scaleX: progressScale }}
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left bg-gradient-to-r from-[var(--brand)] via-[var(--brand)] to-[var(--honey)] opacity-85"
+        />
       </header>
 
       <CommandSearchModal open={cmdOpen} onClose={() => setCmdOpen(false)} />
