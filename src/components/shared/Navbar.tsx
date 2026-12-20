@@ -173,7 +173,7 @@ export function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-40 h-[62px] border-b border-[var(--border-soft)] bg-[var(--nav-bg)] backdrop-blur-xl lg:h-[74px]">
-        <div className="mx-auto grid h-full max-w-[1260px] grid-cols-[1fr_auto] items-center gap-3 px-4 sm:px-6 lg:grid-cols-[auto_1fr_auto] lg:gap-4 lg:px-8">
+        <div className="mx-auto grid h-full max-w-[1260px] grid-cols-[1fr_auto] items-center gap-1.5 px-2.5 sm:gap-3 sm:px-6 lg:grid-cols-[auto_1fr_auto] lg:gap-4 lg:px-8">
           {/* Left: Logo */}
           <div className="justify-self-start">
             <BrandLogo size="md" className="hidden lg:inline-flex" />
@@ -225,7 +225,7 @@ export function Navbar() {
           </nav>
 
           {/* Right: Compact Search + Language + Theme + Auth/Profile */}
-          <div className="flex items-center gap-2 justify-self-end">
+          <div className="flex items-center gap-1 justify-self-end sm:gap-2">
             {/* Compact Command Search Button (Desktop) */}
             <button
               type="button"

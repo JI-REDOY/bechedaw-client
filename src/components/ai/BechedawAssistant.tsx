@@ -158,7 +158,7 @@ export function BechedawAssistant() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open Bechedaw AI Shopping Assistant"
-          className="fixed bottom-[calc(0.9rem+env(safe-area-inset-bottom))] right-3.5 z-40 flex items-center gap-1.5 rounded-full bg-[var(--brand)] px-3 py-2 text-[11.5px] font-bold text-[var(--brand-ink)] shadow-[var(--shadow-float)] transition-transform duration-150 hover:-translate-y-0.5 hover:bg-[var(--brand-dark)] active:scale-95 sm:bottom-4 sm:right-4 sm:px-3.5 sm:text-[12px] cursor-pointer"
+          className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-3.5 z-40 flex items-center gap-1.5 rounded-full bg-[var(--brand)] px-3 py-2 text-[11.5px] font-bold text-[var(--brand-ink)] ring-2 ring-white/90 shadow-[0_8px_24px_-4px_rgba(6,28,22,0.45)] transition-transform duration-150 hover:-translate-y-0.5 hover:bg-[var(--brand-dark)] active:scale-95 dark:ring-[#0B1211]/90 sm:bottom-4 sm:right-4 sm:px-3.5 sm:text-[12px] cursor-pointer"
         >
           <Sparkles className="h-4 w-4 shrink-0 text-[var(--honey)]" />
           <span className="max-[350px]:hidden">Bechedaw AI</span>
