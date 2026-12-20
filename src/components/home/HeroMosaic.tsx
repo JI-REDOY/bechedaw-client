@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import {
   formatBDTLocale,
@@ -83,8 +83,8 @@ function toTile(item: Listing, idxFallback: number): HeroTileData {
     condition: item.condition || 'used',
     href: `/listings/${item._id}`,
     sellerShop: seller?.businessName || seller?.name || undefined,
-    sellerRating: typeof item.sellerRating === 'number' ? item.sellerRating : null,
-    sellerReviewCount: typeof item.sellerReviewCount === 'number' ? item.sellerReviewCount : 0,
+    sellerRating: typeof item.sellerRating === 'number' ? item.sellerRating : item.sellerRating === null ? null : undefined,
+    sellerReviewCount: typeof item.sellerReviewCount === 'number' ? item.sellerReviewCount : undefined,
   };
 }
 
@@ -146,8 +146,8 @@ export function HeroMosaic({ listings, trustScore }: HeroMosaicProps) {
         href: match ? `/listings/${match._id}` : tile.href,
         condition: match?.condition || tile.condition,
         sellerShop: seller?.businessName || seller?.name || undefined,
-        sellerRating: typeof match?.sellerRating === 'number' ? match.sellerRating : null,
-        sellerReviewCount: typeof match?.sellerReviewCount === 'number' ? match.sellerReviewCount : 0,
+        sellerRating: typeof match?.sellerRating === 'number' ? match.sellerRating : match?.sellerRating === null ? null : undefined,
+        sellerReviewCount: typeof match?.sellerReviewCount === 'number' ? match.sellerReviewCount : undefined,
       };
     });
 
@@ -272,36 +272,45 @@ export function HeroMosaic({ listings, trustScore }: HeroMosaicProps) {
       ? t('heroBadge')
       : `${lang === 'bn' ? 'ভেরিফায়েড' : 'Verified'} · ${translateCondition(mainTile.condition, lang)}`;
 
-  const mainReviewCount = mainTile.sellerReviewCount ?? 0;
-  const mainSellerRating = mainTile.sellerRating ?? null;
+  const mainReviewCount = mainTile.sellerReviewCount;
+  const mainSellerRating = mainTile.sellerRating;
   const mainShopName = mainTile.sellerShop;
 
-  const hasShopReviews = mainReviewCount > 0 && mainSellerRating !== null;
+  const hasShopReviews =
+    typeof mainReviewCount === 'number' && mainReviewCount > 0 && typeof mainSellerRating === 'number';
+  const explicitZeroReviews = mainReviewCount === 0 && Boolean(mainShopName);
+
+  const effectiveStars = hasShopReviews
+    ? mainSellerRating
+    : explicitZeroReviews
+      ? 0
+      : trustScore && trustScore > 0
+        ? trustScore
+        : 4.9;
+
   const formattedScoreTitle = hasShopReviews
     ? lang === 'bn'
-      ? `${formatNumberLocale(Number(mainSellerRating.toFixed(1)), lang)} / ৫ ট্রাস্ট স্কোর`
-      : `${mainSellerRating.toFixed(1)} / 5 Trust Score`
-    : mainShopName
+      ? `${formatNumberLocale(Number(mainSellerRating.toFixed(1)), lang)} / ৫`
+      : `${mainSellerRating.toFixed(1)} / 5`
+    : explicitZeroReviews
       ? lang === 'bn'
         ? 'নতুন ভেরিফায়েড শপ'
         : 'New Verified Shop'
       : trustScore && trustScore > 0
         ? lang === 'bn'
-          ? `${formatNumberLocale(Number(trustScore.toFixed(1)), lang)} / ৫ ট্রাস্ট স্কোর`
-          : `${trustScore.toFixed(1)} / 5 Trust Score`
+          ? `${formatNumberLocale(Number(trustScore.toFixed(1)), lang)} / ৫`
+          : `${trustScore.toFixed(1)} / 5`
         : t('heroScoreTitle');
 
   const formattedScoreSub = hasShopReviews
     ? lang === 'bn'
       ? `${formatNumberLocale(mainReviewCount, lang)} টি রিভিউ${mainShopName ? ` · ${mainShopName}` : ''}`
       : `${mainReviewCount} ${mainReviewCount === 1 ? 'review' : 'reviews'}${mainShopName ? ` · ${mainShopName}` : ''}`
-    : mainShopName
+    : explicitZeroReviews
       ? lang === 'bn'
         ? `এখনো রিভিউ নেই · ${mainShopName}`
         : `No reviews yet · ${mainShopName}`
       : t('heroScoreSub');
-
-  const isRunning = totalSlides > 1 && !paused && tabVisible && !prefersReducedMotion;
 
   return (
     <motion.div
@@ -380,23 +389,6 @@ export function HeroMosaic({ listings, trustScore }: HeroMosaicProps) {
           </div>
         )}
 
-        {/* Thin 5s auto-swap progress indicator along bottom edge */}
-        {totalSlides > 1 && !prefersReducedMotion && (
-          <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-10 h-[3px] bg-white/15">
-            <motion.div
-              key={`progress-${activeIndex}-${isRunning ? 'run' : 'pause'}`}
-              initial={{ scaleX: 0 }}
-              animate={{ scaleX: isRunning ? 1 : 0 }}
-              transition={
-                isRunning
-                  ? { duration: SWAP_INTERVAL_MS / 1000, ease: 'linear' }
-                  : { duration: 0.15 }
-              }
-              style={{ transformOrigin: '0% 50%' }}
-              className="h-full w-full bg-[#F2B142]"
-            />
-          </div>
-        )}
       </div>
 
       {/* Two Stacked Side Tiles (staggered crossfade) */}
@@ -456,8 +448,24 @@ export function HeroMosaic({ listings, trustScore }: HeroMosaicProps) {
           transition={{ duration: 0.25, ease: 'easeOut' }}
           className="min-w-0"
         >
-          <div className="truncate text-[12.5px] font-extrabold text-[var(--ink)]">
-            {formattedScoreTitle}
+          <div className="flex items-center gap-1.5">
+            <span className="truncate text-[12.5px] font-extrabold text-[var(--ink)] tabular-nums">
+              {formattedScoreTitle}
+            </span>
+            {effectiveStars > 0 && (
+              <span className="inline-flex shrink-0 items-center gap-[1px]" aria-hidden="true">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Star
+                    key={n}
+                    className={`h-3 w-3 ${
+                      n <= Math.round(effectiveStars)
+                        ? 'fill-[#F2B142] text-[#D99315]'
+                        : 'fill-transparent text-[var(--border)]'
+                    }`}
+                  />
+                ))}
+              </span>
+            )}
           </div>
           <div className="truncate text-[11px] text-[var(--muted)]">{formattedScoreSub}</div>
         </motion.div>
