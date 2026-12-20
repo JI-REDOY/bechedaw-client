@@ -570,11 +570,9 @@ export default function ListingDetailsPage() {
                   <span className="truncate text-sm font-extrabold text-[var(--ink)] transition-colors group-hover:text-[var(--brand-text)]">
                     {listing.sellerId?.businessName || listing.sellerId?.name}
                   </span>
-                  {listing.sellerId?.isIdentityVerified ? (
+                  {listing.sellerId?.isIdentityVerified && (
                     <VerifiedPill variant="gold" size="xs" />
-                  ) : listing.sellerId?.sellerStatus === 'approved' ? (
-                    <BadgeCheck className="h-4 w-4 shrink-0 text-[var(--brand-text)]" />
-                  ) : null}
+                  )}
                 </div>
                 <div className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-[var(--muted)]">
                   <span className="inline-flex items-center gap-0.5 font-bold text-[var(--ink)] tabular-nums">

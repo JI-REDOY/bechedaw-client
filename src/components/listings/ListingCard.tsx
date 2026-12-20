@@ -225,14 +225,8 @@ export function ListingCard({
               <MapPin className="h-3 w-3 shrink-0 text-[var(--brand-text)]/80" />
               <span className="truncate">{translateLocation(listing.location, lang)}</span>
             </span>
-            {(listing.sellerId?.isIdentityVerified || listing.sellerId?.sellerStatus === 'approved') && (
-              <span
-                className={`inline-flex shrink-0 items-center gap-0.5 rounded-full font-bold ${
-                  listing.sellerId?.isIdentityVerified
-                    ? 'text-[#B4690E] dark:text-[#F6CA70]'
-                    : 'text-[var(--brand-text)]'
-                }`}
-              >
+            {listing.sellerId?.isIdentityVerified && (
+              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full font-bold text-[#B4690E] dark:text-[#F6CA70]">
                 <BadgeCheck className="h-3.5 w-3.5 shrink-0" />
                 {t('verified')}
               </span>
