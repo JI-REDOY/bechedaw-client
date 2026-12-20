@@ -37,15 +37,16 @@ export function ListingCard({
   listing: Listing;
   compact?: boolean;
 }) {
-  const { user, refreshUser } = useAuth();
+  const { user, updateWishlist } = useAuth();
   const { lang, t } = useLanguage();
-  const initialSaved = Boolean(user?.wishlist?.includes(listing._id));
+  const listingIdStr = String(listing._id);
+  const initialSaved = Boolean(user?.wishlist?.some((id) => String(id) === listingIdStr));
   const [saved, setSaved] = useState(initialSaved);
   const [toggling, setToggling] = useState(false);
 
   useEffect(() => {
-    setSaved(Boolean(user?.wishlist?.includes(listing._id)));
-  }, [user?.wishlist, listing._id]);
+    setSaved(Boolean(user?.wishlist?.some((id) => String(id) === listingIdStr)));
+  }, [user?.wishlist, listingIdStr]);
 
   const categoryName =
     typeof listing.categoryId === 'object' ? (listing.categoryId as Category).name : 'Marketplace';
@@ -73,13 +74,23 @@ export function ListingCard({
       return;
     }
     if (toggling) return;
+    const prevSaved = saved;
+    const prevWishlist = user.wishlist ? user.wishlist.map(String) : [];
+    const optimisticWishlist = prevSaved
+      ? prevWishlist.filter((id) => id !== listingIdStr)
+      : Array.from(new Set([...prevWishlist, listingIdStr]));
     setToggling(true);
+    setSaved(!prevSaved);
+    updateWishlist(optimisticWishlist);
     try {
-      const res = await apiFetch<{ success: boolean; data: { saved: boolean } }>(
-        `/users/wishlist/${listing._id}`,
-        { method: 'POST' },
-      );
+      const res = await apiFetch<{
+        success: boolean;
+        data: { saved: boolean; wishlist?: string[] };
+      }>(`/users/wishlist/${listingIdStr}`, { method: 'POST' });
       setSaved(res.data.saved);
+      if (Array.isArray(res.data.wishlist)) {
+        updateWishlist(res.data.wishlist.map(String));
+      }
       toast.success(
         res.data.saved
           ? lang === 'bn'
@@ -89,8 +100,9 @@ export function ListingCard({
             ? 'উইশলিস্ট থেকে সরানো হয়েছে'
             : 'Removed from wishlist',
       );
-      void refreshUser();
     } catch {
+      setSaved(prevSaved);
+      updateWishlist(prevWishlist);
       toast.error(lang === 'bn' ? 'উইশলিস্ট আপডেট করা যায়নি' : 'Could not update wishlist');
     } finally {
       setToggling(false);
@@ -153,13 +165,19 @@ export function ListingCard({
         <button
           type="button"
           onClick={handleWishlist}
+          disabled={toggling}
           aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
-          className="absolute right-2 top-2 flex h-[27px] w-[27px] cursor-pointer items-center justify-center rounded-full bg-white/92 text-[#102521] shadow-[0_2px_8px_rgba(0,0,0,0.1)] backdrop-blur-md transition-transform duration-150 hover:scale-110 active:scale-95 dark:bg-[#0D1A16]/88 dark:text-[#EEF4F2] sm:right-2.5 sm:top-2.5 sm:h-[29px] sm:w-[29px]"
+          aria-pressed={saved}
+          className={`absolute right-2 top-2 flex h-[27px] w-[27px] cursor-pointer items-center justify-center rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.1)] backdrop-blur-md transition-all duration-150 hover:scale-110 active:scale-95 disabled:opacity-75 sm:right-2.5 sm:top-2.5 sm:h-[29px] sm:w-[29px] ${
+            saved
+              ? 'border border-[#C84D31]/35 bg-[#FCECE5]/95 text-[#C84D31] dark:bg-[#3A1E17]/92 dark:text-[#F07D62]'
+              : 'bg-white/92 text-[#102521] dark:bg-[#0D1A16]/88 dark:text-[#EEF4F2]'
+          }`}
         >
           <Heart
             className={
               saved
-                ? 'h-3.5 w-3.5 fill-[#C84D31] text-[#C84D31]'
+                ? 'h-3.5 w-3.5 fill-current text-current'
                 : 'h-3.5 w-3.5'
             }
           />

@@ -46,7 +46,7 @@ const CONDITION_LABEL: Record<string, string> = {
 export default function ListingDetailsPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { user, refreshUser } = useAuth();
+  const { user, updateWishlist } = useAuth();
   const { lang, tr, formatPrice } = useLanguage();
   const num = (v: number | string) => (lang === 'bn' ? toBanglaDigits(v) : String(v));
 
@@ -55,6 +55,7 @@ export default function ListingDetailsPage() {
   const [infoTab, setInfoTab] = useState<'description' | 'reviews'>('description');
   const [loading, setLoading] = useState(true);
   const [startingChat, setStartingChat] = useState(false);
+  const [togglingWishlist, setTogglingWishlist] = useState(false);
 
   useEffect(() => {
     if (!params?.id) return;
@@ -108,7 +109,8 @@ export default function ListingDetailsPage() {
     typeof listing.categoryId === 'object' ? (listing.categoryId as Category).name : 'Marketplace';
   const categorySlug =
     typeof listing.categoryId === 'object' ? (listing.categoryId as Category).slug : '';
-  const isSaved = Boolean(user?.wishlist?.includes(listing._id));
+  const listingIdStr = String(listing._id);
+  const isSaved = Boolean(user?.wishlist?.some((id) => String(id) === listingIdStr));
   const isOwner = user?._id === listing.sellerId?._id;
   const isAvailable = ['approved', 'active'].includes(listing.status);
   const hasPriceDrop = Boolean(listing.previousPrice && listing.previousPrice > listing.price);
@@ -122,19 +124,36 @@ export default function ListingDetailsPage() {
 
   const handleToggleWishlist = async () => {
     if (!user) {
-      toast.info('Please log in to save favorites.');
-      router.push(`/login?next=/listings/${listing._id}`);
+      toast.info(tr('Please log in to save favorites.', 'উইশলিস্টে সেভ করতে লগইন করুন।'));
+      router.push(`/login?next=/listings/${listingIdStr}`);
       return;
     }
+    if (togglingWishlist) return;
+    const prevSaved = isSaved;
+    const prevWishlist = user.wishlist ? user.wishlist.map(String) : [];
+    const optimisticWishlist = prevSaved
+      ? prevWishlist.filter((id) => id !== listingIdStr)
+      : Array.from(new Set([...prevWishlist, listingIdStr]));
+    setTogglingWishlist(true);
+    updateWishlist(optimisticWishlist);
     try {
-      const res = await apiFetch<{ success: boolean; data: { saved: boolean } }>(
-        `/users/wishlist/${listing._id}`,
-        { method: 'POST' },
+      const res = await apiFetch<{
+        success: boolean;
+        data: { saved: boolean; wishlist?: string[] };
+      }>(`/users/wishlist/${listingIdStr}`, { method: 'POST' });
+      if (Array.isArray(res.data.wishlist)) {
+        updateWishlist(res.data.wishlist.map(String));
+      }
+      toast.success(
+        res.data.saved
+          ? tr('Saved to wishlist', 'উইশলিস্টে যুক্ত হয়েছে')
+          : tr('Removed from wishlist', 'উইশলিস্ট থেকে সরানো হয়েছে'),
       );
-      toast.success(res.data.saved ? 'Saved to wishlist' : 'Removed from wishlist');
-      await refreshUser();
     } catch {
-      toast.error('Failed to update wishlist');
+      updateWishlist(prevWishlist);
+      toast.error(tr('Failed to update wishlist', 'উইশলিস্ট আপডেট করা যায়নি'));
+    } finally {
+      setTogglingWishlist(false);
     }
   };
 
@@ -251,13 +270,19 @@ export default function ListingDetailsPage() {
               <button
                 type="button"
                 onClick={handleToggleWishlist}
+                disabled={togglingWishlist}
                 aria-label={isSaved ? 'Remove from wishlist' : 'Save to wishlist'}
-                className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--glass)] text-[var(--ink)] shadow-sm backdrop-blur-md transition-transform hover:scale-105 cursor-pointer"
+                aria-pressed={isSaved}
+                className={`absolute right-3 top-3 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full shadow-sm backdrop-blur-md transition-all hover:scale-105 active:scale-95 disabled:opacity-70 ${
+                  isSaved
+                    ? 'border border-[#C84D31]/30 bg-[#FCECE5]/95 text-[#C84D31] dark:bg-[#3A1E17]/90 dark:text-[#F07D62]'
+                    : 'bg-[var(--glass)] text-[var(--ink)]'
+                }`}
               >
                 <Heart
                   className={
                     isSaved
-                      ? 'h-4 w-4 fill-[var(--terra)] text-[var(--terra)]'
+                      ? 'h-4 w-4 fill-current text-current'
                       : 'h-4 w-4 text-[var(--ink)]'
                   }
                 />
@@ -503,11 +528,17 @@ export default function ListingDetailsPage() {
                   variant="secondary"
                   size="md"
                   onClick={handleToggleWishlist}
-                  className={isOwner ? 'col-span-2' : ''}
+                  disabled={togglingWishlist}
+                  aria-pressed={isSaved}
+                  className={`${isOwner ? 'col-span-2' : ''} ${
+                    isSaved
+                      ? '!border-[#C84D31]/35 !bg-[#FCECE5] !text-[#C84D31] hover:!bg-[#F9E1D6] dark:!border-[#C84D31]/40 dark:!bg-[#341A15] dark:!text-[#F07D62]'
+                      : ''
+                  }`}
                 >
                   <Heart
                     className={
-                      isSaved ? 'h-4 w-4 fill-[var(--terra)] text-[var(--terra)]' : 'h-4 w-4'
+                      isSaved ? 'h-4 w-4 fill-current text-current' : 'h-4 w-4'
                     }
                   />
                   {isSaved ? tr('Saved', 'সেভ করা') : tr('Save Wishlist', 'উইশলিস্টে রাখুন')}

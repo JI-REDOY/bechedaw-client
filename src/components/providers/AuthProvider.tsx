@@ -11,6 +11,7 @@ interface AuthContextValue {
   isLoading: boolean;
   isLoggingOut: boolean;
   refreshUser: () => Promise<User | null>;
+  updateWishlist: (wishlist: string[]) => void;
   logout: () => Promise<void>;
   getDashboardPath: () => string;
 }
@@ -59,6 +60,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [isLoggingOut, pathname]);
 
+  const updateWishlist = useCallback((wishlist: string[]) => {
+    setUser((prev) => (prev ? { ...prev, wishlist: wishlist.map(String) } : prev));
+  }, []);
+
   const logout = useCallback(async () => {
     setIsLoggingOut(true);
     try {
@@ -80,7 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, isLoading, isLoggingOut, refreshUser, logout, getDashboardPath }}
+      value={{ user, isLoading, isLoggingOut, refreshUser, updateWishlist, logout, getDashboardPath }}
     >
       {children}
     </AuthContext.Provider>
