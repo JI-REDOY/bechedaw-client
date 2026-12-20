@@ -7,6 +7,7 @@ import { ArrowLeft, CreditCard, Lock, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { RouteGuard } from '@/components/shared/RouteGuard';
 import { StripePaymentModal } from '@/components/payment/StripePaymentModal';
+import { SslCommerzDemoModal } from '@/components/payment/SslCommerzDemoModal';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/components/providers/AuthProvider';
@@ -40,6 +41,20 @@ function CheckoutInner() {
     amount: 0,
     customerName: '',
     customerEmail: '',
+  });
+
+  const [sslModal, setSslModal] = useState<{
+    open: boolean;
+    orderId: string;
+    transactionId: string;
+    amount: number;
+    customerPhone: string;
+  }>({
+    open: false,
+    orderId: '',
+    transactionId: '',
+    amount: 0,
+    customerPhone: '',
   });
 
   const [fullName, setFullName] = useState('');
@@ -121,21 +136,42 @@ function CheckoutInner() {
         return;
       }
 
-      // SSLCommerz gateway redirect (when configured)
-      const payRes = await apiFetch<{ success: boolean; data: { gatewayUrl: string } }>(
-        '/payments/sslcommerz/init',
-        {
+      // SSLCommerz gateway: try live sandbox first, seamlessly fall back to custom in-app demo UI when unavailable
+      try {
+        const payRes = await apiFetch<{ success: boolean; data: { gatewayUrl: string } }>(
+          '/payments/sslcommerz/init',
+          {
+            method: 'POST',
+            body: JSON.stringify({ orderId }),
+          },
+        );
+        if (payRes.data.gatewayUrl) {
+          window.location.href = payRes.data.gatewayUrl;
+          return;
+        }
+      } catch {
+        const demoRes = await apiFetch<{
+          success: boolean;
+          data: {
+            orderId: string;
+            transactionId: string;
+            amount: number;
+            customerPhone: string;
+          };
+        }>('/payments/sslcommerz/demo-init', {
           method: 'POST',
           body: JSON.stringify({ orderId }),
-        },
-      );
-      if (payRes.data.gatewayUrl) {
-        window.location.href = payRes.data.gatewayUrl;
+        });
+
+        setSslModal({
+          open: true,
+          orderId: demoRes.data.orderId,
+          transactionId: demoRes.data.transactionId,
+          amount: demoRes.data.amount || listing.price,
+          customerPhone: demoRes.data.customerPhone || phone,
+        });
         return;
       }
-      toast.error(
-        tr('Payment gateway did not return a redirect URL.', 'পেমেন্ট গেটওয়ে কোনো লিঙ্ক দেয়নি।'),
-      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : tr('Checkout failed', 'চেকআউট ব্যর্থ হয়েছে'));
     } finally {
@@ -395,6 +431,26 @@ function CheckoutInner() {
           setStripeModal((prev) => ({ ...prev, open: false, clientSecret: null }));
           router.push(
             `/checkout/success?provider=stripe&orderId=${encodeURIComponent(orderId)}&tranId=${encodeURIComponent(transactionId)}`,
+          );
+        }}
+      />
+
+      <SslCommerzDemoModal
+        open={sslModal.open}
+        orderId={sslModal.orderId}
+        transactionId={sslModal.transactionId}
+        amount={sslModal.amount || listing.price}
+        itemTitle={listing.title}
+        customerPhone={sslModal.customerPhone || phone}
+        onClose={() => setSslModal((prev) => ({ ...prev, open: false }))}
+        onFail={(orderId) => {
+          setSslModal((prev) => ({ ...prev, open: false }));
+          router.push(`/checkout/failed?provider=sslcommerz&orderId=${encodeURIComponent(orderId)}`);
+        }}
+        onSuccess={({ orderId, transactionId }) => {
+          setSslModal((prev) => ({ ...prev, open: false }));
+          router.push(
+            `/checkout/success?provider=sslcommerz&orderId=${encodeURIComponent(orderId)}&tranId=${encodeURIComponent(transactionId)}`,
           );
         }}
       />
