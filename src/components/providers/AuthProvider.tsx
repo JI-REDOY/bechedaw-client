@@ -2,8 +2,15 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { authClient, fetchAndStoreJwt, setStoredJwt } from '@/lib/auth-client';
-import { apiFetch } from '@/lib/api';
+import {
+  API_BASE_URL,
+  AUTH_BASE_URL,
+  authClient,
+  fetchAndStoreJwt,
+  getStoredJwt,
+  setStoredJwt,
+} from '@/lib/auth-client';
+import { apiFetch, clearApiCache } from '@/lib/api';
 import type { User } from '@/types';
 
 interface AuthContextValue {
@@ -26,8 +33,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshUser = useCallback(async (): Promise<User | null> => {
     try {
-      // Refresh JWT silently if an active BetterAuth session cookie exists
+      // Refresh JWT silently from the primary first-party auth origin
       const token = await fetchAndStoreJwt();
+      const isProxySplit =
+        typeof window !== 'undefined' &&
+        AUTH_BASE_URL !== API_BASE_URL.replace(/\/api\/?$/, '');
+      // When auth uses the first-party proxy (/api/auth/*), do not let any legacy
+      // third-party cookie on the API origin resurrect a signed-out session.
+      if (isProxySplit && !token) {
+        setStoredJwt(null);
+        setUser(null);
+        return null;
+      }
       const res = await apiFetch<{ success: boolean; data: User }>('/auth/me', {
         cache: 'no-store',
         ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
@@ -66,14 +83,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     setIsLoggingOut(true);
+    const currentJwt = getStoredJwt();
     try {
       await authClient.signOut();
     } catch {
       // Ignore signout network errors
-    } finally {
-      setStoredJwt(null);
-      setUser(null);
     }
+    // Also revoke & clear cookies on the direct API origin if different from AUTH_BASE_URL
+    // (wipes any legacy Render cookies set before same-origin /api/auth proxy rollout)
+    const apiOrigin = API_BASE_URL.replace(/\/api\/?$/, '');
+    if (apiOrigin !== AUTH_BASE_URL) {
+      try {
+        await fetch(`${API_BASE_URL}/auth/sign-out`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(currentJwt ? { Authorization: `Bearer ${currentJwt}` } : {}),
+          },
+          body: '{}',
+        });
+      } catch {
+        // Ignore network errors
+      }
+    }
+    clearApiCache();
+    setStoredJwt(null);
+    setUser(null);
   }, []);
 
   const getDashboardPath = useCallback(() => {
