@@ -54,6 +54,8 @@ export interface Listing {
   condition: ListingCondition;
   location: string;
   sellerId: Partial<User> & { _id: string };
+  sellerRating?: number | null;
+  sellerReviewCount?: number;
   status: ListingStatus;
   rejectionReason?: string;
   isFeatured: boolean;

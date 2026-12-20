@@ -23,6 +23,9 @@ export interface HeroTileData {
   image: string;
   condition: string;
   href: string;
+  sellerShop?: string;
+  sellerRating?: number | null;
+  sellerReviewCount?: number;
 }
 
 export const FALLBACK_HERO: HeroTileData[] = [
@@ -70,6 +73,7 @@ function shortLocation(raw: string): string {
 }
 
 function toTile(item: Listing, idxFallback: number): HeroTileData {
+  const seller = item.sellerId && typeof item.sellerId === 'object' ? item.sellerId : null;
   return {
     id: item._id,
     title: cleanHeroTitle(item.title),
@@ -78,6 +82,9 @@ function toTile(item: Listing, idxFallback: number): HeroTileData {
     image: item.images?.[0] || FALLBACK_HERO[idxFallback % FALLBACK_HERO.length].image,
     condition: item.condition || 'used',
     href: `/listings/${item._id}`,
+    sellerShop: seller?.businessName || seller?.name || undefined,
+    sellerRating: typeof item.sellerRating === 'number' ? item.sellerRating : null,
+    sellerReviewCount: typeof item.sellerReviewCount === 'number' ? item.sellerReviewCount : 0,
   };
 }
 
@@ -133,10 +140,14 @@ export function HeroMosaic({ listings, trustScore }: HeroMosaicProps) {
         (item) => !matchedIds.has(item._id) && matchers[idx].test(item.title),
       );
       if (match) matchedIds.add(match._id);
+      const seller = match?.sellerId && typeof match.sellerId === 'object' ? match.sellerId : null;
       return {
         ...tile,
         href: match ? `/listings/${match._id}` : tile.href,
         condition: match?.condition || tile.condition,
+        sellerShop: seller?.businessName || seller?.name || undefined,
+        sellerRating: typeof match?.sellerRating === 'number' ? match.sellerRating : null,
+        sellerReviewCount: typeof match?.sellerReviewCount === 'number' ? match.sellerReviewCount : 0,
       };
     });
 
@@ -261,12 +272,34 @@ export function HeroMosaic({ listings, trustScore }: HeroMosaicProps) {
       ? t('heroBadge')
       : `${lang === 'bn' ? 'ভেরিফায়েড' : 'Verified'} · ${translateCondition(mainTile.condition, lang)}`;
 
-  const formattedScoreTitle =
-    trustScore && trustScore > 0
+  const mainReviewCount = mainTile.sellerReviewCount ?? 0;
+  const mainSellerRating = mainTile.sellerRating ?? null;
+  const mainShopName = mainTile.sellerShop;
+
+  const hasShopReviews = mainReviewCount > 0 && mainSellerRating !== null;
+  const formattedScoreTitle = hasShopReviews
+    ? lang === 'bn'
+      ? `${formatNumberLocale(Number(mainSellerRating.toFixed(1)), lang)} / ৫ ট্রাস্ট স্কোর`
+      : `${mainSellerRating.toFixed(1)} / 5 Trust Score`
+    : mainShopName
       ? lang === 'bn'
-        ? `${formatNumberLocale(Number(trustScore.toFixed(1)), lang)} / ৫ ট্রাস্ট স্কোর`
-        : `${trustScore.toFixed(1)} / 5 Trust Score`
-      : t('heroScoreTitle');
+        ? 'নতুন ভেরিফায়েড শপ'
+        : 'New Verified Shop'
+      : trustScore && trustScore > 0
+        ? lang === 'bn'
+          ? `${formatNumberLocale(Number(trustScore.toFixed(1)), lang)} / ৫ ট্রাস্ট স্কোর`
+          : `${trustScore.toFixed(1)} / 5 Trust Score`
+        : t('heroScoreTitle');
+
+  const formattedScoreSub = hasShopReviews
+    ? lang === 'bn'
+      ? `${formatNumberLocale(mainReviewCount, lang)} টি রিভিউ${mainShopName ? ` · ${mainShopName}` : ''}`
+      : `${mainReviewCount} ${mainReviewCount === 1 ? 'review' : 'reviews'}${mainShopName ? ` · ${mainShopName}` : ''}`
+    : mainShopName
+      ? lang === 'bn'
+        ? `এখনো রিভিউ নেই · ${mainShopName}`
+        : `No reviews yet · ${mainShopName}`
+      : t('heroScoreSub');
 
   const isRunning = totalSlides > 1 && !paused && tabVisible && !prefersReducedMotion;
 
@@ -411,15 +444,23 @@ export function HeroMosaic({ listings, trustScore }: HeroMosaicProps) {
         </div>
       ))}
 
-      {/* Floating Trust Score Badge (Desktop) */}
-      <div className="pointer-events-none absolute -left-7 bottom-[74px] z-20 hidden items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-[var(--shadow-float)] lg:flex">
-        <div className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] bg-[var(--honey-soft)] text-[15px] font-extrabold text-[#B47710]">
+      {/* Floating Per-Seller Shop Trust Score Badge (Desktop) */}
+      <div className="pointer-events-none absolute -left-7 bottom-[74px] z-20 hidden max-w-[292px] items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-[var(--shadow-float)] lg:flex">
+        <div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] bg-[var(--honey-soft)] text-[15px] font-extrabold text-[#B47710]">
           ★
         </div>
-        <div>
-          <div className="text-[12.5px] font-extrabold text-[var(--ink)]">{formattedScoreTitle}</div>
-          <div className="text-[11px] text-[var(--muted)]">{t('heroScoreSub')}</div>
-        </div>
+        <motion.div
+          key={`score-${activeIndex}-${mainTile.id}-${mainSellerRating ?? 'new'}`}
+          initial={{ opacity: prefersReducedMotion ? 1 : 0.35, y: prefersReducedMotion ? 0 : 2 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: 'easeOut' }}
+          className="min-w-0"
+        >
+          <div className="truncate text-[12.5px] font-extrabold text-[var(--ink)]">
+            {formattedScoreTitle}
+          </div>
+          <div className="truncate text-[11px] text-[var(--muted)]">{formattedScoreSub}</div>
+        </motion.div>
       </div>
     </motion.div>
   );
