@@ -47,9 +47,10 @@ function AdminUsersInner() {
   const [previewDoc, setPreviewDoc] = useState<DocPreviewTarget | null>(null);
   const [detailUserId, setDetailUserId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const qs = new URLSearchParams({ role: 'user' });
       if (search.trim()) qs.set('search', search.trim());
@@ -64,7 +65,7 @@ function AdminUsersInner() {
     } catch {
       // ignore
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [search, verifyFilter]);
 
@@ -82,7 +83,7 @@ function AdminUsersInner() {
       });
       toast.success(res.message);
       setBanTarget(null);
-      void loadData();
+      void loadData(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Action failed');
     } finally {
@@ -91,18 +92,22 @@ function AdminUsersInner() {
   };
 
   const handlePromote = async (id: string) => {
+    setBusyId(id);
     try {
       const res = await apiFetch<{ message: string }>(`/users/admin/${id}/promote-seller`, {
         method: 'PATCH',
       });
       toast.success(res.message);
-      void loadData();
+      void loadData(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Promotion failed');
+    } finally {
+      setBusyId(null);
     }
   };
 
   const reviewIdentity = async (id: string, status: 'verified' | 'rejected') => {
+    setBusyId(id);
     try {
       const res = await apiFetch<{ message: string }>(`/users/admin/${id}/verify-identity`, {
         method: 'PATCH',
@@ -112,9 +117,11 @@ function AdminUsersInner() {
         }),
       });
       toast.success(res.message);
-      void loadData();
+      void loadData(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Review failed');
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -195,8 +202,82 @@ function AdminUsersInner() {
               {tr('No NID verification requests yet.', 'কোনো NID যাচাই আবেদন এখনো নেই।')}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[780px] text-left text-sm">
+            <>
+              {/* Mobile Cards — NID Requests */}
+              <div className="divide-y divide-[var(--border-soft)] md:hidden">
+                {verifications.map((v) => (
+                  <div key={v._id} className="space-y-2.5 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <Link
+                          href={`/users/${v._id}`}
+                          className="text-sm font-bold text-[var(--ink)] hover:text-[var(--brand-text)]"
+                        >
+                          {v.name}
+                        </Link>
+                        <div className="truncate text-xs text-[var(--muted)]">{v.email}</div>
+                      </div>
+                      <Badge tone="neutral">{v.role.toUpperCase()}</Badge>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-mono font-bold text-[var(--ink)]">
+                        NID: {v.nidNumber || '—'}
+                      </span>
+                      {v.verificationStatus === 'verified' ? (
+                        <VerifiedPill variant="gold" size="xs" />
+                      ) : (
+                        <StatusBadge status={v.verificationStatus || 'pending'} />
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {v.nidDocumentUrl && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            setPreviewDoc({
+                              title: `${v.name} — ${tr('NID Document', 'NID ডকুমেন্ট')}`,
+                              subtitle: `${v.email}${v.nidNumber ? ` · NID: ${v.nidNumber}` : ''}`,
+                              apiPath: `/users/admin/${v._id}/nid-document`,
+                              isPdf: v.nidDocumentUrl?.toLowerCase().includes('.pdf'),
+                            })
+                          }
+                          className="flex-1"
+                        >
+                          <FileText className="h-3.5 w-3.5" />
+                          {v.nidDocumentUrl.toLowerCase().includes('.pdf')
+                            ? tr('View PDF', 'PDF দেখুন')
+                            : tr('View File', 'ফাইল দেখুন')}
+                        </Button>
+                      )}
+                      {v.verificationStatus !== 'verified' && (
+                        <Button
+                          size="sm"
+                          disabled={busyId === v._id}
+                          onClick={() => reviewIdentity(v._id, 'verified')}
+                          className="flex-1"
+                        >
+                          <Check className="h-3.5 w-3.5" /> {busyId === v._id ? '...' : tr('Verify', 'অনুমোদন')}
+                        </Button>
+                      )}
+                      {v.verificationStatus !== 'rejected' && (
+                        <Button
+                          variant="dangerOutline"
+                          size="sm"
+                          disabled={busyId === v._id}
+                          onClick={() => reviewIdentity(v._id, 'rejected')}
+                        >
+                          <X className="h-3.5 w-3.5" /> {tr('Reject', 'বাতিল')}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[780px] text-left text-sm">
                 <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
                   <tr>
                     <th className="px-4 py-3.5">{tr('Member', 'সদস্য')}</th>
@@ -281,12 +362,83 @@ function AdminUsersInner() {
                 </tbody>
               </table>
             </div>
+            </>
           )
         ) : users.length === 0 ? (
           <div className="p-10 text-center text-sm text-[var(--muted)]">No users found.</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[740px] text-left text-sm">
+          <>
+            {/* Mobile Cards — Users */}
+            <div className="divide-y divide-[var(--border-soft)] md:hidden">
+              {users.map((u) => (
+                <div key={u._id} className="space-y-2.5 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/users/${u._id}`}
+                        className="text-sm font-bold text-[var(--ink)] hover:text-[var(--brand-text)]"
+                      >
+                        {u.name}
+                      </Link>
+                      <div className="truncate text-xs text-[var(--muted)]">{u.email}</div>
+                    </div>
+                    {u.isBanned ? (
+                      <Badge tone="danger">{tr('BANNED', 'নিষিদ্ধ')}</Badge>
+                    ) : (
+                      <Badge tone="success">{tr('ACTIVE', 'সক্রিয়')}</Badge>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    {u.isIdentityVerified ? (
+                      <VerifiedPill variant="gold" size="xs" />
+                    ) : u.verificationStatus === 'pending' ? (
+                      <Badge tone="accent">{tr('PENDING NID', 'NID অপেক্ষমাণ')}</Badge>
+                    ) : (
+                      <span className="text-[var(--subtle)]">{tr('Unverified', 'ভেরিফায়েড নয়')}</span>
+                    )}
+                    <span className="text-[11px] text-[var(--muted)]">
+                      {formatDateLocale(u.createdAt, lang)}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Button variant="secondary" size="sm" onClick={() => setDetailUserId(u._id)}>
+                      <Eye className="h-3.5 w-3.5" /> {tr('Orders', 'অর্ডার')}
+                    </Button>
+                    {!u.isBanned && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={busyId === u._id}
+                        onClick={() => handlePromote(u._id)}
+                        className="flex-1"
+                      >
+                        <Store className="h-3.5 w-3.5 text-[var(--brand-text)]" />{' '}
+                        {busyId === u._id ? '...' : tr('Promote', 'প্রমোট')}
+                      </Button>
+                    )}
+                    <Button
+                      variant={u.isBanned ? 'primary' : 'dangerOutline'}
+                      size="sm"
+                      onClick={() => setBanTarget(u)}
+                    >
+                      {u.isBanned ? (
+                        <>
+                          <CheckCircle className="h-3.5 w-3.5" /> Unban
+                        </>
+                      ) : (
+                        <>
+                          <Ban className="h-3.5 w-3.5" /> Ban
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[740px] text-left text-sm">
               <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
                 <tr>
                   <th className="px-4 py-3.5">{tr('User', 'ইউজার')}</th>
@@ -361,6 +513,7 @@ function AdminUsersInner() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

@@ -396,7 +396,31 @@ export default function AdminOverviewPage() {
                     {tr('No paid seller sales yet.', 'এখনো কোনো পেইড বিক্রি নেই।')}
                   </div>
                 ) : (
-                  <table className="w-full min-w-[380px] text-left text-xs tabular-nums sm:text-sm">
+                  <>
+                    {/* Mobile Compact Cards */}
+                    <div className="divide-y divide-[var(--border-soft)] sm:hidden">
+                      {data.topSellers.slice(0, 4).map((ts) => (
+                        <div key={ts.sellerId} className="flex items-center justify-between gap-3 py-2.5">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-[10.5px] font-extrabold text-[var(--brand-text)]">
+                              {ts.name.slice(0, 2).toUpperCase()}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="truncate text-xs font-bold text-[var(--ink)]">{ts.name}</div>
+                              <div className="text-[10.5px] text-[var(--muted)]">
+                                {num(ts.orderCount)} {tr('orders', 'টি অর্ডার')}
+                              </div>
+                            </div>
+                          </div>
+                          <span className="font-price shrink-0 text-xs font-extrabold text-[var(--brand-text)]">
+                            {formatPrice(ts.totalRevenue)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Desktop Table */}
+                    <table className="hidden w-full min-w-[380px] text-left text-xs tabular-nums sm:table sm:text-sm">
                     <thead className="border-b border-[var(--border-soft)] text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
                       <tr>
                         <th className="py-2">{tr('Seller', 'সেলার')}</th>
@@ -428,6 +452,7 @@ export default function AdminOverviewPage() {
                       ))}
                     </tbody>
                   </table>
+                  </>
                 )}
               </div>
             </div>

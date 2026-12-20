@@ -21,9 +21,10 @@ export default function AdminListingsPage() {
   const [loading, setLoading] = useState(true);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  const loadListings = useCallback(async () => {
-    setLoading(true);
+  const loadListings = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const qs = new URLSearchParams({ limit: '50' });
       if (search.trim()) qs.set('search', search.trim());
@@ -34,9 +35,9 @@ export default function AdminListingsPage() {
       );
       setListings(res.data || []);
     } catch {
-      setListings([]);
+      if (!silent) setListings([]);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [search, status, sort]);
 
@@ -45,28 +46,34 @@ export default function AdminListingsPage() {
   }, [loadListings]);
 
   const setListingStatus = async (id: string, nextStatus: 'approved' | 'rejected') => {
+    setBusyId(id);
     try {
       const res = await apiFetch<{ message: string }>(`/listings/admin/${id}/status`, {
         method: 'PATCH',
         body: JSON.stringify({ status: nextStatus }),
       });
       toast.success(res.message);
-      void loadListings();
+      void loadListings(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Status update failed');
+    } finally {
+      setBusyId(null);
     }
   };
 
   const toggleFeature = async (item: Listing) => {
+    setBusyId(item._id);
     try {
       const res = await apiFetch<{ message: string }>(`/listings/admin/${item._id}/feature`, {
         method: 'PATCH',
         body: JSON.stringify({ isFeatured: !item.isFeatured }),
       });
       toast.success(res.message);
-      void loadListings();
+      void loadListings(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Feature toggle failed');
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -77,7 +84,7 @@ export default function AdminListingsPage() {
       await apiFetch(`/listings/${deleteId}`, { method: 'DELETE' });
       toast.success('Listing removed.');
       setDeleteId(null);
-      void loadListings();
+      void loadListings(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Delete failed');
     } finally {
@@ -134,8 +141,90 @@ export default function AdminListingsPage() {
         ) : listings.length === 0 ? (
           <div className="p-10 text-center text-sm text-[var(--muted)]">No listings match filter.</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-sm tabular-nums">
+          <>
+            {/* Mobile Cards */}
+            <div className="divide-y divide-[var(--border-soft)] md:hidden">
+              {listings.map((item) => {
+                const cat = typeof item.categoryId === 'object' ? (item.categoryId as Category).name : '';
+                return (
+                  <div key={item._id} className="space-y-2.5 p-4">
+                    <div className="flex items-start gap-3">
+                      <img
+                        src={item.images[0]}
+                        alt=""
+                        className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="line-clamp-2 text-sm font-bold leading-snug text-[var(--ink)]">
+                          {item.title}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-[var(--muted)]">
+                          {translateCategory(cat, lang)} &middot; {translateLocation(item.location, lang)}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-price text-[15px] font-extrabold text-[var(--brand-text)]">
+                            {formatPrice(item.price)}
+                          </span>
+                          <StatusBadge status={item.status} />
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-[11px] text-[var(--muted)]">
+                      {tr('Seller', 'সেলার')}: <strong className="text-[var(--ink)]">{item.sellerId?.businessName || item.sellerId?.name}</strong>
+                      {item.featureRequested && (
+                        <span className="ml-2 font-bold text-[var(--accent)]">★ {tr('Promo Requested', 'প্রমো অনুরোধ')}</span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {item.status !== 'approved' && item.status !== 'sold' && (
+                        <Button
+                          size="sm"
+                          disabled={busyId === item._id}
+                          onClick={() => setListingStatus(item._id, 'approved')}
+                          className="flex-1"
+                        >
+                          <Check className="h-3.5 w-3.5" /> {busyId === item._id ? '...' : 'Approve'}
+                        </Button>
+                      )}
+                      {item.status === 'pending' && (
+                        <Button
+                          variant="dangerOutline"
+                          size="sm"
+                          disabled={busyId === item._id}
+                          onClick={() => setListingStatus(item._id, 'rejected')}
+                          className="flex-1"
+                        >
+                          <X className="h-3.5 w-3.5" /> Reject
+                        </Button>
+                      )}
+                      {item.status === 'approved' && (
+                        <Button
+                          variant={item.isFeatured ? 'accent' : 'secondary'}
+                          size="sm"
+                          disabled={busyId === item._id}
+                          onClick={() => toggleFeature(item)}
+                          className="flex-1"
+                        >
+                          <Star className="h-3.5 w-3.5" />
+                          {item.isFeatured ? 'Featured' : 'Feature'}
+                        </Button>
+                      )}
+                      <Button
+                        variant="dangerOutline"
+                        size="sm"
+                        onClick={() => setDeleteId(item._id)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[860px] text-left text-sm tabular-nums">
               <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
                 <tr>
                   <th className="px-4 py-3.5">{tr('Listing', 'পণ্য')}</th>
@@ -189,15 +278,17 @@ export default function AdminListingsPage() {
                           {item.status !== 'approved' && item.status !== 'sold' && (
                             <Button
                               size="sm"
+                              disabled={busyId === item._id}
                               onClick={() => setListingStatus(item._id, 'approved')}
                             >
-                              <Check className="h-3.5 w-3.5" /> Approve
+                              <Check className="h-3.5 w-3.5" /> {busyId === item._id ? '...' : 'Approve'}
                             </Button>
                           )}
                           {item.status === 'pending' && (
                             <Button
                               variant="dangerOutline"
                               size="sm"
+                              disabled={busyId === item._id}
                               onClick={() => setListingStatus(item._id, 'rejected')}
                             >
                               <X className="h-3.5 w-3.5" /> Reject
@@ -207,6 +298,7 @@ export default function AdminListingsPage() {
                             <Button
                               variant={item.isFeatured ? 'accent' : 'secondary'}
                               size="sm"
+                              disabled={busyId === item._id}
                               onClick={() => toggleFeature(item)}
                             >
                               <Star className="h-3.5 w-3.5" />
@@ -228,6 +320,7 @@ export default function AdminListingsPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

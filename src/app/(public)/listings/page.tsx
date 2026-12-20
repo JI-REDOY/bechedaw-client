@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Filter, RotateCcw, Search, SlidersHorizontal, Sparkles, Star, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ListingCard } from '@/components/listings/ListingCard';
@@ -115,6 +115,20 @@ function BrowseListingsContent() {
   useEffect(() => {
     void fetchListings();
   }, [fetchListings]);
+
+  useEffect(() => {
+    if (!mobileFilters) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileFilters(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [mobileFilters]);
 
   const toggleCondition = (val: string) => {
     setPage(1);
@@ -502,7 +516,7 @@ function BrowseListingsContent() {
   );
 
   return (
-    <div className="mx-auto max-w-[1260px] px-4 py-5 sm:px-6 lg:flex lg:h-[calc(100vh-74px)] lg:flex-col lg:overflow-hidden lg:px-8 lg:py-3">
+    <div className="mx-auto max-w-[1260px] overflow-x-hidden px-4 py-5 sm:px-6 lg:flex lg:h-[calc(100vh-74px)] lg:flex-col lg:overflow-hidden lg:px-8 lg:py-3">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-soft)] pb-2.5">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <h1 className="font-display text-xl font-extrabold tracking-tight text-[var(--ink)] sm:text-[24px]">
@@ -538,6 +552,11 @@ function BrowseListingsContent() {
             onClick={() => setMobileFilters(true)}
           >
             <Filter className="h-4 w-4" /> {tr('Filters', 'ফিল্টার')}
+            {activeFilterCount > 0 && (
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand)] px-1 text-[10px] font-bold text-[var(--brand-ink)] tabular-nums">
+                {num(activeFilterCount)}
+              </span>
+            )}
           </Button>
           <select
             value={sort}
@@ -557,6 +576,59 @@ function BrowseListingsContent() {
         </div>
       </div>
 
+      {/* Mobile Quick Search + Category Strip (thumb-friendly 1-tap filtering, hidden on PC) */}
+      <div className="mt-2.5 w-full min-w-0 space-y-2 lg:hidden">
+        <div className="relative sm:hidden">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => {
+              setPage(1);
+              setSearch(e.target.value);
+            }}
+            placeholder={tr('Search phones, desks, bikes...', 'পণ্য, টেবিল, বাইক খুঁজুন...')}
+            className="h-9 w-full rounded-full border border-[var(--border)] bg-[var(--surface)] pl-8 pr-3 text-xs font-medium text-[var(--ink)] placeholder:text-[var(--subtle)] focus:border-[var(--brand)] focus:outline-none"
+          />
+        </div>
+        <div className="flex w-full max-w-full items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <button
+            type="button"
+            onClick={() => {
+              setPage(1);
+              setCategory('');
+            }}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-bold transition-colors cursor-pointer ${
+              category === ''
+                ? 'bg-[var(--brand)] text-[var(--brand-ink)]'
+                : 'border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]'
+            }`}
+          >
+            {tr('All', 'সব')}
+          </button>
+          {categories.map((cat) => {
+            const active = category === cat.slug || category === cat._id;
+            return (
+              <button
+                key={cat._id}
+                type="button"
+                onClick={() => {
+                  setPage(1);
+                  setCategory(active ? '' : cat.slug);
+                }}
+                className={`shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[var(--brand)] text-[var(--brand-ink)]'
+                    : 'border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)]'
+                }`}
+              >
+                {translateCategory(cat.name, lang)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="mt-3 grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[264px_1fr]">
         {/* Desktop Sidebar — ZERO scroll across 720p, 820p, 900p, 1080p */}
         <aside className="hidden lg:block lg:h-full lg:min-h-0">
@@ -565,42 +637,283 @@ function BrowseListingsContent() {
           </div>
         </aside>
 
-        {/* Mobile Filter Modal */}
-        {mobileFilters && (
-          <div className="fixed inset-0 z-50 flex bg-black/50 lg:hidden">
-            <div className="h-full w-80 max-w-[85vw] overflow-y-auto bg-[var(--surface)] p-5 shadow-2xl">
-              <div className="mb-4 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setMobileFilters(false)}
-                  className="rounded-lg p-1.5 hover:bg-[var(--surface-soft)] cursor-pointer"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-              <div className="relative mb-3 sm:hidden">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => {
-                    setPage(1);
-                    setSearch(e.target.value);
-                  }}
-                  placeholder={tr('Search title, desc...', 'পণ্য বা বিবরণ খুঁজুন...')}
-                  className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] pl-8 pr-3 text-xs text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
-                />
-              </div>
-              {FilterPanel}
-              <Button className="mt-6 w-full" onClick={() => setMobileFilters(false)}>
-                {tr(`View Results (${meta.total})`, `ফলাফল দেখুন (${num(meta.total)})`)}
-              </Button>
-            </div>
-          </div>
-        )}
+        {/* Mobile Flexible Bottom-Sheet Filter Drawer */}
+        <AnimatePresence>
+          {mobileFilters && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              onClick={() => setMobileFilters(false)}
+              className="fixed inset-0 z-50 flex items-end bg-[#06110E]/60 backdrop-blur-[2px] lg:hidden"
+            >
+              <motion.div
+                initial={{ y: '100%' }}
+                animate={{ y: 0 }}
+                exit={{ y: '100%' }}
+                transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+                onClick={(e) => e.stopPropagation()}
+                role="dialog"
+                aria-modal="true"
+                aria-label={tr('Filters', 'ফিল্টার')}
+                className="flex max-h-[84vh] w-full max-w-[100vw] flex-col overflow-hidden rounded-t-[26px] border-t border-[var(--border)] bg-[var(--surface)] shadow-2xl"
+              >
+                {/* Drag Handle + Header */}
+                <div className="shrink-0 border-b border-[var(--border-soft)] px-5 pb-3 pt-2.5">
+                  <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-[var(--border)]" />
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-base font-extrabold text-[var(--ink)]">
+                      <SlidersHorizontal className="h-4 w-4 text-[var(--brand-text)]" />
+                      {tr('Filter Listings', 'ফিল্টার করুন')}
+                      {activeFilterCount > 0 && (
+                        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--brand)] px-1.5 text-[11px] font-bold text-[var(--brand-ink)] tabular-nums">
+                          {num(activeFilterCount)}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setMobileFilters(false)}
+                      aria-label={tr('Close filters', 'বন্ধ করুন')}
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-soft)] bg-[var(--surface-soft)] text-[var(--muted)] cursor-pointer"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Scrollable Body (thumb-friendly controls) */}
+                <div className="thin-scroll flex-1 space-y-5 overflow-y-auto px-5 py-4">
+                  {/* Category — All Visible Chips */}
+                  <div>
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                      {tr('Category', 'ক্যাটাগরি')}
+                    </label>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPage(1);
+                          setCategory('');
+                        }}
+                        className={`rounded-full px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                          category === ''
+                            ? 'bg-[var(--brand)] text-[var(--brand-ink)]'
+                            : 'border border-[var(--border)] bg-[var(--band)] text-[var(--ink)]'
+                        }`}
+                      >
+                        {tr('All Categories', 'সব ক্যাটাগরি')}
+                      </button>
+                      {categories.map((cat) => {
+                        const isActive = category === cat.slug || category === cat._id;
+                        return (
+                          <button
+                            key={cat._id}
+                            type="button"
+                            onClick={() => {
+                              setPage(1);
+                              setCategory(isActive ? '' : cat.slug);
+                            }}
+                            className={`rounded-full px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                              isActive
+                                ? 'bg-[var(--brand)] text-[var(--brand-ink)]'
+                                : 'border border-[var(--border)] bg-[var(--band)] text-[var(--ink)]'
+                            }`}
+                          >
+                            {translateCategory(cat.name, lang)}{' '}
+                            <span className="opacity-70">({num(cat.listingCount ?? 0)})</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Price Range */}
+                  <div>
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                      {tr('Price Range (৳)', 'দামের সীমা (৳)')}
+                    </label>
+                    <div className="mt-2 grid grid-cols-2 gap-2.5">
+                      <input
+                        type="number"
+                        min={0}
+                        value={minPrice}
+                        onChange={(e) => {
+                          setPage(1);
+                          setMinPrice(e.target.value);
+                        }}
+                        placeholder={tr('Min ৳', 'সর্বনিম্ন ৳')}
+                        className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm text-[var(--ink)] tabular-nums focus:border-[var(--brand)] focus:outline-none"
+                      />
+                      <input
+                        type="number"
+                        min={0}
+                        value={maxPrice}
+                        onChange={(e) => {
+                          setPage(1);
+                          setMaxPrice(e.target.value);
+                        }}
+                        placeholder={tr('Max ৳', 'সর্বোচ্চ ৳')}
+                        className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm text-[var(--ink)] tabular-nums focus:border-[var(--brand)] focus:outline-none"
+                      />
+                    </div>
+                    <div className="mt-2 grid grid-cols-4 gap-1.5">
+                      {BUDGET_PRESETS.map((bp) => {
+                        const active = minPrice === bp.min && maxPrice === bp.max;
+                        return (
+                          <button
+                            key={bp.en}
+                            type="button"
+                            onClick={() => {
+                              setPage(1);
+                              if (active) {
+                                setMinPrice('');
+                                setMaxPrice('');
+                              } else {
+                                setMinPrice(bp.min);
+                                setMaxPrice(bp.max);
+                              }
+                            }}
+                            className={`rounded-xl border py-2 text-[11px] font-bold transition-colors cursor-pointer ${
+                              active
+                                ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
+                                : 'border-[var(--border)] bg-[var(--band)] text-[var(--muted)]'
+                            }`}
+                          >
+                            {lang === 'bn' ? bp.bn : bp.en}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Condition */}
+                  <div>
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                      {tr('Condition', 'অবস্থা')}
+                    </label>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      {CONDITIONS.map((c) => {
+                        const active = selectedConditions.includes(c.value);
+                        return (
+                          <button
+                            key={c.value}
+                            type="button"
+                            onClick={() => toggleCondition(c.value)}
+                            className={`h-10 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                              active
+                                ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)]'
+                                : 'border-[var(--border)] bg-[var(--band)] text-[var(--ink)]'
+                            }`}
+                          >
+                            {translateCondition(c.value, lang)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Location */}
+                  <div>
+                    <label className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                      {tr('Location', 'অবস্থান')}
+                    </label>
+                    <input
+                      type="text"
+                      list="bechedaw-locations"
+                      value={location}
+                      onChange={(e) => {
+                        setPage(1);
+                        setLocation(e.target.value);
+                      }}
+                      placeholder={tr('e.g., Dhaka, Chattogram...', 'যেমন: ঢাকা, চট্টগ্রাম...')}
+                      className="mt-2 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
+                    />
+                    <div className="mt-2 grid grid-cols-4 gap-1.5">
+                      {QUICK_CITIES.map((city) => {
+                        const active = location.toLowerCase() === city.value.toLowerCase();
+                        return (
+                          <button
+                            key={city.value}
+                            type="button"
+                            onClick={() => {
+                              setPage(1);
+                              setLocation(active ? '' : city.value);
+                            }}
+                            className={`rounded-xl border py-2 text-[11px] font-bold transition-colors cursor-pointer ${
+                              active
+                                ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
+                                : 'border-[var(--border)] bg-[var(--band)] text-[var(--muted)]'
+                            }`}
+                          >
+                            {lang === 'bn' ? city.bn : city.en}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Featured Toggle */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPage(1);
+                      setFeaturedOnly((v) => !v);
+                    }}
+                    className={`flex h-11 w-full items-center justify-between rounded-xl border px-3.5 text-left transition-colors cursor-pointer ${
+                      featuredOnly
+                        ? 'border-[var(--honey)]/60 bg-[var(--honey-soft)]'
+                        : 'border-[var(--border)] bg-[var(--band)]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 text-xs font-bold text-[var(--ink)]">
+                      <Star
+                        className={`h-4 w-4 ${
+                          featuredOnly
+                            ? 'fill-[#B47710] text-[#B47710] dark:fill-[var(--honey)] dark:text-[var(--honey)]'
+                            : 'text-[var(--muted)]'
+                        }`}
+                      />
+                      {tr('Featured listings only', 'শুধু ফিচার্ড লিস্টিং')}
+                    </span>
+                    <span
+                      className={`relative h-5 w-9 rounded-full transition-colors ${
+                        featuredOnly ? 'bg-[var(--brand)]' : 'bg-[var(--border)]'
+                      }`}
+                    >
+                      <span
+                        className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${
+                          featuredOnly ? 'left-[18px]' : 'left-0.5'
+                        }`}
+                      />
+                    </span>
+                  </button>
+                </div>
+
+                {/* Sticky Bottom Action Bar */}
+                <div className="flex shrink-0 items-center gap-2.5 border-t border-[var(--border-soft)] bg-[var(--surface)] px-5 py-3.5">
+                  <Button
+                    variant="secondary"
+                    onClick={resetFilters}
+                    className="shrink-0"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" /> {tr('Reset', 'রিসেট')}
+                  </Button>
+                  <Button
+                    className="flex-1"
+                    onClick={() => setMobileFilters(false)}
+                  >
+                    {tr(`Show ${meta.total} Results`, `${num(meta.total)}টি ফলাফল দেখুন`)}
+                  </Button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Right Column: ALL 6 cards fill full viewport height evenly (2×3), pagination pinned */}
-        <div className="flex flex-col lg:h-full lg:min-h-0">
+        <div className="flex min-w-0 flex-col lg:h-full lg:min-h-0">
           <div className="thin-scroll lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             {loading ? (
               <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:h-full lg:grid-rows-2 xl:grid-cols-3">
@@ -644,7 +957,7 @@ function BrowseListingsContent() {
               <span className="hidden text-xs font-semibold text-[var(--muted)] sm:inline">
                 {tr(`Page ${page} of ${meta.totalPages}`, `পৃষ্ঠা ${num(page)} / ${num(meta.totalPages)}`)}
               </span>
-              <div className="mx-auto flex items-center gap-1.5 sm:mx-0">
+              <div className="mx-auto flex w-full items-center justify-between gap-1.5 sm:mx-0 sm:w-auto sm:justify-start">
                 <Button
                   variant="secondary"
                   size="sm"
@@ -653,20 +966,25 @@ function BrowseListingsContent() {
                 >
                   {tr('Previous', 'পূর্ববর্তী')}
                 </Button>
-                {Array.from({ length: meta.totalPages }, (_, i) => i + 1).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setPage(p)}
-                    className={`flex h-9 w-9 items-center justify-center rounded-full border text-xs font-bold transition-all cursor-pointer ${
-                      p === page
-                        ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)] shadow-xs'
-                        : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
-                    }`}
-                  >
-                    {num(p)}
-                  </button>
-                ))}
+                <span className="text-xs font-bold text-[var(--muted)] sm:hidden">
+                  {tr(`Page ${page} / ${meta.totalPages}`, `পৃষ্ঠা ${num(page)} / ${num(meta.totalPages)}`)}
+                </span>
+                <div className="hidden items-center gap-1.5 sm:flex">
+                  {Array.from({ length: meta.totalPages }, (_, i) => i + 1).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setPage(p)}
+                      className={`flex h-9 w-9 items-center justify-center rounded-full border text-xs font-bold transition-all cursor-pointer ${
+                        p === page
+                          ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)] shadow-xs'
+                          : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--ink)]'
+                      }`}
+                    >
+                      {num(p)}
+                    </button>
+                  ))}
+                </div>
                 <Button
                   variant="secondary"
                   size="sm"

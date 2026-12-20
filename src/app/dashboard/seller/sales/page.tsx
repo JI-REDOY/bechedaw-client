@@ -17,17 +17,18 @@ export default function SellerSalesPage() {
   const { tr, formatPrice } = useLanguage();
   const [sales, setSales] = useState<Order[]>([]);
   const [posOrderId, setPosOrderId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadSales = useCallback(async () => {
-    setLoading(true);
+  const loadSales = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await apiFetch<{ success: boolean; data: Order[] }>('/orders/my-sales');
       setSales(res.data || []);
     } catch {
-      setSales([]);
+      if (!silent) setSales([]);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
@@ -36,25 +37,31 @@ export default function SellerSalesPage() {
   }, [loadSales]);
 
   const markShipped = async (id: string) => {
+    setBusyId(id);
     try {
       await apiFetch(`/orders/${id}/ship`, {
         method: 'PATCH',
         body: JSON.stringify({ note: 'Dispatched via courier by seller.' }),
       });
       toast.success('Order marked as shipped!');
-      void loadSales();
+      void loadSales(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Update failed');
+    } finally {
+      setBusyId(null);
     }
   };
 
   const markDelivered = async (id: string) => {
+    setBusyId(id);
     try {
       await apiFetch(`/orders/${id}/deliver`, { method: 'PATCH' });
       toast.success('Order marked as delivered!');
-      void loadSales();
+      void loadSales(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Update failed');
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -74,8 +81,81 @@ export default function SellerSalesPage() {
           ) : sales.length === 0 ? (
             <div className="p-12 text-center text-sm text-[var(--muted)]">No sales received yet.</div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[780px] text-left text-sm tabular-nums">
+            <>
+              {/* Mobile Cards */}
+              <div className="divide-y divide-[var(--border-soft)] md:hidden">
+                {sales.map((order) => {
+                  const buyer = typeof order.buyerId === 'object' ? order.buyerId : null;
+                  return (
+                    <div key={order._id} className="space-y-2.5 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="line-clamp-2 text-sm font-bold text-[var(--ink)]">
+                            {order.listingSnapshot?.title}
+                          </div>
+                          <div className="font-mono text-[11px] text-[var(--muted)]">
+                            #{order._id.slice(-8).toUpperCase()}
+                          </div>
+                        </div>
+                        <span className="font-price shrink-0 text-[15px] font-extrabold text-[var(--brand-text)]">
+                          {formatPrice(order.amount)}
+                        </span>
+                      </div>
+                      <div className="rounded-xl bg-[var(--band)] px-3 py-2 text-xs">
+                        <div className="font-bold text-[var(--ink)]">
+                          {buyer?.name || order.shippingAddress.fullName}
+                        </div>
+                        <div className="text-[var(--muted)]">
+                          {order.shippingAddress.city} &middot; {order.shippingAddress.phone}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <StatusBadge status={order.paymentStatus} />
+                        <StatusBadge status={order.status} />
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 pt-0.5">
+                        <Link href={`/dashboard/user/orders/${order._id}`} className="flex-1 min-w-[88px]">
+                          <Button variant="secondary" size="sm" className="w-full">
+                            <Eye className="h-3.5 w-3.5" /> {tr('View', 'দেখুন')}
+                          </Button>
+                        </Link>
+                        {order.paymentStatus === 'paid' && (
+                          <Button variant="secondary" size="sm" onClick={() => setPosOrderId(order._id)}>
+                            <Printer className="h-3.5 w-3.5" /> POS
+                          </Button>
+                        )}
+                        {order.paymentStatus === 'paid' && order.status === 'confirmed' && (
+                          <Button
+                            size="sm"
+                            disabled={busyId === order._id}
+                            onClick={() => markShipped(order._id)}
+                            className="flex-1"
+                          >
+                            <Truck className="h-3.5 w-3.5" />{' '}
+                            {busyId === order._id ? '...' : tr('Ship', 'পাঠান')}
+                          </Button>
+                        )}
+                        {order.paymentStatus === 'paid' && order.status === 'shipped' && (
+                          <Button
+                            variant="accent"
+                            size="sm"
+                            disabled={busyId === order._id}
+                            onClick={() => markDelivered(order._id)}
+                            className="flex-1"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />{' '}
+                            {busyId === order._id ? '...' : tr('Deliver', 'ডেলিভার')}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[780px] text-left text-sm tabular-nums">
                 <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
                   <tr>
                     <th className="px-4 py-3.5">{tr('Item', 'পণ্য')}</th>
@@ -133,17 +213,22 @@ export default function SellerSalesPage() {
                               </Button>
                             )}
                             {order.paymentStatus === 'paid' && order.status === 'confirmed' && (
-                              <Button size="sm" onClick={() => markShipped(order._id)}>
-                                <Truck className="h-3.5 w-3.5" /> Ship
+                              <Button
+                                size="sm"
+                                disabled={busyId === order._id}
+                                onClick={() => markShipped(order._id)}
+                              >
+                                <Truck className="h-3.5 w-3.5" /> {busyId === order._id ? '...' : 'Ship'}
                               </Button>
                             )}
                             {order.paymentStatus === 'paid' && order.status === 'shipped' && (
                               <Button
                                 variant="accent"
                                 size="sm"
+                                disabled={busyId === order._id}
                                 onClick={() => markDelivered(order._id)}
                               >
-                                <CheckCircle2 className="h-3.5 w-3.5" /> Deliver
+                                <CheckCircle2 className="h-3.5 w-3.5" /> {busyId === order._id ? '...' : 'Deliver'}
                               </Button>
                             )}
                           </div>
@@ -154,6 +239,7 @@ export default function SellerSalesPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       </SellerApprovalGate>

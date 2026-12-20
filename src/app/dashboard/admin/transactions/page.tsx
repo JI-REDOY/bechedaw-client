@@ -90,8 +90,68 @@ export default function AdminTransactionsPage() {
         ) : payments.length === 0 ? (
           <div className="p-10 text-center text-sm text-[var(--muted)]">No transactions recorded yet.</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-left text-sm tabular-nums">
+          <>
+            {/* Mobile Cards */}
+            <div className="divide-y divide-[var(--border-soft)] md:hidden">
+              {payments.map((p) => {
+                const ord = typeof p.orderId === 'object' ? (p.orderId as Order) : null;
+                const buyer = ord && typeof ord.buyerId === 'object' ? ord.buyerId : null;
+                const seller = ord && typeof ord.sellerId === 'object' ? ord.sellerId : null;
+                return (
+                  <div key={p._id} className="space-y-2 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-mono text-xs font-bold break-all text-[var(--brand-text)]">
+                          {p.transactionId}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-[var(--muted)]">
+                          {ord ? `#${ord._id.slice(-8).toUpperCase()}` : String(p.orderId)} &middot;{' '}
+                          {formatDateLocale(p.createdAt, lang)}
+                        </div>
+                      </div>
+                      <span className="font-price shrink-0 text-[15px] font-extrabold text-[var(--ink)]">
+                        {formatPrice(p.amount)}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-[var(--muted)]">
+                        {buyer?.name || 'Buyer'} &rarr; {seller?.businessName || seller?.name || 'Seller'}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded bg-[var(--band)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--ink)]">
+                          {p.method}
+                        </span>
+                        <StatusBadge status={p.status} />
+                      </div>
+                    </div>
+                    {p.status === 'paid' && ord?._id && (
+                      <div className="flex gap-1.5 pt-1">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => downloadReceipt(ord._id)}
+                          className="flex-1"
+                        >
+                          <Download className="h-3.5 w-3.5" /> PDF
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setPosOrderId(ord._id)}
+                          className="flex-1"
+                        >
+                          <Printer className="h-3.5 w-3.5" /> POS
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[820px] text-left text-sm tabular-nums">
               <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
                 <tr>
                   <th className="px-4 py-3.5">Transaction ID</th>
@@ -161,6 +221,7 @@ export default function AdminTransactionsPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
       <PosReceiptModal

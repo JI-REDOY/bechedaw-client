@@ -131,10 +131,11 @@ export default function AdminSellersPage() {
   const [sellers, setSellers] = useState<User[]>([]);
   const [previewDoc, setPreviewDoc] = useState<DocPreviewTarget | null>(null);
   const [detailSellerId, setDetailSellerId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const qs = statusFilter ? `?status=${statusFilter}` : '';
       const sellerQs = statusFilter ? `?role=seller&sellerStatus=${statusFilter}` : '?role=seller';
@@ -149,7 +150,7 @@ export default function AdminSellersPage() {
     } catch {
       // ignore
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [statusFilter]);
 
@@ -158,6 +159,7 @@ export default function AdminSellersPage() {
   }, [loadData]);
 
   const reviewApplication = async (id: string, status: 'approved' | 'rejected') => {
+    setBusyId(id);
     try {
       const res = await apiFetch<{ message: string }>(`/seller-applications/admin/${id}/review`, {
         method: 'PATCH',
@@ -167,13 +169,16 @@ export default function AdminSellersPage() {
         }),
       });
       toast.success(res.message);
-      void loadData();
+      void loadData(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Review failed');
+    } finally {
+      setBusyId(null);
     }
   };
 
   const reviewIdentity = async (userId: string, status: 'verified' | 'rejected') => {
+    setBusyId(userId);
     try {
       const res = await apiFetch<{ message: string }>(`/users/admin/${userId}/verify-identity`, {
         method: 'PATCH',
@@ -183,35 +188,43 @@ export default function AdminSellersPage() {
         }),
       });
       toast.success(res.message);
-      void loadData();
+      void loadData(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'NID review failed');
+    } finally {
+      setBusyId(null);
     }
   };
 
   const updateSellerStatus = async (id: string, sellerStatus: 'approved' | 'rejected') => {
+    setBusyId(id);
     try {
       const res = await apiFetch<{ message: string }>(`/users/admin/${id}/seller-status`, {
         method: 'PATCH',
         body: JSON.stringify({ sellerStatus }),
       });
       toast.success(res.message);
-      void loadData();
+      void loadData(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Update failed');
+    } finally {
+      setBusyId(null);
     }
   };
 
   const toggleBan = async (seller: User) => {
+    setBusyId(seller._id);
     try {
       const res = await apiFetch<{ message: string }>(`/users/admin/${seller._id}/ban`, {
         method: 'PATCH',
         body: JSON.stringify({ isBanned: !seller.isBanned }),
       });
       toast.success(res.message);
-      void loadData();
+      void loadData(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Action failed');
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -290,8 +303,88 @@ export default function AdminSellersPage() {
               {tr('No seller applications found.', 'কোনো সেলার আবেদন পাওয়া যায়নি।')}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] text-left text-sm">
+            <>
+              {/* Mobile Cards — Seller Applications */}
+              <div className="divide-y divide-[var(--border-soft)] md:hidden">
+                {applications.map((app) => {
+                  const userObj = app.userId;
+                  const nidPending = userObj?.verificationStatus === 'pending' && Boolean(userObj._id);
+                  return (
+                    <div key={app._id} className="space-y-2.5 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-sm font-bold text-[var(--ink)]">{app.businessName}</div>
+                          <div className="truncate text-xs text-[var(--muted)]">
+                            {userObj?.name} &middot; {userObj?.email}
+                          </div>
+                        </div>
+                        <StatusBadge status={app.status} />
+                      </div>
+                      <p className="text-xs leading-relaxed text-[var(--muted)]">
+                        {app.businessDescription}
+                      </p>
+                      <div className="rounded-xl bg-[var(--band)] px-3 py-2 text-xs">
+                        <div className="mb-1 text-[10px] font-extrabold uppercase tracking-wider text-[var(--subtle)]">
+                          {tr('NID Verification', 'NID যাচাই')}
+                        </div>
+                        <IdentityCell
+                          user={userObj}
+                          appId={app._id}
+                          fallbackDoc={app.status === 'pending' ? app.nidOrDocument : ''}
+                          onPreview={setPreviewDoc}
+                          tr={tr}
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {nidPending && userObj._id && (
+                          <>
+                            <Button
+                              size="sm"
+                              disabled={busyId === userObj._id}
+                              onClick={() => reviewIdentity(userObj._id, 'verified')}
+                              className="flex-1"
+                            >
+                              <ShieldCheck className="h-3.5 w-3.5" /> {tr('Verify NID', 'NID অনুমোদন')}
+                            </Button>
+                            <Button
+                              variant="dangerOutline"
+                              size="sm"
+                              disabled={busyId === userObj._id}
+                              onClick={() => reviewIdentity(userObj._id, 'rejected')}
+                            >
+                              <X className="h-3.5 w-3.5" /> {tr('Reject NID', 'বাতিল')}
+                            </Button>
+                          </>
+                        )}
+                        {app.status !== 'approved' && (
+                          <Button
+                            size="sm"
+                            disabled={busyId === app._id}
+                            onClick={() => reviewApplication(app._id, 'approved')}
+                            className="flex-1"
+                          >
+                            <Check className="h-3.5 w-3.5" /> {tr('Approve Store', 'স্টোর অনুমোদন')}
+                          </Button>
+                        )}
+                        {app.status !== 'rejected' && !nidPending && (
+                          <Button
+                            variant="dangerOutline"
+                            size="sm"
+                            disabled={busyId === app._id}
+                            onClick={() => reviewApplication(app._id, 'rejected')}
+                          >
+                            <X className="h-3.5 w-3.5" /> {tr('Reject', 'বাতিল')}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[820px] text-left text-sm">
                 <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
                   <tr>
                     <th className="px-4 py-3.5">{tr('Applicant & Store', 'আবেদনকারী ও স্টোর')}</th>
@@ -372,14 +465,80 @@ export default function AdminSellersPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )
         ) : sellers.length === 0 ? (
           <div className="p-10 text-center text-sm text-[var(--muted)]">
             {tr('No seller accounts found.', 'কোনো সেলার অ্যাকাউন্ট পাওয়া যায়নি।')}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-left text-sm">
+          <>
+            {/* Mobile Cards — All Sellers */}
+            <div className="divide-y divide-[var(--border-soft)] md:hidden">
+              {sellers.map((s) => (
+                <div key={s._id} className="space-y-2.5 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/users/${s._id}`}
+                        className="text-sm font-bold text-[var(--ink)] hover:text-[var(--brand-text)]"
+                      >
+                        {s.businessName || s.name}
+                      </Link>
+                      <div className="truncate text-xs text-[var(--muted)]">
+                        {s.name} &middot; {s.email}
+                      </div>
+                    </div>
+                    <StatusBadge status={s.sellerStatus || 'pending'} />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <IdentityCell user={s} onPreview={setPreviewDoc} tr={tr} />
+                    {s.isBanned ? (
+                      <Badge tone="danger">{tr('SUSPENDED', 'স্থগিত')}</Badge>
+                    ) : (
+                      <Badge tone="brand">{tr('GOOD STANDING', 'সক্রিয়')}</Badge>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Button variant="secondary" size="sm" onClick={() => setDetailSellerId(s._id)}>
+                      <Eye className="h-3.5 w-3.5" /> {tr('Activity', 'কার্যক্রম')}
+                    </Button>
+                    {s.verificationStatus === 'pending' && (
+                      <Button
+                        size="sm"
+                        disabled={busyId === s._id}
+                        onClick={() => reviewIdentity(s._id, 'verified')}
+                        className="flex-1"
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5" /> {tr('Verify NID', 'NID অনুমোদন')}
+                      </Button>
+                    )}
+                    {s.sellerStatus !== 'approved' && (
+                      <Button
+                        size="sm"
+                        disabled={busyId === s._id}
+                        onClick={() => updateSellerStatus(s._id, 'approved')}
+                      >
+                        {tr('Approve', 'অনুমোদন')}
+                      </Button>
+                    )}
+                    <Button
+                      variant={s.isBanned ? 'secondary' : 'dangerOutline'}
+                      size="sm"
+                      disabled={busyId === s._id}
+                      onClick={() => toggleBan(s)}
+                    >
+                      <Ban className="h-3.5 w-3.5" />{' '}
+                      {s.isBanned ? tr('Reinstate', 'পুনর্বহাল') : tr('Suspend', 'স্থগিত')}
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[820px] text-left text-sm">
               <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
                 <tr>
                   <th className="px-4 py-3.5">{tr('Seller / Business', 'সেলার / স্টোর')}</th>
@@ -461,6 +620,7 @@ export default function AdminSellersPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
       <DocumentPreviewModal target={previewDoc} onClose={() => setPreviewDoc(null)} />

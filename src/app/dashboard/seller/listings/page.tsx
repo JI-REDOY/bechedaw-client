@@ -20,16 +20,17 @@ export default function SellerListingsPage() {
   const [loading, setLoading] = useState(true);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [promotingId, setPromotingId] = useState<string | null>(null);
 
-  const loadListings = useCallback(async () => {
-    setLoading(true);
+  const loadListings = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await apiFetch<{ success: boolean; data: Listing[] }>('/listings/seller/mine');
       setListings(res.data || []);
     } catch {
-      setListings([]);
+      if (!silent) setListings([]);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
@@ -44,7 +45,7 @@ export default function SellerListingsPage() {
       await apiFetch(`/listings/${deleteId}`, { method: 'DELETE' });
       toast.success('Listing deleted.');
       setDeleteId(null);
-      void loadListings();
+      void loadListings(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Delete failed');
     } finally {
@@ -53,14 +54,17 @@ export default function SellerListingsPage() {
   };
 
   const handlePromote = async (id: string) => {
+    setPromotingId(id);
     try {
       const res = await apiFetch<{ message: string }>(`/listings/${id}/promote`, {
         method: 'POST',
       });
       toast.success(res.message);
-      void loadListings();
+      void loadListings(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Promotion request failed');
+    } finally {
+      setPromotingId(null);
     }
   };
 
@@ -92,8 +96,75 @@ export default function SellerListingsPage() {
               </Link>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[780px] text-left text-sm tabular-nums">
+            <>
+              {/* Mobile Cards */}
+              <div className="divide-y divide-[var(--border-soft)] md:hidden">
+                {listings.map((item) => (
+                  <div key={item._id} className="space-y-3 p-4">
+                    <div className="flex items-start gap-3">
+                      <img
+                        src={item.images[0]}
+                        alt=""
+                        className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="line-clamp-2 text-sm font-bold leading-snug text-[var(--ink)]">
+                          {item.title}
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-price text-[15px] font-extrabold text-[var(--brand-text)]">
+                            {formatPrice(item.price)}
+                          </span>
+                          <StatusBadge status={item.status} />
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--muted)]">
+                          <span>{lang === 'bn' ? toBanglaDigits(item.views) : item.views} {tr('views', 'ভিউ')}</span>
+                          <span>&middot;</span>
+                          <span>{formatDateLocale(item.createdAt, lang)}</span>
+                          {item.isFeatured && (
+                            <span className="font-extrabold text-[var(--brand-text)]">★ Featured</span>
+                          )}
+                          {!item.isFeatured && item.featureRequested && (
+                            <span className="font-bold text-[var(--accent)]">Promo Requested</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {['approved', 'active'].includes(item.status) &&
+                        !item.isFeatured &&
+                        !item.featureRequested && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            disabled={promotingId === item._id}
+                            onClick={() => handlePromote(item._id)}
+                            className="flex-1"
+                          >
+                            <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />{' '}
+                            {promotingId === item._id ? '...' : tr('Promote', 'প্রমোট')}
+                          </Button>
+                        )}
+                      <Link href={`/dashboard/seller/listings/${item._id}/edit`} className="flex-1">
+                        <Button variant="secondary" size="sm" className="w-full">
+                          <Edit className="h-3.5 w-3.5" /> {tr('Edit', 'এডিট')}
+                        </Button>
+                      </Link>
+                      <Button
+                        variant="dangerOutline"
+                        size="sm"
+                        onClick={() => setDeleteId(item._id)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[780px] text-left text-sm tabular-nums">
                 <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
                   <tr>
                     <th className="px-4 py-3.5">{tr('Product', 'পণ্য')}</th>
@@ -151,9 +222,11 @@ export default function SellerListingsPage() {
                               <Button
                                 variant="secondary"
                                 size="sm"
+                                disabled={promotingId === item._id}
                                 onClick={() => handlePromote(item._id)}
                               >
-                                <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" /> Promote
+                                <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />{' '}
+                                {promotingId === item._id ? '...' : 'Promote'}
                               </Button>
                             )}
                           <Link href={`/dashboard/seller/listings/${item._id}/edit`}>
@@ -175,6 +248,7 @@ export default function SellerListingsPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
 

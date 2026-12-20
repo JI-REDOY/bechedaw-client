@@ -26,8 +26,8 @@ export default function AdminOrdersPage() {
   const [posOrderId, setPosOrderId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const loadOrders = useCallback(async () => {
-    setLoading(true);
+  const loadOrders = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const qs = new URLSearchParams({ limit: '50' });
       if (search.trim()) qs.set('search', search.trim());
@@ -40,9 +40,9 @@ export default function AdminOrdersPage() {
       );
       setOrders(res.data || []);
     } catch {
-      setOrders([]);
+      if (!silent) setOrders([]);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [search, status, paymentStatus, fromDate, toDate]);
 
@@ -60,7 +60,7 @@ export default function AdminOrdersPage() {
       });
       toast.success('Order refunded and listing restored.');
       setRefundTarget(null);
-      void loadOrders();
+      void loadOrders(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Refund failed');
     } finally {
@@ -149,8 +149,69 @@ export default function AdminOrdersPage() {
         ) : orders.length === 0 ? (
           <div className="p-10 text-center text-sm text-[var(--muted)]">No orders found.</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[840px] text-left text-sm tabular-nums">
+          <>
+            {/* Mobile Cards */}
+            <div className="divide-y divide-[var(--border-soft)] md:hidden">
+              {orders.map((o) => {
+                const buyer = typeof o.buyerId === 'object' ? o.buyerId : null;
+                const seller = typeof o.sellerId === 'object' ? o.sellerId : null;
+                return (
+                  <div key={o._id} className="space-y-2.5 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="line-clamp-2 text-sm font-bold text-[var(--ink)]">
+                          {o.listingSnapshot?.title}
+                        </div>
+                        <div className="font-mono text-[11px] text-[var(--muted)]">
+                          #{o._id.slice(-8).toUpperCase()}
+                          {o.refundRequested && (
+                            <span className="ml-2 font-sans font-bold text-[#D92D20] dark:text-[#FCA5A5]">
+                              • Refund Requested
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <span className="font-price shrink-0 text-[15px] font-extrabold text-[var(--brand-text)]">
+                        {formatPrice(o.amount)}
+                      </span>
+                    </div>
+                    <div className="text-xs text-[var(--muted)]">
+                      <strong className="text-[var(--ink)]">{buyer?.name || 'Buyer'}</strong> &rarr;{' '}
+                      {seller?.businessName || seller?.name || 'Seller'}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <StatusBadge status={o.paymentStatus} />
+                      <StatusBadge status={o.status} />
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      <Link href={`/dashboard/user/orders/${o._id}`} className="flex-1 min-w-[84px]">
+                        <Button variant="secondary" size="sm" className="w-full">
+                          <Eye className="h-3.5 w-3.5" /> View
+                        </Button>
+                      </Link>
+                      {o.paymentStatus === 'paid' && (
+                        <Button variant="secondary" size="sm" onClick={() => setPosOrderId(o._id)}>
+                          <Printer className="h-3.5 w-3.5" /> POS
+                        </Button>
+                      )}
+                      {o.paymentStatus === 'paid' && o.status !== 'refunded' && (
+                        <Button
+                          variant="dangerOutline"
+                          size="sm"
+                          onClick={() => setRefundTarget(o)}
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" /> Refund
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[840px] text-left text-sm tabular-nums">
               <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase text-[var(--muted)]">
                 <tr>
                   <th className="px-4 py-3.5">Order / Item</th>
@@ -228,6 +289,7 @@ export default function AdminOrdersPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

@@ -22,6 +22,7 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
   const [loading, setLoading] = useState(true);
   const [cancelId, setCancelId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [busyActionId, setBusyActionId] = useState<string | null>(null);
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const [posOrderId, setPosOrderId] = useState<string | null>(null);
   const [stripeModal, setStripeModal] = useState<{
@@ -44,15 +45,15 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
     clientSecret: null,
   });
 
-  const loadOrders = useCallback(async () => {
-    setLoading(true);
+  const loadOrders = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await apiFetch<{ success: boolean; data: Order[] }>('/orders/my-purchases');
       setOrders(res.data || []);
     } catch {
-      setOrders([]);
+      if (!silent) setOrders([]);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
@@ -61,12 +62,15 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
   }, [loadOrders]);
 
   const markDelivered = async (id: string) => {
+    setBusyActionId(id);
     try {
       await apiFetch(`/orders/${id}/deliver`, { method: 'PATCH' });
       toast.success('Order confirmed as delivered! You can now leave a review.');
-      void loadOrders();
+      void loadOrders(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to update order');
+    } finally {
+      setBusyActionId(null);
     }
   };
 
@@ -77,7 +81,7 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
       await apiFetch(`/orders/${cancelId}/cancel`, { method: 'PATCH' });
       toast.success('Unpaid order cancelled.');
       setCancelId(null);
-      void loadOrders();
+      void loadOrders(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not cancel order');
     } finally {
@@ -165,8 +169,110 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
             </Link>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[780px] text-left text-sm tabular-nums">
+          <>
+            {/* Mobile Card Layout (Zero horizontal scroll) */}
+            <div className="divide-y divide-[var(--border-soft)] md:hidden">
+              {orders.map((order) => (
+                <div key={order._id} className="space-y-3 p-4">
+                  <div className="flex items-start gap-3">
+                    {order.listingSnapshot?.image && (
+                      <img
+                        src={order.listingSnapshot.image}
+                        alt=""
+                        className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="line-clamp-2 text-sm font-bold leading-snug text-[var(--ink)]">
+                        {order.listingSnapshot?.title}
+                      </div>
+                      <div className="mt-0.5 font-mono text-[11px] text-[var(--muted)]">
+                        #{order._id.slice(-8).toUpperCase()} &middot;{' '}
+                        {formatDateLocale(order.createdAt, lang)}
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-price text-[15px] font-extrabold text-[var(--brand-text)]">
+                          {formatPrice(order.amount)}
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          <StatusBadge status={order.paymentStatus} />
+                          <StatusBadge status={order.status} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Link href={`/dashboard/user/orders/${order._id}`} className="flex-1 min-w-[92px]">
+                      <Button variant="secondary" size="sm" className="w-full">
+                        <Eye className="h-3.5 w-3.5" /> {tr('Details', 'বিস্তারিত')}
+                      </Button>
+                    </Link>
+                    {order.paymentStatus === 'paid' && (
+                      <>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => downloadReceipt(order._id)}
+                        >
+                          <Download className="h-3.5 w-3.5" /> PDF
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setPosOrderId(order._id)}
+                        >
+                          <Printer className="h-3.5 w-3.5" /> POS
+                        </Button>
+                      </>
+                    )}
+                    {order.paymentStatus === 'paid' && order.status === 'shipped' && (
+                      <Button
+                        size="sm"
+                        disabled={busyActionId === order._id}
+                        onClick={() => markDelivered(order._id)}
+                        className="w-full"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />{' '}
+                        {busyActionId === order._id ? tr('Saving...', 'হচ্ছে...') : tr('Mark Delivered', 'ডেলিভার্ড')}
+                      </Button>
+                    )}
+                    {order.status === 'delivered' && !order.hasReviewed && (
+                      <Link href={`/dashboard/user/orders/${order._id}#review`} className="w-full">
+                        <Button variant="accent" size="sm" className="w-full">
+                          <Star className="h-3.5 w-3.5" /> {tr('Leave Review', 'রিভিউ দিন')}
+                        </Button>
+                      </Link>
+                    )}
+                    {order.status === 'pending' && order.paymentStatus === 'unpaid' && (
+                      <>
+                        <Button
+                          size="sm"
+                          disabled={payingOrderId === order._id}
+                          onClick={() => handlePayNow(order)}
+                          className="flex-1"
+                        >
+                          <CreditCard className="h-3.5 w-3.5" />{' '}
+                          {payingOrderId === order._id
+                            ? tr('Opening...', 'খুলছে...')
+                            : tr('Pay Now', 'পে করুন')}
+                        </Button>
+                        <Button
+                          variant="dangerOutline"
+                          size="sm"
+                          onClick={() => setCancelId(order._id)}
+                        >
+                          <XCircle className="h-3.5 w-3.5" /> {tr('Cancel', 'বাতিল')}
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table (Unchanged) */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[780px] text-left text-sm tabular-nums">
               <thead className="border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
                 <tr>
                   <th className="px-4 py-3.5">{tr('Order / Item', 'অর্ডার / পণ্য')}</th>
@@ -234,8 +340,13 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
                           </>
                         )}
                         {order.paymentStatus === 'paid' && order.status === 'shipped' && (
-                          <Button size="sm" onClick={() => markDelivered(order._id)}>
-                            <CheckCircle2 className="h-3.5 w-3.5" /> Delivered
+                          <Button
+                            size="sm"
+                            disabled={busyActionId === order._id}
+                            onClick={() => markDelivered(order._id)}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />{' '}
+                            {busyActionId === order._id ? '...' : 'Delivered'}
                           </Button>
                         )}
                         {order.status === 'delivered' && !order.hasReviewed && (
@@ -273,6 +384,7 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

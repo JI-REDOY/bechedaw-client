@@ -186,8 +186,50 @@ export default function AdminCategoriesPage() {
           {loading ? (
             <div className="p-8 text-center text-sm text-[var(--muted)]">Loading categories...</div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[540px] text-left text-sm tabular-nums">
+            <>
+              {/* Mobile Cards */}
+              <div className="divide-y divide-[var(--border-soft)] md:hidden">
+                {categories.map((c) => (
+                  <div key={c._id} className="flex items-center justify-between gap-3 p-3.5">
+                    <div className="flex min-w-0 items-center gap-3">
+                      {c.image && (
+                        <img
+                          src={c.image}
+                          alt=""
+                          className="h-11 w-11 shrink-0 rounded-xl border border-[var(--border-soft)] object-cover"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-bold text-[var(--ink)]">
+                          {translateCategory(c.name, lang)}
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--muted)]">
+                          <span className="font-bold text-[var(--brand-text)]">
+                            {num(c.listingCount ?? 0)} {tr('items', 'টি')}
+                          </span>
+                          {c.isActive ? (
+                            <Badge tone="success">{tr('ACTIVE', 'সক্রিয়')}</Badge>
+                          ) : (
+                            <Badge tone="neutral">{tr('INACTIVE', 'নিষ্ক্রিয়')}</Badge>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 gap-1.5">
+                      <Button variant="secondary" size="sm" onClick={() => startEdit(c)}>
+                        <Edit className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button variant="dangerOutline" size="sm" onClick={() => setDeleteTarget(c)}>
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full min-w-[540px] text-left text-sm tabular-nums">
                 <thead className="border-b border-[var(--border-soft)] bg-[var(--surface-soft)] text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
                   <tr>
                     <th className="px-4 py-3">{tr('Category', 'ক্যাটাগরি')}</th>
@@ -245,6 +287,7 @@ export default function AdminCategoriesPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       </div>

@@ -443,43 +443,72 @@ export default function AdminSupportInboxPage() {
                 </p>
               </div>
             ) : (
-              <table className="w-full min-w-[520px] text-left text-sm">
-                <thead className="sticky top-0 border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
-                  <tr>
-                    <th className="px-5 py-3.5">#</th>
-                    <th className="px-5 py-3.5">{tr('Email Address', 'ইমেইল ঠিকানা')}</th>
-                    <th className="px-5 py-3.5">{tr('Subscribed Date', 'সাবস্ক্রাইব তারিখ')}</th>
-                    <th className="px-5 py-3.5 text-right">{tr('Action', 'অ্যাকশন')}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border-soft)]">
+              <>
+                {/* Mobile Cards */}
+                <div className="divide-y divide-[var(--border-soft)] md:hidden">
                   {subscribers.map((sub, idx) => (
-                    <tr key={sub._id} className="hover:bg-[var(--surface-soft)]">
-                      <td className="px-5 py-3 font-mono text-xs font-bold text-[var(--subtle)]">
-                        {idx + 1}
-                      </td>
-                      <td className="px-5 py-3">
-                        <div className="inline-flex items-center gap-2 font-semibold text-[var(--ink)]">
-                          <Mail className="h-3.5 w-3.5 text-[var(--brand-text)]" />
-                          <span>{sub.email}</span>
+                    <div key={sub._id} className="flex items-center justify-between gap-3 p-3.5">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
+                          <span className="font-mono text-[10px] text-[var(--subtle)]">#{idx + 1}</span>
+                          <span className="truncate">{sub.email}</span>
                         </div>
-                      </td>
-                      <td className="px-5 py-3 text-xs text-[var(--muted)]">
-                        {new Date(sub.createdAt).toLocaleString()}
-                      </td>
-                      <td className="px-5 py-3 text-right">
-                        <Button
-                          variant="dangerOutline"
-                          size="sm"
-                          onClick={() => setDeleteSubId(sub._id)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" /> {tr('Remove', 'মুছুন')}
-                        </Button>
-                      </td>
-                    </tr>
+                        <div className="mt-0.5 text-[10.5px] text-[var(--muted)]">
+                          {new Date(sub.createdAt).toLocaleDateString()}
+                        </div>
+                      </div>
+                      <Button
+                        variant="dangerOutline"
+                        size="sm"
+                        onClick={() => setDeleteSubId(sub._id)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                   ))}
-                </tbody>
-              </table>
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden md:block">
+                  <table className="w-full min-w-[520px] text-left text-sm">
+                    <thead className="sticky top-0 border-b border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                      <tr>
+                        <th className="px-5 py-3.5">#</th>
+                        <th className="px-5 py-3.5">{tr('Email Address', 'ইমেইল ঠিকানা')}</th>
+                        <th className="px-5 py-3.5">{tr('Subscribed Date', 'সাবস্ক্রাইব তারিখ')}</th>
+                        <th className="px-5 py-3.5 text-right">{tr('Action', 'অ্যাকশন')}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border-soft)]">
+                      {subscribers.map((sub, idx) => (
+                        <tr key={sub._id} className="hover:bg-[var(--surface-soft)]">
+                          <td className="px-5 py-3 font-mono text-xs font-bold text-[var(--subtle)]">
+                            {idx + 1}
+                          </td>
+                          <td className="px-5 py-3">
+                            <div className="inline-flex items-center gap-2 font-semibold text-[var(--ink)]">
+                              <Mail className="h-3.5 w-3.5 text-[var(--brand-text)]" />
+                              <span>{sub.email}</span>
+                            </div>
+                          </td>
+                          <td className="px-5 py-3 text-xs text-[var(--muted)]">
+                            {new Date(sub.createdAt).toLocaleString()}
+                          </td>
+                          <td className="px-5 py-3 text-right">
+                            <Button
+                              variant="dangerOutline"
+                              size="sm"
+                              onClick={() => setDeleteSubId(sub._id)}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" /> {tr('Remove', 'মুছুন')}
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         </div>
