@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { CreditCard, Download, Megaphone, Printer } from 'lucide-react';
+import { CreditCard, Download, Megaphone, Pause, Play, Printer } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { KpiCard, StatusBadge } from '@/components/dashboard/DashboardWidgets';
@@ -28,7 +28,36 @@ export default function AdminTransactionsPage() {
   const [promoMeta, setPromoMeta] = useState({ total: 0, totalRevenue: 0, activeCount: 0 });
   const [posOrderId, setPosOrderId] = useState<string | null>(null);
   const [posPromo, setPosPromo] = useState<BrandPromoPosRecord | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const handleTogglePromo = async (promo: BrandPromoPosRecord) => {
+    if (togglingId) return;
+    setTogglingId(promo._id);
+    try {
+      const res = await apiFetch<{
+        success: boolean;
+        data: BrandPromoPosRecord;
+      }>(`/brand-promotions/${promo._id}/toggle`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isPaused: !promo.isPaused }),
+      });
+      setPromos((prev) =>
+        prev.map((item) =>
+          item._id === promo._id ? { ...item, isPaused: Boolean(res.data?.isPaused) } : item,
+        ),
+      );
+      toast.success(
+        res.data?.isPaused
+          ? tr(`"${promo.brandName}" paused`, `"${promo.brandName}" বন্ধ করা হয়েছে`)
+          : tr(`"${promo.brandName}" is now live`, `"${promo.brandName}" এখন লাইভ আছে`),
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : tr('Could not update status', 'আপডেট করা যায়নি'));
+    } finally {
+      setTogglingId(null);
+    }
+  };
 
   const downloadReceipt = async (orderId: string) => {
     const token = getStoredJwt();
@@ -356,6 +385,21 @@ export default function AdminTransactionsPage() {
                         <CountdownPill expiresAt={p.expiresAt} compact />
                       </div>
                       <div className="flex gap-1.5 pt-1">
+                        {p.expiresAt && new Date(p.expiresAt) > new Date() && (
+                          <button
+                            type="button"
+                            disabled={togglingId === p._id}
+                            onClick={() => void handleTogglePromo(p)}
+                            className={`inline-flex h-8 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full border text-[11px] font-extrabold transition disabled:opacity-60 ${
+                              p.isPaused
+                                ? 'border-[var(--border)] bg-[var(--band)] text-[var(--muted)]'
+                                : 'border-[var(--brand)]/35 bg-[var(--brand-soft)] text-[var(--brand-text)]'
+                            }`}
+                          >
+                            {p.isPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+                            {p.isPaused ? tr('Off', 'বন্ধ') : tr('Live', 'চালু')}
+                          </button>
+                        )}
                         <Button
                           variant="secondary"
                           size="sm"
@@ -388,6 +432,7 @@ export default function AdminTransactionsPage() {
                       <th className="px-4 py-3.5">{tr('Plan', 'প্ল্যান')}</th>
                       <th className="px-4 py-3.5">{tr('Amount', 'পরিমাণ')}</th>
                       <th className="px-4 py-3.5">{tr('Remaining', 'বাকি সময়')}</th>
+                      <th className="px-4 py-3.5">{tr('Visibility', 'অবস্থা')}</th>
                       <th className="px-4 py-3.5">{tr('Date', 'তারিখ')}</th>
                       <th className="px-4 py-3.5 text-right">{tr('Receipts', 'রসিদ')}</th>
                     </tr>
@@ -414,6 +459,25 @@ export default function AdminTransactionsPage() {
                           </td>
                           <td className="px-4 py-3.5">
                             <CountdownPill expiresAt={p.expiresAt} />
+                          </td>
+                          <td className="px-4 py-3.5">
+                            {p.expiresAt && new Date(p.expiresAt) > new Date() ? (
+                              <button
+                                type="button"
+                                disabled={togglingId === p._id}
+                                onClick={() => void handleTogglePromo(p)}
+                                className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-extrabold transition disabled:opacity-60 ${
+                                  p.isPaused
+                                    ? 'border-[var(--border)] bg-[var(--band)] text-[var(--muted)] hover:border-[var(--brand)] hover:text-[var(--brand-text)]'
+                                    : 'border-[var(--brand)]/35 bg-[var(--brand-soft)] text-[var(--brand-text)] hover:bg-[var(--brand)] hover:text-[var(--brand-ink)]'
+                                }`}
+                              >
+                                {p.isPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+                                {p.isPaused ? tr('Paused · On', 'বন্ধ · চালু') : tr('Live · Off', 'চালু · বন্ধ')}
+                              </button>
+                            ) : (
+                              <span className="text-[11px] text-[var(--muted)]">{tr('Expired', 'মেয়াদ শেষ')}</span>
+                            )}
                           </td>
                           <td className="px-4 py-3.5 text-xs text-[var(--muted)]">
                             {formatDateLocale(p.createdAt, lang)}

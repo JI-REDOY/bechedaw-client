@@ -12,6 +12,7 @@ export interface BrandPromoPosRecord {
   durationDays: number;
   amount: number;
   status: string;
+  isPaused?: boolean;
   transactionId?: string;
   startsAt?: string;
   expiresAt?: string;
