@@ -8,8 +8,10 @@ import {
   ArrowRight,
   Check,
   Clock,
+  Download,
   Loader2,
   Megaphone,
+  Printer,
   ShieldCheck,
   Sparkles,
   Store,
@@ -17,10 +19,16 @@ import {
 import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { useLanguage } from '@/components/providers/LanguageProvider';
+import { CountdownPill } from '@/components/dashboard/CountdownPill';
 import { BrandPromoPaymentModal } from '@/components/payment/BrandPromoPaymentModal';
+import {
+  BrandPromoPosModal,
+  type BrandPromoPosRecord,
+} from '@/components/receipt/BrandPromoPosModal';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { apiFetch } from '@/lib/api';
+import { API_BASE_URL, getStoredJwt } from '@/lib/auth-client';
 import { formatDateLocale, formatNumberLocale } from '@/lib/i18n';
 
 interface PromoPlan {
@@ -61,6 +69,26 @@ export default function PromoteBrandPage() {
   const [myPromos, setMyPromos] = useState<SellerPromoRecord[]>([]);
   const [brandName, setBrandName] = useState('');
   const [startingPlan, setStartingPlan] = useState<PromoPlan['key'] | null>(null);
+  const [posPromo, setPosPromo] = useState<BrandPromoPosRecord | null>(null);
+
+  const downloadPromoPdf = async (promoId: string) => {
+    const token = getStoredJwt();
+    const res = await fetch(`${API_BASE_URL}/brand-promotions/${promoId}/receipt`, {
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      toast.error(tr('Promotion receipt unavailable.', 'প্রমোশন রসিদ পাওয়া যায়নি।'));
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bechedaw-promo-${promoId.slice(-8)}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const [modalState, setModalState] = useState<{
     open: boolean;
@@ -194,12 +222,15 @@ export default function PromoteBrandPage() {
           </div>
 
           {activePromo && activePromo.expiresAt && (
-            <div className="inline-flex shrink-0 items-center gap-2 rounded-2xl border border-[var(--brand)]/30 bg-[var(--brand-soft)] px-4 py-2.5 text-xs font-bold text-[var(--brand-text)]">
+            <div className="inline-flex shrink-0 items-center gap-2.5 rounded-2xl border border-[var(--brand)]/30 bg-[var(--brand-soft)] px-4 py-2.5 text-xs font-bold text-[var(--brand-text)]">
               <Clock className="h-4 w-4 shrink-0" />
               <div>
                 <div>{tr(`Active: ${activePromo.brandName}`, `চালু আছে: ${activePromo.brandName}`)}</div>
-                <div className="text-[11px] font-semibold opacity-80">
-                  {tr('Live until', 'মেয়াদ')} {formatDateLocale(activePromo.expiresAt, lang)}
+                <div className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold">
+                  <CountdownPill expiresAt={activePromo.expiresAt} compact className="!bg-white/60 dark:!bg-black/25" />
+                  <span className="opacity-75">
+                    {tr('until', 'পর্যন্ত')} {formatDateLocale(activePromo.expiresAt, lang)}
+                  </span>
                 </div>
               </div>
             </div>
@@ -441,75 +472,91 @@ export default function PromoteBrandPage() {
                     <th className="px-5 py-3">{tr('Brand Name', 'ব্র্যান্ড নাম')}</th>
                     <th className="px-4 py-3">{tr('Plan', 'প্ল্যান')}</th>
                     <th className="px-4 py-3">{tr('Amount', 'পরিমাণ')}</th>
-                    <th className="px-4 py-3">{tr('Status', 'অবস্থা')}</th>
+                    <th className="px-4 py-3">{tr('Remaining', 'বাকি সময়')}</th>
                     <th className="px-4 py-3">{tr('Expires', 'মেয়াদ শেষ')}</th>
-                    <th className="px-5 py-3 text-right">{tr('TXN ID', 'TXN ID')}</th>
+                    <th className="px-5 py-3 text-right">{tr('Receipts', 'রসিদ')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-soft)]">
-                  {myPromos.map((p) => {
-                    const live = p.status === 'active' && p.expiresAt && new Date(p.expiresAt) > new Date();
-                    return (
-                      <tr key={p._id} className="hover:bg-[var(--band)]/40">
-                        <td className="px-5 py-3 font-bold text-[var(--ink)]">{p.brandName}</td>
-                        <td className="px-4 py-3 font-semibold text-[var(--muted)]">
-                          {formatNumberLocale(p.durationDays, lang)} {lang === 'bn' ? 'দিন' : 'days'}
-                        </td>
-                        <td className="font-price px-4 py-3 font-bold text-[var(--ink)]">
-                          {formatPrice(p.amount)}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
-                              live
-                                ? 'bg-[var(--brand-soft)] text-[var(--brand-text)]'
-                                : 'bg-[var(--band)] text-[var(--muted)]'
-                            }`}
-                          >
-                            {live ? tr('Live', 'চলমান') : tr('Expired', 'মেয়াদোত্তীর্ণ')}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-[var(--muted)]">
-                          {p.expiresAt ? formatDateLocale(p.expiresAt, lang) : '—'}
-                        </td>
-                        <td className="px-5 py-3 text-right font-mono text-[11px] text-[var(--muted)]">
+                  {myPromos.map((p) => (
+                    <tr key={p._id} className="hover:bg-[var(--band)]/40">
+                      <td className="px-5 py-3">
+                        <div className="font-bold text-[var(--ink)]">{p.brandName}</div>
+                        <div className="font-mono text-[10.5px] text-[var(--muted)]">
                           {p.transactionId || '—'}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-[var(--muted)]">
+                        {formatNumberLocale(p.durationDays, lang)} {lang === 'bn' ? 'দিন' : 'days'}
+                      </td>
+                      <td className="font-price px-4 py-3 font-bold text-[var(--ink)]">
+                        {formatPrice(p.amount)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <CountdownPill expiresAt={p.expiresAt} />
+                      </td>
+                      <td className="px-4 py-3 text-[var(--muted)]">
+                        {p.expiresAt ? formatDateLocale(p.expiresAt, lang) : '—'}
+                      </td>
+                      <td className="px-5 py-3">
+                        <div className="flex justify-end gap-1.5">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => void downloadPromoPdf(p._id)}
+                          >
+                            <Download className="h-3.5 w-3.5" /> PDF
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setPosPromo(p)}
+                          >
+                            <Printer className="h-3.5 w-3.5" /> POS
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
 
             {/* Mobile zero-scroll cards */}
             <div className="divide-y divide-[var(--border-soft)] md:hidden">
-              {myPromos.map((p) => {
-                const live = p.status === 'active' && p.expiresAt && new Date(p.expiresAt) > new Date();
-                return (
-                  <div key={p._id} className="space-y-1.5 px-4 py-3.5 text-xs">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-bold text-[var(--ink)]">{p.brandName}</span>
-                      <span
-                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          live
-                            ? 'bg-[var(--brand-soft)] text-[var(--brand-text)]'
-                            : 'bg-[var(--band)] text-[var(--muted)]'
-                        }`}
-                      >
-                        {live ? tr('Live', 'চলমান') : tr('Expired', 'মেয়াদোত্তীর্ণ')}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-[var(--muted)]">
-                      <span>
-                        {formatNumberLocale(p.durationDays, lang)} {lang === 'bn' ? 'দিন' : 'days'} ·{' '}
-                        <strong className="font-price text-[var(--ink)]">{formatPrice(p.amount)}</strong>
-                      </span>
-                      <span>{p.expiresAt ? formatDateLocale(p.expiresAt, lang) : '—'}</span>
-                    </div>
+              {myPromos.map((p) => (
+                <div key={p._id} className="space-y-2 px-4 py-3.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate font-bold text-[var(--ink)]">{p.brandName}</span>
+                    <CountdownPill expiresAt={p.expiresAt} compact />
                   </div>
-                );
-              })}
+                  <div className="flex items-center justify-between text-[11px] text-[var(--muted)]">
+                    <span>
+                      {formatNumberLocale(p.durationDays, lang)} {lang === 'bn' ? 'দিন' : 'days'} ·{' '}
+                      <strong className="font-price text-[var(--ink)]">{formatPrice(p.amount)}</strong>
+                    </span>
+                    <span>{p.expiresAt ? formatDateLocale(p.expiresAt, lang) : '—'}</span>
+                  </div>
+                  <div className="flex gap-1.5 pt-1">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void downloadPromoPdf(p._id)}
+                      className="flex-1"
+                    >
+                      <Download className="h-3.5 w-3.5" /> PDF
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setPosPromo(p)}
+                      className="flex-1"
+                    >
+                      <Printer className="h-3.5 w-3.5" /> POS
+                    </Button>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -530,6 +577,12 @@ export default function PromoteBrandPage() {
           setModalState((prev) => ({ ...prev, open: false, clientSecret: null }));
           fetchMyPromos();
         }}
+      />
+      <BrandPromoPosModal
+        open={Boolean(posPromo)}
+        promo={posPromo}
+        viewerRole="seller"
+        onClose={() => setPosPromo(null)}
       />
     </div>
   );

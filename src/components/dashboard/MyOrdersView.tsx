@@ -16,7 +16,13 @@ import { useLanguage } from '@/components/providers/LanguageProvider';
 import { formatDateLocale } from '@/lib/i18n';
 import type { Order } from '@/types';
 
-export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'seller' }) {
+export function MyOrdersView({
+  roleScope = 'user',
+  beforeContent,
+}: {
+  roleScope?: 'user' | 'seller';
+  beforeContent?: React.ReactNode;
+}) {
   const { lang, tr, formatPrice } = useLanguage();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -154,6 +160,7 @@ export function MyOrdersView({ roleScope = 'user' }: { roleScope?: 'user' | 'sel
         'পেমেন্ট, ডেলিভারি অবস্থা, PDF রসিদ ও রিভিউ দেখুন',
       )}
     >
+      {beforeContent}
       <div className="overflow-hidden rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
         {loading ? (
           <div className="p-8 text-center text-sm text-[var(--muted)]">
