@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Ban, Check, Eye, FileText, ShieldCheck, X } from 'lucide-react';
+import { Ban, Check, Eye, FileText, MessageSquare, ShieldCheck, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
@@ -503,6 +503,11 @@ export default function AdminSellersPage() {
                     <Button variant="secondary" size="sm" onClick={() => setDetailSellerId(s._id)}>
                       <Eye className="h-3.5 w-3.5" /> {tr('Activity', 'কার্যক্রম')}
                     </Button>
+                    <Link href={`/dashboard/messages?sellerId=${s._id}`}>
+                      <Button variant="secondary" size="sm">
+                        <MessageSquare className="h-3.5 w-3.5" /> {tr('Message', 'মেসেজ')}
+                      </Button>
+                    </Link>
                     {s.verificationStatus === 'pending' && (
                       <Button
                         size="sm"
@@ -580,6 +585,11 @@ export default function AdminSellersPage() {
                         <Button variant="secondary" size="sm" onClick={() => setDetailSellerId(s._id)}>
                           <Eye className="h-3.5 w-3.5" /> {tr('Activity', 'কার্যক্রম')}
                         </Button>
+                        <Link href={`/dashboard/messages?sellerId=${s._id}`}>
+                          <Button variant="secondary" size="sm">
+                            <MessageSquare className="h-3.5 w-3.5" /> {tr('Message', 'মেসেজ')}
+                          </Button>
+                        </Link>
                         {s.verificationStatus === 'pending' && (
                           <Button
                             size="sm"
