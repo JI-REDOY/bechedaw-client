@@ -2,9 +2,9 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bot, Send, Sparkles, X } from 'lucide-react';
+import { ArrowUpRight, Bot, Navigation, Send, Sparkles, X } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import { formatBDTLocale } from '@/lib/i18n';
 import { useLanguage } from '@/components/providers/LanguageProvider';
@@ -19,29 +19,39 @@ interface AiListingRec {
   image: string;
 }
 
+interface AiSuggestedLink {
+  label: string;
+  href: string;
+}
+
 interface ChatEntry {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   recommendations?: AiListingRec[];
   suggestedCategories?: string[];
+  suggestedLinks?: AiSuggestedLink[];
+  navigatedTo?: string | null;
+  navigatedLabel?: string | null;
 }
 
 const STARTER_PROMPTS = {
   en: [
     'I need a used iPhone under 30,000 BDT in Dhaka',
-    'Show me laptops or cameras available now',
     'How do seller verification and payments work?',
+    'Take me to Contact & Track Ticket page',
   ],
   bn: [
     'ঢাকায় ৩০,০০০ টাকার নিচে ব্যবহৃত আইফোন দেখাও',
-    'এখন কী কী ল্যাপটপ বা ক্যামেরা আছে?',
     'সেলার ভেরিফিকেশন ও পেমেন্ট কীভাবে কাজ করে?',
+    'আমাকে কন্টাক্ট ও টিকেট ট্র্যাক পেজে নিয়ে যাও',
   ],
 };
 
 export function BechedawAssistant() {
   const pathname = usePathname();
+  const router = useRouter();
+  const navTimerRef = useRef<number | null>(null);
   const hideFloatingTrigger =
     pathname?.startsWith('/dashboard') ||
     pathname === '/categories' ||
@@ -64,8 +74,20 @@ export function BechedawAssistant() {
   useEffect(() => {
     const onOpen = () => setOpen(true);
     window.addEventListener('bechedaw:open-ai', onOpen);
-    return () => window.removeEventListener('bechedaw:open-ai', onOpen);
+    return () => {
+      window.removeEventListener('bechedaw:open-ai', onOpen);
+      if (navTimerRef.current) window.clearTimeout(navTimerRef.current);
+    };
   }, []);
+
+  const handleLinkClick = (href: string) => {
+    if (navTimerRef.current) {
+      window.clearTimeout(navTimerRef.current);
+      navTimerRef.current = null;
+    }
+    if (window.innerWidth < 640) setOpen(false);
+    router.push(href);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -108,17 +130,24 @@ export function BechedawAssistant() {
           reply: string;
           recommendations: AiListingRec[];
           suggestedCategories: string[];
+          suggestedLinks?: AiSuggestedLink[];
+          navigateTo?: string | null;
+          navigateLabel?: string | null;
         };
       }>('/ai/chat', {
         method: 'POST',
         body: JSON.stringify({
           message: trimmed,
+          currentPath: pathname || '/',
           history: nextMessages
             .filter((m) => m.id !== 'welcome')
             .slice(-6)
             .map((m) => ({ role: m.role, content: m.content })),
         }),
       });
+
+      const targetHref = res.data.navigateTo || null;
+      const targetLabel = res.data.navigateLabel || null;
 
       setMessages((prev) => [
         ...prev,
@@ -128,8 +157,20 @@ export function BechedawAssistant() {
           content: res.data.reply,
           recommendations: res.data.recommendations || [],
           suggestedCategories: res.data.suggestedCategories || [],
+          suggestedLinks: res.data.suggestedLinks || [],
+          navigatedTo: targetHref,
+          navigatedLabel: targetLabel,
         },
       ]);
+
+      if (targetHref && targetHref !== pathname) {
+        if (navTimerRef.current) window.clearTimeout(navTimerRef.current);
+        navTimerRef.current = window.setTimeout(() => {
+          router.push(targetHref);
+          if (window.innerWidth < 640) setOpen(false);
+          navTimerRef.current = null;
+        }, 650);
+      }
     } catch {
       setMessages((prev) => [
         ...prev,
@@ -268,6 +309,37 @@ export function BechedawAssistant() {
                                 {formatBDTLocale(item.price, lang)}
                               </div>
                             </Link>
+                          ))}
+                        </div>
+                      )}
+
+                      {m.navigatedTo && (
+                        <div className="mt-2.5 inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--brand)]/30 bg-[var(--brand-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--brand-text)]">
+                          <Navigation className="h-3 w-3 shrink-0" />
+                          <span className="truncate">
+                            {pathname === m.navigatedTo
+                              ? lang === 'bn'
+                                ? `খোলা হয়েছে: ${m.navigatedLabel || m.navigatedTo}`
+                                : `Opened ${m.navigatedLabel || m.navigatedTo}`
+                              : lang === 'bn'
+                                ? `খোলা হচ্ছে: ${m.navigatedLabel || m.navigatedTo}`
+                                : `Opening ${m.navigatedLabel || m.navigatedTo}…`}
+                          </span>
+                        </div>
+                      )}
+
+                      {m.suggestedLinks && m.suggestedLinks.length > 0 && (
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {m.suggestedLinks.map((lnk) => (
+                            <button
+                              key={`${lnk.href}-${lnk.label}`}
+                              type="button"
+                              onClick={() => handleLinkClick(lnk.href)}
+                              className="inline-flex max-w-full items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-2.5 py-1 text-[11px] font-bold text-[var(--ink)] transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand)] hover:text-[var(--brand-ink)] cursor-pointer"
+                            >
+                              <span className="truncate">{lnk.label}</span>
+                              <ArrowUpRight className="h-3 w-3 shrink-0 opacity-75" />
+                            </button>
                           ))}
                         </div>
                       )}
