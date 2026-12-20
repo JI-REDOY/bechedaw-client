@@ -231,19 +231,19 @@ export default function PromoteBrandPage() {
             </div>
           </div>
 
-          <div className="flex h-[52px] items-center px-4 sm:px-5">
+          <div className="flex h-[52px] items-center bg-[#136656] px-4 text-white dark:bg-[#0E2621] sm:px-5">
             <div className="brand-marquee-viewport relative min-w-0 flex-1 overflow-hidden">
-              <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-[var(--surface)] to-transparent" />
-              <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-[var(--surface)] to-transparent" />
+              <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-[#136656] to-transparent dark:from-[#0E2621]" />
+              <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-[#136656] to-transparent dark:from-[#0E2621]" />
               <div className="brand-marquee-track items-center">
                 {[0, 1].map((dup) => (
                   <div key={dup} className="flex shrink-0 items-center gap-8 pr-8">
                     {Array.from({ length: 4 }).map((_, i) => (
                       <span
                         key={i}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--brand-soft)] px-3 py-1 text-[13px] font-bold text-[var(--brand-text)]"
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-bold text-white"
                       >
-                        <ShieldCheck className="h-3.5 w-3.5 text-[#D99315]" />
+                        <ShieldCheck className="h-3.5 w-3.5 text-[#F2B142]" />
                         <span className="font-display whitespace-nowrap">{previewName}</span>
                       </span>
                     ))}
@@ -251,9 +251,9 @@ export default function PromoteBrandPage() {
                 ))}
               </div>
             </div>
-            <div className="ml-3 hidden shrink-0 items-center border-l border-[var(--border-soft)] pl-4 sm:flex">
-              <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] px-3 text-[11px] font-bold text-[var(--ink)]">
-                <Megaphone className="h-3.5 w-3.5 text-[var(--brand-text)]" />
+            <div className="ml-3 hidden shrink-0 items-center border-l border-white/15 pl-4 sm:flex">
+              <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#F2B142] px-3 text-[11px] font-extrabold text-[#2B1C03]">
+                <Megaphone className="h-3.5 w-3.5" />
                 {tr('Promote your brand', 'ব্র্যান্ড প্রমোট করুন')}
                 <ArrowRight className="h-3 w-3" />
               </span>
