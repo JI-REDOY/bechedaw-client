@@ -2,7 +2,17 @@
 
 import { createAuthClient } from 'better-auth/react';
 
-export const AUTH_BASE_URL = process.env.NEXT_PUBLIC_AUTH_URL || 'http://localhost:5000';
+const isBrowser = typeof window !== 'undefined';
+const isLocalhost =
+  isBrowser &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+// In production browsers, route /api/auth/* through Next.js same-origin proxy so
+// session and OAuth cookies are strictly first-party (works in Firefox ETP, Safari ITP, Brave).
+export const AUTH_BASE_URL =
+  isBrowser && !isLocalhost
+    ? window.location.origin
+    : process.env.NEXT_PUBLIC_AUTH_URL || 'http://localhost:5000';
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
 export const authClient = createAuthClient({
