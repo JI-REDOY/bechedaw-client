@@ -357,7 +357,7 @@ export default function AdminSupportInboxPage() {
             )
       }
       actions={
-        <div className="inline-grid grid-cols-2 rounded-full border border-[var(--border)] bg-[var(--surface)] p-0.5 shadow-xs">
+        <div className="hidden grid-cols-2 rounded-full border border-[var(--border)] bg-[var(--surface)] p-0.5 shadow-xs md:inline-grid">
           <button
             type="button"
             onClick={() => setViewMode('tickets')}
@@ -387,17 +387,47 @@ export default function AdminSupportInboxPage() {
         </div>
       }
     >
+      {/* Mobile Tickets / Newsletter Switcher (keeps mobile header title crisp with zero overlap) */}
+      <div className="mb-3 grid grid-cols-2 rounded-full border border-[var(--border)] bg-[var(--surface)] p-1 shadow-[var(--shadow-card)] md:hidden">
+        <button
+          type="button"
+          onClick={() => setViewMode('tickets')}
+          className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition ${
+            viewMode === 'tickets'
+              ? 'bg-[var(--brand)] text-[var(--brand-ink)]'
+              : 'text-[var(--muted)] hover:text-[var(--ink)]'
+          }`}
+        >
+          <LifeBuoy className="h-3.5 w-3.5" />
+          <span>{tr('Tickets', 'টিকেট')}</span>
+          <span className="opacity-80">({counts.all})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewMode('newsletter')}
+          className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition ${
+            viewMode === 'newsletter'
+              ? 'bg-[var(--brand)] text-[var(--brand-ink)]'
+              : 'text-[var(--muted)] hover:text-[var(--ink)]'
+          }`}
+        >
+          <Newspaper className="h-3.5 w-3.5" />
+          <span>{tr('Newsletter', 'সাবস্ক্রাইবার')}</span>
+          <span className="opacity-80">({newsletterCount})</span>
+        </button>
+      </div>
+
       {viewMode === 'newsletter' ? (
         <div className="flex flex-col gap-3.5 lg:h-full lg:min-h-0">
           {/* Toolbar */}
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5">
-            <div className="relative">
+            <div className="relative w-full sm:w-auto">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--subtle)]" />
               <input
                 value={subSearch}
                 onChange={(e) => setSubSearch(e.target.value)}
                 placeholder={tr('Search subscriber email...', 'ইমেইল দিয়ে খুঁজুন...')}
-                className="h-9 w-64 rounded-full border border-[var(--border)] bg-[var(--surface)] pl-8 pr-3 text-xs text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
+                className="h-9 w-full rounded-full border border-[var(--border)] bg-[var(--surface)] pl-8 pr-3 text-xs text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none sm:w-64"
               />
             </div>
 
