@@ -136,42 +136,28 @@ function CheckoutInner() {
         return;
       }
 
-      // SSLCommerz gateway: try live sandbox first, seamlessly fall back to custom in-app demo UI when unavailable
-      try {
-        const payRes = await apiFetch<{ success: boolean; data: { gatewayUrl: string } }>(
-          '/payments/sslcommerz/init',
-          {
-            method: 'POST',
-            body: JSON.stringify({ orderId }),
-          },
-        );
-        if (payRes.data.gatewayUrl) {
-          window.location.href = payRes.data.gatewayUrl;
-          return;
-        }
-      } catch {
-        const demoRes = await apiFetch<{
-          success: boolean;
-          data: {
-            orderId: string;
-            transactionId: string;
-            amount: number;
-            customerPhone: string;
-          };
-        }>('/payments/sslcommerz/demo-init', {
-          method: 'POST',
-          body: JSON.stringify({ orderId }),
-        });
+      // Open custom in-app SSLCommerz Sandbox Demo modal directly (instant, reliable, server-verified)
+      const demoRes = await apiFetch<{
+        success: boolean;
+        data: {
+          orderId: string;
+          transactionId: string;
+          amount: number;
+          customerPhone: string;
+        };
+      }>('/payments/sslcommerz/demo-init', {
+        method: 'POST',
+        body: JSON.stringify({ orderId }),
+      });
 
-        setSslModal({
-          open: true,
-          orderId: demoRes.data.orderId,
-          transactionId: demoRes.data.transactionId,
-          amount: demoRes.data.amount || listing.price,
-          customerPhone: demoRes.data.customerPhone || phone,
-        });
-        return;
-      }
+      setSslModal({
+        open: true,
+        orderId: demoRes.data.orderId,
+        transactionId: demoRes.data.transactionId,
+        amount: demoRes.data.amount || listing.price,
+        customerPhone: demoRes.data.customerPhone || phone,
+      });
+      return;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : tr('Checkout failed', 'চেকআউট ব্যর্থ হয়েছে'));
     } finally {

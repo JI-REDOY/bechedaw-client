@@ -36,7 +36,9 @@ const BANK_CHANNELS = [
 
 export function SslCommerzDemoModal({
   open,
+  mode = 'order',
   orderId,
+  promotionId,
   transactionId,
   amount,
   itemTitle,
@@ -46,7 +48,9 @@ export function SslCommerzDemoModal({
   onClose,
 }: {
   open: boolean;
+  mode?: 'order' | 'promotion';
   orderId: string;
+  promotionId?: string;
   transactionId: string;
   amount: number;
   itemTitle: string;
@@ -98,27 +102,42 @@ export function SslCommerzDemoModal({
     if (busy) return;
     setBusy(true);
     try {
+      const endpoint =
+        mode === 'promotion'
+          ? '/brand-promotions/sslcommerz/demo-confirm'
+          : '/payments/sslcommerz/demo-confirm';
+      const bodyPayload =
+        mode === 'promotion'
+          ? {
+              promotionId: promotionId || orderId,
+              transactionId,
+              channel: selectedChannel,
+              accountRef: tab === 'cards' ? cardNo : account,
+              action,
+            }
+          : {
+              orderId,
+              transactionId,
+              channel: selectedChannel,
+              accountRef: tab === 'cards' ? cardNo : account,
+              action,
+            };
+
       const res = await apiFetch<{
         success: boolean;
         status?: string;
         message?: string;
-        data?: { orderId: string; transactionId: string };
-      }>('/payments/sslcommerz/demo-confirm', {
+        data?: { orderId?: string; promotionId?: string; transactionId: string };
+      }>(endpoint, {
         method: 'POST',
-        body: JSON.stringify({
-          orderId,
-          transactionId,
-          channel: selectedChannel,
-          accountRef: tab === 'cards' ? cardNo : account,
-          action,
-        }),
+        body: JSON.stringify(bodyPayload),
       });
 
       if (action === 'fail' || !res.success) {
         toast.error(
           tr('Simulated SSLCommerz payment failed.', 'SSLCommerz ডেমো পেমেন্ট ব্যর্থ হয়েছে।'),
         );
-        onFail(orderId);
+        onFail(promotionId || orderId);
         return;
       }
 
@@ -129,7 +148,7 @@ export function SslCommerzDemoModal({
         ),
       );
       onSuccess({
-        orderId: res.data?.orderId || orderId,
+        orderId: res.data?.orderId || res.data?.promotionId || promotionId || orderId,
         transactionId: res.data?.transactionId || transactionId,
       });
     } catch (err) {

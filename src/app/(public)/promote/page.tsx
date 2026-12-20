@@ -8,11 +8,13 @@ import {
   ArrowRight,
   Check,
   Clock,
+  CreditCard,
   Download,
   Loader2,
   Megaphone,
   Printer,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Store,
 } from 'lucide-react';
@@ -21,6 +23,7 @@ import { useAuth } from '@/components/providers/AuthProvider';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { CountdownPill } from '@/components/dashboard/CountdownPill';
 import { BrandPromoPaymentModal } from '@/components/payment/BrandPromoPaymentModal';
+import { SslCommerzDemoModal } from '@/components/payment/SslCommerzDemoModal';
 import {
   BrandPromoPosModal,
   type BrandPromoPosRecord,
@@ -68,8 +71,26 @@ export default function PromoteBrandPage() {
   const [plansLoading, setPlansLoading] = useState(true);
   const [myPromos, setMyPromos] = useState<SellerPromoRecord[]>([]);
   const [brandName, setBrandName] = useState('');
+  const [payMethod, setPayMethod] = useState<'stripe' | 'sslcommerz'>('stripe');
   const [startingPlan, setStartingPlan] = useState<PromoPlan['key'] | null>(null);
   const [posPromo, setPosPromo] = useState<BrandPromoPosRecord | null>(null);
+  const [sslState, setSslState] = useState<{
+    open: boolean;
+    promotionId: string;
+    transactionId: string;
+    brandName: string;
+    durationDays: number;
+    amount: number;
+    customerPhone: string;
+  }>({
+    open: false,
+    promotionId: '',
+    transactionId: '',
+    brandName: '',
+    durationDays: 7,
+    amount: 799,
+    customerPhone: '',
+  });
 
   const downloadPromoPdf = async (promoId: string) => {
     const token = getStoredJwt();
@@ -152,6 +173,34 @@ export default function PromoteBrandPage() {
 
     setStartingPlan(plan.key);
     try {
+      if (payMethod === 'sslcommerz') {
+        const res = await apiFetch<{
+          success: boolean;
+          data: {
+            promotionId: string;
+            transactionId: string;
+            brandName: string;
+            durationDays: number;
+            amount: number;
+            customerPhone: string;
+          };
+        }>('/brand-promotions/sslcommerz/demo-init', {
+          method: 'POST',
+          body: JSON.stringify({ planKey: plan.key, brandName: cleanedBrand }),
+        });
+
+        setSslState({
+          open: true,
+          promotionId: res.data.promotionId,
+          transactionId: res.data.transactionId,
+          brandName: res.data.brandName,
+          durationDays: res.data.durationDays,
+          amount: res.data.amount,
+          customerPhone: res.data.customerPhone || '',
+        });
+        return;
+      }
+
       const res = await apiFetch<{
         success: boolean;
         data: {
@@ -237,11 +286,39 @@ export default function PromoteBrandPage() {
           )}
         </div>
 
-        {/* Live Marquee Preview Strip + Brand Name Input */}
+        {/* Live Marquee Preview Strip + Brand Name Input + Payment Method Toggle */}
         <div className="mb-5 overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
-          <div className="flex flex-col gap-2.5 border-b border-[var(--border-soft)] px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <div className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--muted)]">
-              {tr('Live Marquee Preview', 'লাইভ মার্কি প্রিভিউ')}
+          <div className="flex flex-col gap-2.5 border-b border-[var(--border-soft)] px-4 py-2.5 lg:flex-row lg:items-center lg:justify-between sm:px-5">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[var(--muted)]">
+                {tr('Live Marquee Preview', 'লাইভ মার্কি প্রিভিউ')}
+              </div>
+              <div className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--band)] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setPayMethod('stripe')}
+                  className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[11px] font-bold transition ${
+                    payMethod === 'stripe'
+                      ? 'bg-[var(--brand)] text-[var(--brand-ink)] shadow-xs'
+                      : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  <CreditCard className="h-3 w-3" />
+                  {tr('Stripe Card', 'Stripe কার্ড')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPayMethod('sslcommerz')}
+                  className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[11px] font-bold transition ${
+                    payMethod === 'sslcommerz'
+                      ? 'bg-[var(--brand)] text-[var(--brand-ink)] shadow-xs'
+                      : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  <Smartphone className="h-3 w-3" />
+                  {tr('SSLCommerz · bKash/Nagad', 'SSLCommerz · বিকাশ/নগদ')}
+                </button>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <label
@@ -575,6 +652,31 @@ export default function PromoteBrandPage() {
         onClose={() => setModalState((prev) => ({ ...prev, open: false, clientSecret: null }))}
         onSuccess={() => {
           setModalState((prev) => ({ ...prev, open: false, clientSecret: null }));
+          fetchMyPromos();
+        }}
+      />
+      <SslCommerzDemoModal
+        open={sslState.open}
+        mode="promotion"
+        orderId={sslState.promotionId}
+        promotionId={sslState.promotionId}
+        transactionId={sslState.transactionId}
+        amount={sslState.amount}
+        itemTitle={`${sslState.brandName} (${sslState.durationDays}d Marquee)`}
+        customerPhone={sslState.customerPhone}
+        onClose={() => setSslState((prev) => ({ ...prev, open: false }))}
+        onFail={() => {
+          setSslState((prev) => ({ ...prev, open: false }));
+          fetchMyPromos();
+        }}
+        onSuccess={() => {
+          setSslState((prev) => ({ ...prev, open: false }));
+          toast.success(
+            tr(
+              `"${sslState.brandName}" is now live on the homepage marquee!`,
+              `"${sslState.brandName}" এখন হোমপেজ মার্কিতে লাইভ আছে!`,
+            ),
+          );
           fetchMyPromos();
         }}
       />
