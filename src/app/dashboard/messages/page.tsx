@@ -87,8 +87,18 @@ function MessagesInner() {
 
   const socketRef = useRef<Socket | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const activeIdRef = useRef<string | null>(null);
+  const conversationsRef = useRef<ChatConversation[]>([]);
   const startedListingRef = useRef<string | null>(null);
   const startedSellerRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    activeIdRef.current = activeId;
+  }, [activeId]);
+
+  useEffect(() => {
+    conversationsRef.current = conversations;
+  }, [conversations]);
 
   const loadConvs = useCallback(async (preferId?: string | null) => {
     try {
@@ -162,24 +172,63 @@ function MessagesInner() {
     if (!user) return;
     const socket = io(SOCKET_URL, { withCredentials: true });
     socketRef.current = socket;
-    socket.emit('user:join', user._id);
 
-    socket.on('chat:message', (msg: ChatMessage) => {
-      setMessages((prev) => (prev.some((m) => m._id === msg._id) ? prev : [...prev, msg]));
-      setConversations((prev) =>
-        prev.map((c) =>
+    const joinRooms = () => {
+      socket.emit('user:join', user._id);
+      if (activeIdRef.current) {
+        socket.emit('chat:join', activeIdRef.current);
+      }
+    };
+
+    if (socket.connected) joinRooms();
+    socket.on('connect', joinRooms);
+
+    const bumpConversation = (msg: ChatMessage) => {
+      const exists = conversationsRef.current.some((c) => c._id === msg.conversationId);
+      if (!exists) {
+        // Brand-new conversation started by someone else — pull it into the sidebar instantly!
+        void loadConvs();
+        return;
+      }
+      setConversations((prev) => {
+        const updated = prev.map((c) =>
           c._id === msg.conversationId
             ? { ...c, lastMessage: msg.text, lastMessageAt: msg.createdAt }
             : c,
-        ),
-      );
-      setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
+        );
+        return [...updated].sort(
+          (a, b) =>
+            new Date(b.lastMessageAt || 0).getTime() - new Date(a.lastMessageAt || 0).getTime(),
+        );
+      });
+    };
+
+    socket.on('chat:message', (msg: ChatMessage) => {
+      if (msg.conversationId === activeIdRef.current) {
+        setMessages((prev) => (prev.some((m) => m._id === msg._id) ? prev : [...prev, msg]));
+        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
+      }
+      bumpConversation(msg);
+    });
+
+    socket.on('chat:notification', (payload: { conversationId: string; message?: ChatMessage }) => {
+      if (payload?.message) {
+        if (payload.conversationId === activeIdRef.current) {
+          setMessages((prev) =>
+            prev.some((m) => m._id === payload.message!._id) ? prev : [...prev, payload.message!],
+          );
+          setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
+        }
+        bumpConversation(payload.message);
+      } else {
+        void loadConvs();
+      }
     });
 
     return () => {
       socket.disconnect();
     };
-  }, [user]);
+  }, [user, loadConvs]);
 
   useEffect(() => {
     if (!activeId) return;
