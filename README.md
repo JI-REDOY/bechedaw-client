@@ -31,18 +31,18 @@
 - **3 Role-Specific Responsive Dashboards:** `/dashboard/user`, `/dashboard/seller`, `/dashboard/admin` with charts, confirmation dialogs, skeletons, and toast notifications.
 
 ### 4 Mandatory Challenges
-1. **Bechedaw Assistant (Google Gemini AI):** Conversational shopping drawer grounded strictly in real live MongoDB listings (zero fabricated listings/prices) + platform FAQs.
+1. **Bechedaw Assistant (Google Gemini AI):** Conversational shopping & navigation copilot grounded strictly in real live MongoDB listings and live stats (zero fabricated listings/prices/URLs) — answers FAQs in EN/বাংলা/Banglish, shares clickable route pills, and navigates directly to requested pages.
 2. **Backend Search, Filtering, Sorting & Pagination:** MongoDB query operators across keyword search, category, min/max BDT price, condition pills, location, sort (price/newest/views), and multi-page pagination.
 3. **BetterAuth JWT Verification & Express RBAC:** Bearer JWT verified via JWKS on Express middleware, blocking pending sellers and preventing cross-user resource tampering.
 4. **MongoDB Aggregation Analytics:** Dashboard KPIs, monthly revenue/order/listing trends, and popular categories powered by `$match`, `$group`, `$project`, `$lookup`, and `$sort`.
 
 ### 5 Optional Distinction Features
-- **Real-Time Messaging (`Socket.io`):** Live Buyer ↔ Seller chat per listing (`/dashboard/messages`).
+- **Real-Time Messaging (`Socket.io`):** Live Buyer ↔ Seller chat per listing **plus** direct Admin ↔ Seller chat (`/dashboard/messages`) with automatic privacy-masked admin aliases (`Admin 1`, `Admin 2`).
 - **Wishlist + Price-Drop Notifications:** Automatic buyer notifications when a seller lowers the price on a saved listing.
 - **Downloadable PDF Receipts (`PDFKit`) & `48mm` Thermal POS Receipts:** Official A4 PDF invoice + role-aware `48mm` thermal POS slip (`Buyer`, `Seller Dispatch`, `Admin Audit`) with barcode and instant print.
-- **Featured Listing Promotion:** Sellers can request Featured placement; Admins approve/toggle featured items.
+- **Featured Listing & Paid Brand Marquee Promotion (`/promote`):** Sellers can promote listings as Featured **and** subscribe to 1-day (`৳199`), 7-day (`৳799`), or 30-day (`৳2,499`) homepage marquee brand spotlights via embedded Stripe checkout with auto-expiry, live countdowns, and PDF + `48mm` POS receipts.
 - **Email Notifications (`Nodemailer`):** Automated email alerts for seller/listing approvals, payments, shipments, support replies, and price drops.
-- **Extra Platform Features:** Universal Buyer/Seller **NID Verification** (with gold Verified Seal, public profiles `/users/[id]`, and inline Admin PDF/image viewer), **Real-Time Contact Support Inbox** (`Socket.IO` + Ticket tracking), **Newsletter persistence**, **Auto-sliding Community Reviews**, **Bilingual EN/BN**, and **Light/Dark Dual Theme**.
+- **Extra Platform Features:** Rotating Hero Showcase (cycles all live approved listings every 5s with per-seller shop review star ratings), Universal Buyer/Seller **NID Verification** (with gold Verified Seal, public profiles `/users/[id]`, and inline Admin PDF/image viewer), **Real-Time Contact Support Inbox** (`Socket.IO` + Ticket tracking), **Newsletter persistence**, **Auto-sliding Community Reviews**, **Bilingual EN/BN**, and **Light/Dark Dual Theme**.
 
 ---
 

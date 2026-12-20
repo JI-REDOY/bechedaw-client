@@ -32,6 +32,10 @@ interface AdminAnalytics {
     listings: { total: number; active: number; pending: number; sold: number; rejected: number };
     totalOrders: number;
     totalRevenue: number;
+    orderRevenue?: number;
+    promoRevenue?: number;
+    promoCount?: number;
+    activePromos?: number;
     paidTransactions: number;
     sellerApplications: { pending: number; approved: number; rejected: number };
   };
@@ -115,7 +119,14 @@ export default function AdminOverviewPage() {
             <KpiCard
               label={tr('Total Revenue', 'মোট আয়')}
               value={formatPrice(s?.totalRevenue ?? 0)}
-              sub={tr(`${s?.paidTransactions ?? 0} verified payments`, `${num(s?.paidTransactions ?? 0)}টি যাচাইকৃত পেমেন্ট`)}
+              sub={
+                (s?.promoRevenue ?? 0) > 0
+                  ? tr(
+                      `Orders ${formatPrice(s?.orderRevenue ?? 0)} · Promos ${formatPrice(s?.promoRevenue ?? 0)}`,
+                      `অর্ডার ${formatPrice(s?.orderRevenue ?? 0)} · প্রমো ${formatPrice(s?.promoRevenue ?? 0)}`,
+                    )
+                  : tr(`${s?.paidTransactions ?? 0} verified payments`, `${num(s?.paidTransactions ?? 0)}টি যাচাইকৃত পেমেন্ট`)
+              }
               icon={<TrendingUp className="h-4 w-4" />}
             />
             <KpiCard
