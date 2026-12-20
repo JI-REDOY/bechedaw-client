@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -32,6 +32,7 @@ import { VerifiedAvatarMark } from '@/components/shared/VerifiedBadge';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import type { UserRole } from '@/types';
+import { apiFetch } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 interface NavItem {
@@ -135,6 +136,30 @@ function DashboardShellInner({
   const { user, logout } = useAuth();
   const { lang, tr } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
+
+  useEffect(() => {
+    if (!user) {
+      setUnreadChatCount(0);
+      return;
+    }
+    const loadUnread = () => {
+      apiFetch<{ success: boolean; data: { count: number } }>('/chat/unread-count')
+        .then((res) => setUnreadChatCount(res.data?.count || 0))
+        .catch(() => undefined);
+    };
+    loadUnread();
+    const onCustom = (e: Event) => {
+      const detail = (e as CustomEvent<number>).detail;
+      if (typeof detail === 'number') setUnreadChatCount(detail);
+    };
+    window.addEventListener('bechedaw:chat-unread', onCustom);
+    const timer = window.setInterval(loadUnread, 30_000);
+    return () => {
+      window.removeEventListener('bechedaw:chat-unread', onCustom);
+      window.clearInterval(timer);
+    };
+  }, [user, pathname]);
 
   const effectiveRole: 'user' | 'seller' | 'admin' =
     user?.role === 'admin'
@@ -216,7 +241,19 @@ function DashboardShellInner({
               )}
             >
               <span className={active ? 'text-[#06211B]' : 'text-[#5CE0C1]/85'}>{item.icon}</span>
-              <span className="truncate">{lang === 'bn' ? item.labelBn : item.label}</span>
+              <span className="flex-1 truncate">{lang === 'bn' ? item.labelBn : item.label}</span>
+              {item.href === '/dashboard/messages' && unreadChatCount > 0 && (
+                <span
+                  className={cn(
+                    'inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1.5 text-[10px] font-extrabold tabular-nums',
+                    active
+                      ? 'bg-[#06211B] text-[#5CE0C1]'
+                      : 'bg-[#F2B142] text-[#2B1C03]',
+                  )}
+                >
+                  {unreadChatCount > 99 ? '99+' : unreadChatCount}
+                </span>
+              )}
             </Link>
           );
         })}

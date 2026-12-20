@@ -37,6 +37,7 @@ interface ChatConversation {
   participants: ChatParticipant[];
   lastMessage: string;
   lastMessageAt: string;
+  unreadCount?: number;
 }
 
 interface ChatMessage {
@@ -89,6 +90,7 @@ function MessagesInner() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const activeIdRef = useRef<string | null>(null);
   const conversationsRef = useRef<ChatConversation[]>([]);
+  const seenLiveMsgIdsRef = useRef<Set<string>>(new Set());
   const startedListingRef = useRef<string | null>(null);
   const startedSellerRef = useRef<string | null>(null);
 
@@ -98,6 +100,10 @@ function MessagesInner() {
 
   useEffect(() => {
     conversationsRef.current = conversations;
+    const totalUnread = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('bechedaw:chat-unread', { detail: totalUnread }));
+    }
   }, [conversations]);
 
   const loadConvs = useCallback(async (preferId?: string | null) => {
@@ -183,17 +189,44 @@ function MessagesInner() {
     if (socket.connected) joinRooms();
     socket.on('connect', joinRooms);
 
-    const bumpConversation = (msg: ChatMessage) => {
+    const handleIncomingMessage = (msg: ChatMessage) => {
+      if (!msg?._id) return;
+      if (seenLiveMsgIdsRef.current.has(msg._id)) return;
+      seenLiveMsgIdsRef.current.add(msg._id);
+      if (seenLiveMsgIdsRef.current.size > 300) {
+        const first = seenLiveMsgIdsRef.current.values().next().value;
+        if (first) seenLiveMsgIdsRef.current.delete(first);
+      }
+
+      const isActive = msg.conversationId === activeIdRef.current;
+      const isFromOther = String(msg.senderId?._id) !== String(user._id);
+
+      if (isActive) {
+        setMessages((prev) => (prev.some((m) => m._id === msg._id) ? prev : [...prev, msg]));
+        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
+        if (isFromOther) {
+          void apiFetch(`/chat/conversations/${msg.conversationId}/read`, { method: 'PATCH' }).catch(
+            () => undefined,
+          );
+        }
+      }
+
       const exists = conversationsRef.current.some((c) => c._id === msg.conversationId);
       if (!exists) {
         // Brand-new conversation started by someone else — pull it into the sidebar instantly!
         void loadConvs();
         return;
       }
+
       setConversations((prev) => {
         const updated = prev.map((c) =>
           c._id === msg.conversationId
-            ? { ...c, lastMessage: msg.text, lastMessageAt: msg.createdAt }
+            ? {
+                ...c,
+                lastMessage: msg.text,
+                lastMessageAt: msg.createdAt,
+                unreadCount: isActive ? 0 : isFromOther ? (c.unreadCount || 0) + 1 : c.unreadCount || 0,
+              }
             : c,
         );
         return [...updated].sort(
@@ -204,22 +237,12 @@ function MessagesInner() {
     };
 
     socket.on('chat:message', (msg: ChatMessage) => {
-      if (msg.conversationId === activeIdRef.current) {
-        setMessages((prev) => (prev.some((m) => m._id === msg._id) ? prev : [...prev, msg]));
-        setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
-      }
-      bumpConversation(msg);
+      handleIncomingMessage(msg);
     });
 
     socket.on('chat:notification', (payload: { conversationId: string; message?: ChatMessage }) => {
       if (payload?.message) {
-        if (payload.conversationId === activeIdRef.current) {
-          setMessages((prev) =>
-            prev.some((m) => m._id === payload.message!._id) ? prev : [...prev, payload.message!],
-          );
-          setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
-        }
-        bumpConversation(payload.message);
+        handleIncomingMessage(payload.message);
       } else {
         void loadConvs();
       }
@@ -233,6 +256,9 @@ function MessagesInner() {
   useEffect(() => {
     if (!activeId) return;
     socketRef.current?.emit('chat:join', activeId);
+    setConversations((prev) =>
+      prev.map((c) => (c._id === activeId && (c.unreadCount || 0) > 0 ? { ...c, unreadCount: 0 } : c)),
+    );
     apiFetch<{ success: boolean; data: ChatMessage[] }>(`/chat/conversations/${activeId}/messages`)
       .then((res) => {
         setMessages(res.data || []);
@@ -340,9 +366,20 @@ function MessagesInner() {
           }`}
         >
           <div className="flex items-center justify-between gap-2 border-b border-[var(--border-soft)] bg-[var(--surface-soft)] px-3.5 py-2.5">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
-              {tr(`Inbox (${conversations.length})`, `ইনবক্স (${conversations.length})`)}
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                {tr(`Inbox (${conversations.length})`, `ইনবক্স (${conversations.length})`)}
+              </span>
+              {(() => {
+                const totalUnread = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
+                if (totalUnread <= 0) return null;
+                return (
+                  <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--brand)] px-1.5 text-[10px] font-extrabold text-[var(--brand-ink)] tabular-nums">
+                    {totalUnread > 99 ? '99+' : totalUnread}
+                  </span>
+                );
+              })()}
+            </div>
 
             {isAdmin && (
               <button
@@ -393,6 +430,8 @@ function MessagesInner() {
             conversations.map((conv) => {
               const display = getConvDisplay(conv);
               const isSelected = conv._id === activeId;
+              const unread = isSelected ? 0 : conv.unreadCount || 0;
+              const isUnread = unread > 0;
               return (
                 <button
                   key={conv._id}
@@ -400,44 +439,78 @@ function MessagesInner() {
                   onClick={() => {
                     setActiveId(conv._id);
                     setMobileShowThread(true);
+                    if (isUnread) {
+                      setConversations((prev) =>
+                        prev.map((c) => (c._id === conv._id ? { ...c, unreadCount: 0 } : c)),
+                      );
+                    }
                   }}
-                  className={`flex w-full cursor-pointer items-center gap-3 border-b border-[var(--border-soft)] p-3.5 text-left transition-colors ${
-                    isSelected ? 'bg-[var(--brand-soft)]/70' : 'hover:bg-[var(--surface-soft)]'
+                  className={`relative flex w-full cursor-pointer items-center gap-3 border-b border-[var(--border-soft)] p-3.5 text-left transition-colors ${
+                    isSelected
+                      ? 'bg-[var(--brand-soft)]/70'
+                      : isUnread
+                        ? 'border-l-[3px] border-l-[var(--brand)] bg-[var(--brand-soft)]/35 hover:bg-[var(--brand-soft)]/50'
+                        : 'hover:bg-[var(--surface-soft)]'
                   }`}
                 >
                   {display.isSupport ? (
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--brand)] text-[#F6CA70] shadow-xs">
+                    <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--brand)] text-[#F6CA70] shadow-xs">
                       {isAdmin ? (
                         <Store className="h-5 w-5 text-[var(--brand-ink)]" />
                       ) : (
                         <ShieldCheck className="h-5 w-5" />
                       )}
+                      {isUnread && (
+                        <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-[var(--surface)] bg-[#F2B142]" />
+                      )}
                     </div>
                   ) : (
-                    <img
-                      src={
-                        conv.listingId?.images?.[0] ||
-                        'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=120&q=80'
-                      }
-                      alt=""
-                      className="h-11 w-11 shrink-0 rounded-xl object-cover"
-                    />
+                    <div className="relative shrink-0">
+                      <img
+                        src={
+                          conv.listingId?.images?.[0] ||
+                          'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=120&q=80'
+                        }
+                        alt=""
+                        className="h-11 w-11 rounded-xl object-cover"
+                      />
+                      {isUnread && (
+                        <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-[var(--surface)] bg-[var(--brand)]" />
+                      )}
+                    </div>
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate text-sm font-bold text-[var(--ink)]">
-                        {display.title}
-                      </span>
-                      {display.isSupport && (
-                        <span className="shrink-0 rounded-full bg-[var(--honey-soft)] px-1.5 py-0.2 text-[9px] font-extrabold uppercase text-[#6B4300] dark:text-[#F6CA70]">
-                          {isAdmin ? tr('Seller', 'সেলার') : tr('Admin', 'অ্যাডমিন')}
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span
+                          className={`truncate text-sm text-[var(--ink)] ${
+                            isUnread ? 'font-extrabold' : 'font-bold'
+                          }`}
+                        >
+                          {display.title}
+                        </span>
+                        {display.isSupport && (
+                          <span className="shrink-0 rounded-full bg-[var(--honey-soft)] px-1.5 py-0.2 text-[9px] font-extrabold uppercase text-[#6B4300] dark:text-[#F6CA70]">
+                            {isAdmin ? tr('Seller', 'সেলার') : tr('Admin', 'অ্যাডমিন')}
+                          </span>
+                        )}
+                      </div>
+                      {isUnread && (
+                        <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] px-1.5 text-[10px] font-extrabold text-[var(--brand-ink)] shadow-xs tabular-nums">
+                          {unread > 99 ? '99+' : unread}
                         </span>
                       )}
                     </div>
                     <div className="truncate text-xs font-medium text-[var(--brand-text)]">
                       {display.subtitle}
                     </div>
-                    <div className="truncate text-xs text-[var(--muted)]">
+                    <div
+                      className={`truncate text-xs ${
+                        isUnread
+                          ? 'font-bold text-[var(--ink)]'
+                          : 'text-[var(--muted)]'
+                      }`}
+                    >
                       {conv.lastMessage || tr('Conversation started', 'কথোপকথন শুরু হয়েছে')}
                     </div>
                   </div>
