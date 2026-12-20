@@ -20,37 +20,11 @@ import { Button } from '@/components/ui/Button';
 import { ListingCard } from '@/components/listings/ListingCard';
 import { ListingCardSkeleton, Skeleton } from '@/components/ui/Skeleton';
 import { CommunityReviews } from '@/components/home/CommunityReviews';
+import { FALLBACK_HERO, HeroMosaic } from '@/components/home/HeroMosaic';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { formatBDTLocale, formatNumberLocale, translateCategory, translateLocation } from '@/lib/i18n';
 import { apiFetch } from '@/lib/api';
 import type { Category, Listing, Review } from '@/types';
-
-const FALLBACK_HERO = [
-  {
-    id: '',
-    title: 'iPhone 13 (128GB)',
-    location: 'Dhanmondi, Dhaka',
-    price: 29000,
-    image: 'https://images.unsplash.com/photo-1632661674596-df8be070a5c5?w=800&q=85',
-    href: '/listings?search=iPhone',
-  },
-  {
-    id: '',
-    title: 'Sony A6400 Kit',
-    location: 'Banani',
-    price: 58500,
-    image: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=600&q=85',
-    href: '/listings?category=electronics',
-  },
-  {
-    id: '',
-    title: 'Teak Study Desk',
-    location: 'Uttara',
-    price: 14500,
-    image: 'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?w=600&q=85',
-    href: '/listings?category=furniture',
-  },
-];
 
 const FALLBACK_CAT_IMG: Record<string, string> = {
   electronics: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=900&q=80',
@@ -106,9 +80,12 @@ export default function HomePage() {
         success: false,
         data: [],
       })),
-      apiFetch<{ success: boolean; data: Listing[] }>('/listings?sort=newest&limit=16').catch(() => ({
+      apiFetch<{ success: boolean; data: Listing[]; meta?: { totalPages?: number } }>(
+        '/listings?sort=newest&limit=48',
+      ).catch(() => ({
         success: false,
         data: [],
+        meta: { totalPages: 1 },
       })),
       apiFetch<{ success: boolean; data: Category[] }>('/categories').catch(() => ({
         success: false,
@@ -126,13 +103,35 @@ export default function HomePage() {
     ]).then(([featRes, allRes, catRes, revRes]) => {
       if (!active) return;
       setFeatured(featRes.data || []);
-      setAllListings(allRes.data || []);
+      const firstPageListings = allRes.data || [];
+      setAllListings(firstPageListings);
       setCategories(catRes.data || []);
       setTestimonials(revRes.data || []);
       setTestimonialsMeta(
         revRes.meta || { total: (revRes.data || []).length, avgRating: 0 },
       );
       setLoading(false);
+
+      // If marketplace grows past 48 listings, quietly fetch remaining pages so hero rotates all items
+      const totalPages = Math.min(allRes.meta?.totalPages || 1, 5);
+      if (totalPages > 1) {
+        Promise.all(
+          Array.from({ length: totalPages - 1 }, (_, i) =>
+            apiFetch<{ success: boolean; data: Listing[] }>(
+              `/listings?sort=newest&limit=48&page=${i + 2}`,
+            ).catch(() => ({ success: false, data: [] })),
+          ),
+        ).then((extraPages) => {
+          if (!active) return;
+          const extras = extraPages.flatMap((p) => p.data || []);
+          if (extras.length > 0) {
+            setAllListings((prev) => {
+              const seen = new Set(prev.map((x) => x._id));
+              return [...prev, ...extras.filter((x) => !seen.has(x._id))];
+            });
+          }
+        });
+      }
     });
     return () => {
       active = false;
@@ -152,17 +151,16 @@ export default function HomePage() {
     return allListings.slice(0, 8);
   }, [feedTab, featured, allListings]);
 
-  const heroTiles = useMemo(() => {
-    const pool = [...featured, ...allListings];
-    const matchers = [/iphone/i, /sony|a6400|camera/i, /teak|desk/i];
-    return FALLBACK_HERO.map((tile, idx) => {
-      const match = pool.find((item) => matchers[idx].test(item.title));
-      return {
-        ...tile,
-        href: match ? `/listings/${match._id}` : tile.href,
-      };
-    });
-  }, [featured, allListings]);
+  const heroPool = useMemo(() => {
+    const seen = new Set<string>();
+    const combined: Listing[] = [];
+    for (const item of [...allListings, ...featured]) {
+      if (!item?._id || seen.has(item._id)) continue;
+      seen.add(item._id);
+      combined.push(item);
+    }
+    return combined;
+  }, [allListings, featured]);
 
   const aiMatch = useMemo(() => {
     const pool = featured.length > 0 ? featured : allListings;
@@ -351,83 +349,8 @@ export default function HomePage() {
             </div>
           </motion.div>
 
-          {/* Organic 3-Photo Mosaic + Floating Trust Badge */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.08, ease: 'easeOut' }}
-            className="relative grid grid-cols-2 grid-rows-[195px_138px] gap-2.5 sm:grid-rows-[210px_170px] lg:h-[438px] lg:grid-cols-[1.15fr_0.85fr] lg:grid-rows-2 lg:gap-4"
-          >
-            {/* Main Tall Tile */}
-            <Link
-              href={heroTiles[0].href}
-              className="group relative col-span-2 overflow-hidden rounded-[18px] bg-[var(--surface-tint)] shadow-[var(--shadow-card)] lg:col-span-1 lg:row-span-2 lg:rounded-[26px]"
-            >
-              <img
-                src={heroTiles[0].image}
-                alt={heroTiles[0].title}
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0A1C18]/85 via-[#0A1C18]/20 to-transparent" />
-              <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--glass)] px-2.5 py-1 text-[11px] font-bold text-[var(--ink)] backdrop-blur-md">
-                <span className="h-[7px] w-[7px] rounded-full bg-[var(--honey)]" />
-                {t('heroBadge')}
-              </span>
-              <div className="absolute bottom-3 left-3 right-3 flex flex-col items-start justify-between gap-1 text-white sm:bottom-4 sm:left-4 sm:right-4 sm:flex-row sm:items-end">
-                <div className="min-w-0">
-                  <div className="truncate text-[13px] font-bold leading-tight sm:text-[14.5px]">
-                    {heroTiles[0].title}
-                  </div>
-                  <div className="truncate text-[11px] text-white/85">{translateLocation(heroTiles[0].location, lang)}</div>
-                </div>
-                <span className="font-price shrink-0 rounded-full border border-white/25 bg-[#0A1C18]/75 px-2.5 py-0.5 text-[11.5px] font-bold backdrop-blur-md sm:text-[13px]">
-                  {formatBDTLocale(heroTiles[0].price, lang)}
-                </span>
-              </div>
-            </Link>
-
-            {/* Two Stacked Side Tiles */}
-            {heroTiles.slice(1, 3).map((tile) => (
-              <Link
-                key={tile.title}
-                href={tile.href}
-                className="group relative overflow-hidden rounded-[18px] bg-[var(--surface-tint)] shadow-[var(--shadow-card)] lg:rounded-[26px]"
-              >
-                <img
-                  src={tile.image}
-                  alt={tile.title}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0A1C18]/85 via-[#0A1C18]/20 to-transparent" />
-                <div className="absolute bottom-2.5 left-2.5 right-2.5 flex flex-col items-start justify-between gap-1 text-white sm:bottom-3.5 sm:left-3.5 sm:right-3.5 lg:flex-row lg:items-end">
-                  <div className="min-w-0">
-                    <div className="truncate text-[12px] font-bold leading-tight sm:text-[14px]">
-                      {tile.title}
-                    </div>
-                    <div className="truncate text-[10.5px] text-white/85 sm:text-[11px]">
-                      {translateLocation(tile.location, lang)}
-                    </div>
-                  </div>
-                  <span className="font-price shrink-0 rounded-full border border-white/25 bg-[#0A1C18]/75 px-2 py-0.5 text-[10.5px] font-bold backdrop-blur-md sm:text-[12px]">
-                    {formatBDTLocale(tile.price, lang)}
-                  </span>
-                </div>
-              </Link>
-            ))}
-
-            {/* Floating Trust Score Badge (Desktop) */}
-            <div className="absolute -left-7 bottom-[74px] hidden items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-[var(--shadow-float)] lg:flex">
-              <div className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] bg-[var(--honey-soft)] text-[15px] font-extrabold text-[#B47710]">
-                ★
-              </div>
-              <div>
-                <div className="text-[12.5px] font-extrabold text-[var(--ink)]">
-                  {t('heroScoreTitle')}
-                </div>
-                <div className="text-[11px] text-[var(--muted)]">{t('heroScoreSub')}</div>
-              </div>
-            </div>
-          </motion.div>
+          {/* Rotating 3-Photo Mosaic Across ALL Approved Listings + Floating Trust Badge */}
+          <HeroMosaic listings={heroPool} trustScore={testimonialsMeta.avgRating} />
         </div>
       </section>
 
