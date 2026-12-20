@@ -2,12 +2,17 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, Eye, Heart, MapPin, MessageSquare } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Eye, Heart, MessageSquare, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { useLanguage } from '@/components/providers/LanguageProvider';
-import { formatBDTLocale, toBanglaDigits, translateCategory, translateLocation } from '@/lib/i18n';
+import {
+  formatBDTLocale,
+  toBanglaDigits,
+  translateCategory,
+  translateLocation,
+} from '@/lib/i18n';
 import type { Category, Listing } from '@/types';
 import type { MessageKey } from '@/lib/i18n';
 
@@ -20,8 +25,8 @@ const CONDITION_KEY: Record<string, MessageKey> = {
 
 const CONDITION_DOT: Record<string, string> = {
   new: 'bg-[#12B76A]',
-  'like-new': 'bg-[var(--brand)]',
-  used: 'bg-[var(--honey)]',
+  'like-new': 'bg-[#136656] dark:bg-[#32C2A2]',
+  used: 'bg-[#F2B142]',
   refurbished: 'bg-[#0EA5A4]',
 };
 
@@ -54,7 +59,7 @@ export function ListingCard({
       : 0;
 
   const condLabel = t(CONDITION_KEY[listing.condition] || 'condUsed');
-  const dotClass = CONDITION_DOT[listing.condition] || 'bg-[var(--brand)]';
+  const dotClass = CONDITION_DOT[listing.condition] || 'bg-[#136656]';
 
   const handleWishlist = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -92,7 +97,23 @@ export function ListingCard({
     }
   };
 
-  const sellerIdStr = listing.sellerId?._id;
+  const seller = listing.sellerId;
+  const sellerIdStr = seller?._id;
+  const isNidVerified = Boolean(seller?.isIdentityVerified);
+  const sellerDisplayName = seller?.businessName || seller?.name || 'Seller';
+  const sellerInitials = sellerDisplayName
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase() || 'BD';
+  const shortLoc = translateLocation(listing.location.split(',')[0]?.trim() || listing.location, lang);
+
+  const hasRating =
+    typeof listing.sellerRating === 'number' &&
+    typeof listing.sellerReviewCount === 'number' &&
+    listing.sellerReviewCount > 0;
+
   const chatHref = sellerIdStr
     ? `/dashboard/messages?listingId=${listing._id}&sellerId=${sellerIdStr}`
     : `/listings/${listing._id}`;
@@ -100,168 +121,209 @@ export function ListingCard({
 
   return (
     <article
-      className={`group flex h-full flex-col overflow-hidden border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-1 hover:border-[var(--brand)]/40 hover:shadow-[var(--shadow-float)] ${
-        compact
-          ? 'rounded-[18px] p-1.5 sm:rounded-[20px] sm:p-2'
-          : 'rounded-[18px] p-1.5 sm:rounded-[24px] sm:p-2'
+      className={`group flex h-full flex-col overflow-hidden border border-[#DEE8E3] bg-[var(--surface)] shadow-[0_2px_10px_-4px_rgba(10,32,26,0.08)] transition-all duration-200 hover:-translate-y-[3px] hover:border-[var(--brand)]/40 hover:shadow-[0_18px_34px_-16px_rgba(19,102,86,0.3)] dark:border-[#1D2E29] ${
+        compact ? 'rounded-[18px] sm:rounded-[20px]' : 'rounded-[18px] sm:rounded-[20px]'
       }`}
     >
-      {/* Inset Gallery-Framed Photo */}
+      {/* Edge-to-Edge Full-Bleed Photo */}
       <Link
         href={`/listings/${listing._id}`}
-        className={`relative block w-full overflow-hidden bg-[var(--surface-soft)] ring-1 ring-inset ring-black/[0.04] dark:ring-white/[0.06] ${
+        className={`relative block w-full overflow-hidden bg-[var(--surface-soft)] ${
           compact
-            ? 'aspect-[4/3] rounded-[13px] sm:rounded-[14px] lg:aspect-auto lg:min-h-[112px] lg:flex-1'
-            : 'aspect-[4/3] rounded-[13px] sm:rounded-[17px]'
+            ? 'aspect-[4/3] lg:aspect-auto lg:min-h-[112px] lg:flex-1'
+            : 'aspect-[4/3]'
         }`}
       >
         <img
           src={coverImage}
           alt={listing.title}
-          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
+          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]"
         />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#071512]/60 via-[#071512]/15 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#061612]/42 via-transparent to-black/[0.06]" />
 
-        {/* Top-left Condition + Price Drop Pills */}
-        <div className="absolute left-2 top-2 flex flex-wrap gap-1 sm:left-2.5 sm:top-2.5 sm:gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full border border-black/[0.06] bg-[var(--glass)] px-2 py-[2px] text-[9px] font-bold text-[var(--ink)] shadow-xs backdrop-blur-md dark:border-white/10 sm:px-2.5 sm:py-[3px] sm:text-[10px]">
-            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotClass}`} />
+        {/* Top-left Frosted Condition Pill */}
+        <div className="absolute left-2 top-2 sm:left-2.5 sm:top-2.5">
+          <span className="inline-flex items-center gap-1 rounded-full bg-white/92 px-2 py-[3px] text-[9px] font-extrabold text-[#102521] shadow-[0_2px_8px_rgba(0,0,0,0.08)] backdrop-blur-md dark:bg-[#0D1A16]/88 dark:text-[#EEF4F2] sm:px-2.5 sm:text-[9.8px]">
+            <span className={`h-[5.5px] w-[5.5px] shrink-0 rounded-full ${dotClass}`} />
             {condLabel}
           </span>
-          {hasPriceDrop && dropPercent > 0 && (
-            <span className="rounded-full bg-[var(--terra)] px-2 py-[2px] text-[9px] font-bold text-white shadow-xs tabular-nums sm:px-2.5 sm:py-[3px] sm:text-[10px]">
-              -{lang === 'bn' ? toBanglaDigits(dropPercent) : dropPercent}%
-            </span>
-          )}
         </div>
 
-        {/* Top-right Wishlist Heart */}
+        {/* Top-right Frosted Wishlist Heart */}
         <button
           type="button"
           onClick={handleWishlist}
           aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
-          className="absolute right-2 top-2 flex h-[26px] w-[26px] items-center justify-center rounded-full border border-black/[0.06] bg-[var(--glass)] text-[var(--ink)] shadow-xs backdrop-blur-md transition-transform duration-150 hover:scale-110 active:scale-95 dark:border-white/10 sm:right-2.5 sm:top-2.5 sm:h-[30px] sm:w-[30px] cursor-pointer"
+          className="absolute right-2 top-2 flex h-[27px] w-[27px] cursor-pointer items-center justify-center rounded-full bg-white/92 text-[#102521] shadow-[0_2px_8px_rgba(0,0,0,0.1)] backdrop-blur-md transition-transform duration-150 hover:scale-110 active:scale-95 dark:bg-[#0D1A16]/88 dark:text-[#EEF4F2] sm:right-2.5 sm:top-2.5 sm:h-[29px] sm:w-[29px]"
         >
           <Heart
             className={
               saved
-                ? 'h-3.5 w-3.5 fill-[var(--terra)] text-[var(--terra)]'
-                : 'h-3.5 w-3.5 text-[var(--ink)]'
+                ? 'h-3.5 w-3.5 fill-[#C84D31] text-[#C84D31]'
+                : 'h-3.5 w-3.5'
             }
           />
         </button>
 
-        {/* Bottom-left Featured Micro Tag */}
+        {/* Bottom-left Compact Featured Micro Tag */}
         {listing.isFeatured && !compact && (
-          <span className="absolute bottom-2.5 left-2.5 rounded-full border border-white/20 bg-[#0A1C18]/78 px-2.5 py-[2px] text-[10px] font-bold text-[#F6CA70] backdrop-blur-md">
+          <span className="absolute bottom-2 left-2.5 rounded-full border border-white/15 bg-[#071612]/78 px-2 py-[2.5px] text-[9px] font-extrabold text-[#F6CA70] backdrop-blur-md sm:text-[9.5px]">
             ★ {lang === 'bn' ? 'ফিচার্ড' : 'Featured'}
           </span>
         )}
 
-        {/* Bottom-right Subtle Hover View Count */}
-        <span className="pointer-events-none absolute bottom-2 right-2 hidden items-center gap-1 rounded-full bg-[#0A1C18]/72 px-2 py-[2px] text-[10px] font-bold text-white/95 opacity-0 backdrop-blur-md transition-opacity duration-200 group-hover:opacity-100 tabular-nums sm:inline-flex">
+        {/* Bottom-right Hover View Count */}
+        <span className="pointer-events-none absolute bottom-2 right-2.5 hidden items-center gap-1 rounded-full bg-[#071612]/78 px-2 py-[2.5px] text-[9.5px] font-bold text-white/95 opacity-0 backdrop-blur-md transition-opacity duration-200 group-hover:opacity-100 tabular-nums sm:inline-flex">
           <Eye className="h-3 w-3 text-[#5CE0C1]" /> {viewsText}
         </span>
       </Link>
 
-      {/* Card Content */}
+      {/* Clean Editorial Body */}
       <div
         className={`flex flex-col ${
-          compact ? 'px-1.5 pb-1 pt-2 lg:shrink-0 lg:px-2 lg:pb-1.5 lg:pt-2.5' : 'flex-1 px-1.5 pb-1.5 pt-2.5 sm:px-2.5 sm:pb-2 sm:pt-3'
+          compact
+            ? 'px-2.5 pb-2 pt-2 lg:shrink-0 lg:px-3 lg:pb-2 lg:pt-2.5'
+            : 'flex-1 px-2.5 pb-2.5 pt-2.5 sm:px-3.5 sm:pb-3 sm:pt-3'
         }`}
       >
-        {/* Price + Soft Category Chip */}
+        {/* Price + Discount Badge + Quiet Micro-Category */}
         <div className="flex items-center justify-between gap-1.5">
-          <div className="flex min-w-0 items-baseline gap-1.5">
+          <div className="flex min-w-0 items-center gap-1.5">
             <span
-              className={`font-price font-extrabold text-[var(--ink)] ${
-                compact ? 'text-[14.5px] sm:text-[17px]' : 'text-[15px] sm:text-[19px]'
+              className={`font-price font-extrabold tracking-[-0.025em] text-[var(--ink)] ${
+                compact ? 'text-[14.5px] sm:text-[16.5px]' : 'text-[15.5px] sm:text-[19px]'
               }`}
             >
               {formatBDTLocale(listing.price, lang)}
             </span>
-            {hasPriceDrop && listing.previousPrice && (
-              <span className="font-price hidden text-[11px] font-medium text-[var(--subtle)] line-through sm:inline">
-                {formatBDTLocale(listing.previousPrice, lang)}
+            {hasPriceDrop && dropPercent > 0 && (
+              <span className="shrink-0 rounded-[6px] bg-[#FDECE7] px-1.5 py-[1.5px] text-[9px] font-extrabold text-[#C84D31] tabular-nums dark:bg-[#E06447]/18 dark:text-[#F08C74] sm:text-[9.5px]">
+                -{lang === 'bn' ? toBanglaDigits(dropPercent) : dropPercent}%
               </span>
             )}
           </div>
-          <span className="hidden max-w-[106px] shrink-0 truncate rounded-full border border-[var(--brand)]/15 bg-[var(--brand-soft)] px-2 py-[2px] text-[9.5px] font-bold text-[var(--brand-text)] sm:inline-block">
+          <span className="hidden max-w-[96px] shrink-0 truncate text-[9.5px] font-extrabold uppercase tracking-[0.06em] text-[var(--brand-text)] sm:inline-block">
             {translateCategory(categoryName, lang)}
           </span>
         </div>
 
-        {/* Title */}
+        {/* Previous Price (kept horizontally aligned on standard cards) */}
+        {!compact && (
+          <div
+            className={`font-price text-[10.5px] font-medium leading-tight text-[var(--subtle)] line-through ${
+              hasPriceDrop && listing.previousPrice ? 'visible' : 'invisible'
+            }`}
+          >
+            {hasPriceDrop && listing.previousPrice
+              ? formatBDTLocale(listing.previousPrice, lang)
+              : '৳0'}
+          </div>
+        )}
+
+        {/* Crisp 1-line Title */}
         <Link href={`/listings/${listing._id}`}>
           <h3
-            className={`truncate font-bold leading-snug text-[var(--ink)] transition-colors group-hover:text-[var(--brand-text)] ${
-              compact ? 'mt-0.5 text-[12px] sm:text-[13px]' : 'mt-1 text-[12.5px] sm:text-[14.5px]'
+            className={`font-display truncate font-bold leading-snug text-[var(--ink)] transition-colors group-hover:text-[var(--brand-text)] ${
+              compact ? 'mt-0.5 text-[12px] sm:text-[13px]' : 'mt-1 text-[12.5px] sm:text-[13.8px]'
             }`}
           >
             {listing.title}
           </h3>
         </Link>
 
-        {/* Description */}
+        {/* Locked 2-line Description */}
         {compact ? (
           <p className="mt-0.5 hidden truncate text-[10.5px] leading-snug text-[var(--muted)] xl:block">
             {listing.description}
           </p>
         ) : (
-          <p className="mt-1 hidden line-clamp-2 text-[12px] leading-[1.48] text-[var(--muted)] sm:block">
+          <p className="mt-1 hidden text-[11.2px] leading-[1.45] text-[var(--muted)] sm:line-clamp-2">
             {listing.description}
           </p>
         )}
+      </div>
 
-        {/* Footer Meta + Elevated Action Bar */}
-        <div className={compact ? 'pt-1.5' : 'mt-auto pt-2.5 sm:pt-3'}>
-          <div className={`h-px bg-[var(--border-soft)] ${compact ? 'mb-1.5' : 'mb-2'}`} />
-          <div
-            className={`flex items-center justify-between gap-1.5 text-[9.5px] text-[var(--muted)] ${
-              compact ? 'mb-1.5 sm:text-[10.5px]' : 'mb-2 sm:mb-2.5 sm:text-[11.5px]'
-            }`}
-          >
-            <span className="flex min-w-0 items-center gap-1 truncate">
-              <MapPin className="h-3 w-3 shrink-0 text-[var(--brand-text)]/80" />
-              <span className="truncate">{translateLocation(listing.location, lang)}</span>
-            </span>
-            {listing.sellerId?.isIdentityVerified && (
-              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full font-bold text-[#B4690E] dark:text-[#F6CA70]">
-                <BadgeCheck className="h-3.5 w-3.5 shrink-0" />
-                {t('verified')}
+      {/* Signature X Soft Emerald Ledger Dock */}
+      <div
+        className={`mt-auto border-t border-[#D2E4DC] bg-[#EAF3EF] transition-colors duration-200 group-hover:bg-[#E0EFE9] dark:border-[#1C3D34] dark:bg-[#0D221D] dark:group-hover:bg-[#122E27] ${
+          compact
+            ? 'px-2 pb-2 pt-1.5 lg:px-2.5 lg:pb-2.5 lg:pt-2'
+            : 'px-2 pb-2.5 pt-2 sm:px-3 sm:pb-3 sm:pt-2.5'
+        }`}
+      >
+        {/* Seller Avatar + Location + Gold NID Check + Real Star Rating */}
+        <div
+          className={`flex items-center justify-between gap-1.5 ${
+            compact ? 'mb-1.5' : 'mb-2'
+          }`}
+        >
+          <div className="flex min-w-0 items-center gap-1.5">
+            {seller?.profileImage ? (
+              <img
+                src={seller.profileImage}
+                alt={sellerDisplayName}
+                className={`h-[19px] w-[19px] shrink-0 rounded-full object-cover ${
+                  isNidVerified
+                    ? 'border-[1.5px] border-[#F2B142]'
+                    : 'border border-[var(--border)]'
+                }`}
+              />
+            ) : (
+              <span
+                className={`flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-[8px] font-extrabold text-[var(--brand-ink)] ${
+                  isNidVerified ? 'ring-1 ring-[#F2B142]' : ''
+                }`}
+              >
+                {sellerInitials}
               </span>
+            )}
+            <span className="truncate text-[10px] font-semibold text-[var(--ink)] sm:text-[10.8px]">
+              {shortLoc}
+            </span>
+            {isNidVerified && (
+              <BadgeCheck
+                className="h-3.5 w-3.5 shrink-0 text-[#B4690E] dark:text-[#F6CA70]"
+                aria-label={t('verified')}
+              />
             )}
           </div>
 
-          <div
-            className={`grid gap-1.5 ${
-              compact
-                ? 'grid-cols-[1fr_30px] lg:grid-cols-[1fr_32px]'
-                : 'grid-cols-[1fr_32px] sm:grid-cols-[1fr_36px] sm:gap-[7px]'
+          {hasRating && (
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-extrabold text-[var(--ink)] tabular-nums sm:text-[10.5px]">
+              <Star className="h-3 w-3 fill-[#F2B142] text-[#D99315]" />
+              {lang === 'bn'
+                ? toBanglaDigits((listing.sellerRating as number).toFixed(1))
+                : (listing.sellerRating as number).toFixed(1)}
+            </span>
+          )}
+        </div>
+
+        {/* Interactive Actions (snaps solid emerald on card hover!) */}
+        <div
+          className={`grid gap-1.5 ${
+            compact
+              ? 'grid-cols-[1fr_30px] lg:grid-cols-[1fr_31px]'
+              : 'grid-cols-[1fr_30px] sm:grid-cols-[1fr_33px]'
+          }`}
+        >
+          <Link
+            href={`/listings/${listing._id}`}
+            className={`inline-flex items-center justify-center gap-1 rounded-[10px] border border-[#D2E4DC] bg-[var(--surface)] font-extrabold text-[var(--brand-text)] transition-all duration-200 group-hover:border-[var(--brand)] group-hover:bg-[var(--brand)] group-hover:text-[var(--brand-ink)] dark:border-[#1C3D34] ${
+              compact ? 'h-[29px] text-[10.5px] sm:h-[31px] sm:text-[11px]' : 'h-[30px] text-[10.5px] sm:h-[33px] sm:text-[11.5px]'
             }`}
           >
-            <Link
-              href={`/listings/${listing._id}`}
-              className={`group/btn flex items-center justify-center gap-1 rounded-[10px] border border-[var(--border-soft)] bg-[var(--band)] font-bold text-[var(--ink)] transition-all duration-150 group-hover:border-[var(--brand)] group-hover:bg-[var(--brand)] group-hover:text-[var(--brand-ink)] ${
-                compact
-                  ? 'h-[29px] text-[10.5px] lg:h-[31px] lg:text-[11.5px]'
-                  : 'h-[32px] text-[10.5px] sm:h-[35px] sm:rounded-[11px] sm:text-[12px]'
-              }`}
-            >
-              <span>{t('viewDetails')}</span>
-              <ArrowRight className="hidden h-3 w-3 transition-transform duration-150 group-hover:translate-x-0.5 sm:inline-block" />
-            </Link>
-            <Link
-              href={chatHref}
-              title={t('askSeller')}
-              aria-label={t('askSeller')}
-              className={`flex items-center justify-center rounded-[10px] border border-[var(--brand)]/20 bg-[var(--brand-soft)]/70 text-[var(--brand-text)] transition-all duration-150 hover:border-[var(--brand)] hover:bg-[var(--brand)] hover:text-[var(--brand-ink)] ${
-                compact ? 'h-[29px] lg:h-[31px]' : 'h-[32px] sm:h-[35px] sm:rounded-[11px]'
-              }`}
-            >
-              <MessageSquare className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+            <span>{compact ? (lang === 'bn' ? 'বিস্তারিত' : 'Details') : t('viewDetails')}</span>
+            <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />
+          </Link>
+          <Link
+            href={chatHref}
+            aria-label="Message seller"
+            className={`inline-flex items-center justify-center rounded-[10px] border border-[#D2E4DC] bg-[var(--surface)] text-[var(--brand-text)] transition-colors hover:border-[var(--brand)] hover:bg-[var(--brand)] hover:text-[var(--brand-ink)] dark:border-[#1C3D34] ${
+              compact ? 'h-[29px] sm:h-[31px]' : 'h-[30px] sm:h-[33px]'
+            }`}
+          >
+            <MessageSquare className="h-3.5 w-3.5" />
+          </Link>
         </div>
       </div>
     </article>
