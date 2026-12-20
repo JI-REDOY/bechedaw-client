@@ -21,6 +21,7 @@ import { ListingCard } from '@/components/listings/ListingCard';
 import { ListingCardSkeleton, Skeleton } from '@/components/ui/Skeleton';
 import { CommunityReviews } from '@/components/home/CommunityReviews';
 import { FALLBACK_HERO, HeroMosaic } from '@/components/home/HeroMosaic';
+import { BrandMarquee } from '@/components/home/BrandMarquee';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { formatBDTLocale, formatNumberLocale, translateCategory, translateLocation } from '@/lib/i18n';
 import { apiFetch } from '@/lib/api';
@@ -353,6 +354,9 @@ export default function HomePage() {
           <HeroMosaic listings={heroPool} trustScore={testimonialsMeta.avgRating} />
         </div>
       </section>
+
+      {/* 1.5 PROMOTED BRANDS MARQUEE (STATIC RIGHT CTA) */}
+      <BrandMarquee />
 
       {/* 2. ORIGINAL 4×2 BENTO PHOTO MOSAIC CATEGORIES */}
       <section className="bg-[var(--band)] py-10 sm:py-14">

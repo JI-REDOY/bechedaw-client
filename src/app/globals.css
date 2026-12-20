@@ -213,6 +213,27 @@ html[lang="bn"] .font-display {
   animation: bechedaw-bar 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+/* Homepage Promoted Brand Marquee */
+@keyframes bechedaw-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.brand-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: bechedaw-marquee 30s linear infinite;
+}
+
+.brand-marquee-viewport:hover .brand-marquee-track,
+.brand-marquee-viewport:focus-within .brand-marquee-track {
+  animation-play-state: paused;
+}
+
 /* Premium top-center floating capsule toast right below sticky Navbar */
 [data-sonner-toaster][data-y-position="top"][data-x-position="center"] {
   top: 84px !important;
@@ -295,7 +316,8 @@ html[lang="bn"] .font-display {
 
 @media (prefers-reduced-motion: reduce) {
   .shimmer,
-  .loader-bar-sweep {
+  .loader-bar-sweep,
+  .brand-marquee-track {
     animation: none !important;
   }
   html {
