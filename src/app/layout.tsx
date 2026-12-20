@@ -7,7 +7,7 @@ import { BechedawAssistant } from '@/components/ai/BechedawAssistant';
 import './globals.css';
 
 const GOOGLE_FONTS_URL =
-  'https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap';
+  'https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap';
 
 export const metadata: Metadata = {
   title: 'Bechedaw.com — Verified Community Buy & Sell Marketplace',

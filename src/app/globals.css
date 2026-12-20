@@ -24,16 +24,17 @@
   --color-accent: var(--terra);
   --color-accent-soft: var(--terra-soft);
   --color-sidebar: var(--footer-bg);
-  --font-sans: var(--font-inter), var(--font-bengali), "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: var(--font-jakarta), var(--font-bengali), var(--font-inter), "Segoe UI", sans-serif;
-  --font-bn: var(--font-bengali), var(--font-inter), "Segoe UI", sans-serif;
+  --font-sans: "Inter", "Noto Sans Bengali", "Hind Siliguri", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Noto Sans Bengali", "Hind Siliguri", "Inter", "Segoe UI", sans-serif;
+  --font-bn: "Hind Siliguri", "Noto Sans Bengali", "Inter", "Segoe UI", sans-serif;
 }
 
 :root {
   color-scheme: light;
-  --font-inter: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-jakarta: "Plus Jakarta Sans", "Inter", "Segoe UI", sans-serif;
-  --font-bengali: "Hind Siliguri", "Noto Sans Bengali", "Segoe UI", sans-serif;
+  --font-inter: "Inter";
+  --font-jakarta: "Plus Jakarta Sans";
+  --font-bengali: "Hind Siliguri";
+  --font-taka: "Noto Sans Bengali";
   --bg: #FFFFFF;
   --band: #F3F7F5;
   --surface: #FFFFFF;
@@ -137,7 +138,7 @@ html[lang="bn"] .font-display {
 }
 
 .font-price {
-  font-family: var(--font-jakarta), var(--font-bengali), var(--font-inter), sans-serif;
+  font-family: "Plus Jakarta Sans", "Noto Sans Bengali", "Hind Siliguri", "Inter", sans-serif;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.025em;
 }
