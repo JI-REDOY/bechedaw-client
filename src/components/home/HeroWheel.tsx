@@ -8,10 +8,10 @@ import {
   BadgeCheck,
   CheckCircle2,
   ChevronDown,
+  Flame,
   MapPin,
   Search,
   ShieldCheck,
-  Sparkles,
   Star,
 } from 'lucide-react';
 import { useLanguage } from '@/components/providers/LanguageProvider';
@@ -209,6 +209,80 @@ export function HeroWheel({
   const [step, setStep] = useState(2);
   const activeIndex = ((step % total) + total) % total;
 
+  // Real DB Price Drop deals sorted by highest discount % (falls back cleanly to top real item)
+  const priceDropDeals = useMemo(() => {
+    const withDrops = listings
+      .filter(
+        (item) =>
+          Boolean(item?._id && item.images?.[0] && item.previousPrice && item.previousPrice > item.price),
+      )
+      .map((item) => {
+        const prev = item.previousPrice as number;
+        const savings = prev - item.price;
+        const pct = Math.max(1, Math.min(99, Math.round((savings / prev) * 100)));
+        return {
+          id: item._id,
+          title: cleanShortTitle(item.title),
+          location: translateLocation(item.location.split(',')[0]?.trim() || item.location, lang),
+          price: item.price,
+          previousPrice: prev,
+          savings,
+          pct,
+          image: item.images[0],
+          href: `/listings/${item._id}`,
+        };
+      })
+      .sort((a, b) => b.pct - a.pct)
+      .slice(0, 6);
+
+    if (withDrops.length > 0) return withDrops;
+
+    const fallbackItem = listings.find((i) => i?._id && i.images?.[0]);
+    if (fallbackItem) {
+      return [
+        {
+          id: fallbackItem._id,
+          title: cleanShortTitle(fallbackItem.title),
+          location: translateLocation(
+            fallbackItem.location.split(',')[0]?.trim() || fallbackItem.location,
+            lang,
+          ),
+          price: fallbackItem.price,
+          previousPrice: 0,
+          savings: 0,
+          pct: 0,
+          image: fallbackItem.images[0],
+          href: `/listings/${fallbackItem._id}`,
+        },
+      ];
+    }
+
+    return [
+      {
+        id: 'fallback-deal',
+        title: cleanShortTitle(aiMatch.title),
+        location: translateLocation(aiMatch.location, lang),
+        price: aiMatch.price,
+        previousPrice: 0,
+        savings: 0,
+        pct: 0,
+        image: aiMatch.image,
+        href: aiMatch.href,
+      },
+    ];
+  }, [listings, aiMatch, lang]);
+
+  const [dealIdx, setDealIdx] = useState(0);
+  useEffect(() => {
+    if (priceDropDeals.length <= 1 || prefersReducedMotion || !tabVisible) return;
+    const t = window.setInterval(() => {
+      setDealIdx((i) => (i + 1) % priceDropDeals.length);
+    }, 4500);
+    return () => window.clearInterval(t);
+  }, [priceDropDeals.length, prefersReducedMotion, tabVisible]);
+
+  const activeDeal = priceDropDeals[dealIdx % priceDropDeals.length] || priceDropDeals[0];
+
   // Preload upcoming listing photos for seamless gliding
   useEffect(() => {
     if (total <= 1) return;
@@ -377,39 +451,80 @@ export function HeroWheel({
         </div>
       )}
 
-      {/* Right Floating Card — seated DEAD-CENTER on the right dashed orbit (~85.8%) showing Bechedaw AI Match */}
-      <div className="absolute right-[14.2%] top-[24%] z-30 hidden w-[224px] translate-x-1/2 rotate-2 rounded-[20px] border border-[#0D4B3F]/12 bg-white/62 p-3.5 text-left shadow-[0_12px_30px_rgba(13,75,63,0.08)] dark:border-white/16 dark:bg-[#14201D]/62 lg:block xl:w-[238px] xl:p-4">
-        <button
-          type="button"
-          onClick={onOpenAi}
-          className="flex cursor-pointer items-center gap-1.5 text-[12px] font-semibold text-[#102521] hover:underline dark:text-[var(--ink)]"
-        >
-          <Sparkles className="h-3.5 w-3.5 text-[#F2B142]" />
-          {tr('Bechedaw AI Match', 'Bechedaw AI ম্যাচ')}
-        </button>
-        <Link
-          href={aiMatch.href}
-          className="group mt-2.5 flex items-center gap-2.5 rounded-xl border border-[#0D4B3F]/10 bg-white/55 p-2 transition hover:border-[#136656]/35 hover:bg-white/75 dark:border-white/12 dark:bg-[var(--surface-soft)]/55"
-        >
-          <img
-            src={aiMatch.image}
-            alt={aiMatch.title}
-            className="h-10 w-10 shrink-0 rounded-lg bg-[#EEF3F0] object-cover dark:bg-[var(--surface-soft)]"
-          />
-          <div className="min-w-0">
-            <div className="truncate text-[12px] font-bold text-[#102521] group-hover:text-[#136656] dark:text-[var(--ink)] dark:group-hover:text-[#46D2B2]">
-              {aiMatch.title}
-            </div>
-            <div className="font-price truncate text-[10.5px] font-semibold text-[#5F756C] dark:text-[var(--muted)]">
-              {formatBDTLocale(aiMatch.price, lang)} · {translateLocation(aiMatch.location, lang)}
-            </div>
-          </div>
-        </Link>
-        <div className="mt-2.5 flex items-center gap-1.5 border-t border-[#0D4B3F]/10 pt-2 text-[10.5px] font-medium text-[#3B554B] dark:border-white/12 dark:text-[var(--muted)]">
-          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#0D4B3F] dark:text-[var(--brand-text)]" />
-          <span className="truncate">{tr('Stripe & SSLCommerz · PDF', 'Stripe ও SSLCommerz · PDF')}</span>
+      {/* Right Floating Card — seated DEAD-CENTER on the right dashed orbit (~85.8%) showing Live Price Drop Deal */}
+      {activeDeal && (
+        <div className="absolute right-[14.2%] top-[24%] z-30 hidden w-[224px] translate-x-1/2 rotate-2 rounded-[20px] border border-[#0D4B3F]/12 bg-white/62 p-3.5 text-left shadow-[0_12px_30px_rgba(13,75,63,0.08)] dark:border-white/16 dark:bg-[#14201D]/62 lg:block xl:w-[238px] xl:p-4">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeDeal.id}
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -5 }}
+              transition={{ duration: 0.28, ease: 'easeOut' }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#102521] dark:text-[var(--ink)]">
+                  <Flame className="h-3.5 w-3.5 shrink-0 text-[#EA580C] dark:text-[#FB923C]" />
+                  {activeDeal.pct > 0
+                    ? tr('Live Price Drop', 'লাইভ দাম কমেছে')
+                    : tr('Featured Deal', 'সেরা ডিল')}
+                </span>
+                {activeDeal.pct > 0 && (
+                  <span className="shrink-0 rounded-full bg-[#F2B142] px-2 py-0.5 text-[10px] font-extrabold leading-none text-[#352203] tabular-nums">
+                    -{lang === 'bn' ? toBanglaDigits(activeDeal.pct) : activeDeal.pct}%
+                  </span>
+                )}
+              </div>
+
+              <Link
+                href={activeDeal.href}
+                className="group mt-2.5 flex items-center gap-2.5 rounded-xl border border-[#0D4B3F]/10 bg-white/55 p-2 transition hover:border-[#136656]/35 hover:bg-white/75 dark:border-white/12 dark:bg-[var(--surface-soft)]/55"
+              >
+                <img
+                  src={activeDeal.image}
+                  alt={activeDeal.title}
+                  className="h-10 w-10 shrink-0 rounded-lg bg-[#EEF3F0] object-cover dark:bg-[var(--surface-soft)]"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[12px] font-bold text-[#102521] group-hover:text-[#136656] dark:text-[var(--ink)] dark:group-hover:text-[#46D2B2]">
+                    {activeDeal.title}
+                  </div>
+                  <div className="font-price mt-0.5 flex items-baseline gap-1.5 truncate">
+                    <span className="text-[11.5px] font-extrabold text-[#0D4B3F] dark:text-[#46D2B2]">
+                      {formatBDTLocale(activeDeal.price, lang)}
+                    </span>
+                    {activeDeal.previousPrice > activeDeal.price && (
+                      <span className="text-[10px] text-[#6E827A] line-through">
+                        {formatBDTLocale(activeDeal.previousPrice, lang)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </Link>
+
+              <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#0D4B3F]/10 pt-2 text-[10.5px] font-medium text-[#3B554B] dark:border-white/12 dark:text-[var(--muted)]">
+                <span className="inline-flex min-w-0 items-center gap-1 truncate">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#0D4B3F] dark:text-[var(--brand-text)]" />
+                  <span className="truncate">
+                    {activeDeal.savings > 0
+                      ? tr(
+                          `60s lock · Save ${formatBDTLocale(activeDeal.savings, lang)}`,
+                          `৬০ সে. লক · সাশ্রয় ${formatBDTLocale(activeDeal.savings, lang)}`,
+                        )
+                      : tr(`60s lock · ${activeDeal.location}`, `৬০ সে. লক · ${activeDeal.location}`)}
+                  </span>
+                </span>
+                <Link
+                  href={activeDeal.href}
+                  className="shrink-0 font-bold text-[#0D4B3F] hover:underline dark:text-[#46D2B2]"
+                >
+                  {tr('View →', 'দেখুন →')}
+                </Link>
+              </div>
+            </motion.div>
+          </AnimatePresence>
         </div>
-      </div>
+      )}
 
       {/* Centered Hero Content */}
       <div className="relative z-20 mx-auto w-full max-w-[1220px] px-4 text-center sm:px-6">
