@@ -51,6 +51,7 @@ export function BrandLogo({
         alt="Bechedaw.com"
         width={iconSizes[size]}
         height={iconSizes[size]}
+        data-brand-logo-icon="true"
         draggable={false}
         className={cn(
           'shrink-0 object-contain drop-shadow-[0_2px_6px_rgba(13,75,63,0.16)]',

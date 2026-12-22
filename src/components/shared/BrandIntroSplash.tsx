@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { BrandLogo } from './BrandLogo';
 
 const INTRO_STORAGE_KEY = 'bechedaw-intro-seen';
 const HOLD_MS = 1850;
@@ -11,14 +10,14 @@ const FLY_MS = 820;
 type Phase = 'idle' | 'hold' | 'fly' | 'done';
 
 /**
- * First-visit minimal logo-to-navbar intro splash:
- * Displays ONLY the Bechedaw.com logo (with subtle tagline underneath) centered
- * on a clean frosted surface, holds gracefully, then flies the exact-size BrandLogo
- * seamlessly into the live Navbar slot.
+ * First-visit minimal icon-to-navbar intro splash:
+ * Displays ONLY the Bechedaw squircle logo mark centered (with subtle brand text underneath),
+ * fades the text & backdrop away, then flies ONLY the icon smoothly into the exact pixel
+ * slot of the live Navbar logo icon.
  */
 export function BrandIntroSplash() {
   const [phase, setPhase] = useState<Phase>('idle');
-  const [isDesktop, setIsDesktop] = useState(true);
+  const [targetSize, setTargetSize] = useState({ w: 35, h: 35 });
   const [flight, setFlight] = useState({ dx: 0, dy: 0 });
   const [showMeta, setShowMeta] = useState(true);
 
@@ -38,8 +37,20 @@ export function BrandIntroSplash() {
     const slot = document.querySelector<HTMLElement>('[data-navbar-brand-slot="true"]');
     if (!slot) return;
 
-    const desktopNow = window.matchMedia('(min-width: 1024px)').matches;
-    setIsDesktop(desktopNow);
+    const getVisibleIcon = () =>
+      Array.from(slot.querySelectorAll<HTMLElement>('[data-brand-logo-icon="true"]')).find((el) => {
+        const rect = el.getBoundingClientRect();
+        return rect.width > 12 && rect.height > 12;
+      });
+
+    const initialIcon = getVisibleIcon();
+    if (initialIcon) {
+      const r = initialIcon.getBoundingClientRect();
+      setTargetSize({ w: r.width, h: r.height });
+    } else {
+      const isDesktop = window.matchMedia('(min-width: 1024px)').matches;
+      setTargetSize({ w: isDesktop ? 35 : 25, h: isDesktop ? 35 : 25 });
+    }
 
     document.documentElement.classList.add('brand-intro-active');
     const prevOverflow = document.body.style.overflow;
@@ -48,7 +59,7 @@ export function BrandIntroSplash() {
     setPhase('hold');
 
     const finish = () => {
-      document.documentElement.classList.remove('brand-intro-active');
+      document.documentElement.classList.remove('brand-intro-active', 'brand-intro-fly');
       document.body.style.overflow = prevOverflow;
       try {
         window.sessionStorage.setItem(INTRO_STORAGE_KEY, '1');
@@ -59,33 +70,33 @@ export function BrandIntroSplash() {
     };
 
     const measureAndFly = () => {
-      const candidates = Array.from(slot.querySelectorAll<HTMLElement>('a, span')).filter((el) => {
-        const rect = el.getBoundingClientRect();
-        return rect.width > 40 && rect.height > 12;
-      });
-      const targetEl = candidates[0] || slot;
-      const targetRect = targetEl.getBoundingClientRect();
-
-      if (targetRect.width < 10 || targetRect.height < 10) {
+      const targetIcon = getVisibleIcon();
+      if (!targetIcon) {
         finish();
         return;
       }
 
+      const targetRect = targetIcon.getBoundingClientRect();
       const sourceCx = window.innerWidth / 2;
       const sourceCy = window.innerHeight / 2;
       const targetCx = targetRect.left + targetRect.width / 2;
       const targetCy = targetRect.top + targetRect.height / 2;
 
+      setTargetSize({ w: targetRect.width, h: targetRect.height });
       setFlight({
         dx: targetCx - sourceCx,
         dy: targetCy - sourceCy,
       });
+
+      // Keep only the Navbar icon hidden while the real "Bechedaw.com" text fades in beside it
+      document.documentElement.classList.remove('brand-intro-active');
+      document.documentElement.classList.add('brand-intro-fly');
       setShowMeta(false);
       setPhase('fly');
     };
 
     const tFly = window.setTimeout(measureAndFly, HOLD_MS);
-    const tDone = window.setTimeout(finish, HOLD_MS + FLY_MS + 110);
+    const tDone = window.setTimeout(finish, HOLD_MS + FLY_MS + 90);
     // Hard safety guard so overlay can never remain stuck
     const tSafety = window.setTimeout(finish, 4200);
 
@@ -93,7 +104,7 @@ export function BrandIntroSplash() {
       window.clearTimeout(tFly);
       window.clearTimeout(tDone);
       window.clearTimeout(tSafety);
-      document.documentElement.classList.remove('brand-intro-active');
+      document.documentElement.classList.remove('brand-intro-active', 'brand-intro-fly');
       document.body.style.overflow = prevOverflow;
     };
   }, []);
@@ -101,11 +112,11 @@ export function BrandIntroSplash() {
   if (phase === 'idle' || phase === 'done') return null;
 
   const isFlying = phase === 'fly';
-  const holdScale = isDesktop ? 2.2 : 1.75;
+  const holdScale = targetSize.w >= 32 ? 3.2 : 3.0;
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[9999]">
-      {/* Clean minimal backdrop (no rings or extra clutter) */}
+      {/* Clean minimal backdrop */}
       <motion.div
         initial={{ opacity: 1 }}
         animate={{ opacity: isFlying ? 0 : 1 }}
@@ -113,10 +124,10 @@ export function BrandIntroSplash() {
         className="absolute inset-0 bg-[#F7FBF9] dark:bg-[#08120F]"
       />
 
-      {/* Centered exact-size BrandLogo that breathes softly, then glides into the Navbar slot */}
+      {/* ONLY the logo icon flies into the exact Navbar icon slot */}
       <div className="fixed inset-0 flex items-center justify-center">
         <motion.div
-          initial={{ opacity: 0, scale: holdScale * 0.86, x: 0, y: 0 }}
+          initial={{ opacity: 0, scale: holdScale * 0.82, x: 0, y: 0 }}
           animate={
             isFlying
               ? { opacity: 1, scale: 1, x: flight.dx, y: flight.dy }
@@ -125,42 +136,59 @@ export function BrandIntroSplash() {
           transition={
             isFlying
               ? { duration: FLY_MS / 1000, ease: [0.76, 0, 0.24, 1] }
-              : { duration: 0.55, ease: [0.22, 1, 0.36, 1] }
+              : { duration: 0.52, ease: [0.22, 1, 0.36, 1] }
           }
-          style={{ transformOrigin: 'center center' }}
-          className="relative flex flex-col items-center justify-center will-change-transform"
+          style={{
+            width: `${targetSize.w}px`,
+            height: `${targetSize.h}px`,
+            transformOrigin: 'center center',
+          }}
+          className="relative flex items-center justify-center will-change-transform"
         >
-          {/* Gentle ambient emerald glow during hold */}
+          {/* Ambient soft emerald glow during hold */}
           <motion.span
-            initial={{ opacity: 0.45, scale: 0.9 }}
+            initial={{ opacity: 0.4, scale: 0.9 }}
             animate={
               showMeta
-                ? { opacity: [0.35, 0.65, 0.35], scale: [0.95, 1.08, 0.95] }
-                : { opacity: 0, scale: 0.7 }
+                ? { opacity: [0.3, 0.65, 0.3], scale: [0.95, 1.15, 0.95] }
+                : { opacity: 0, scale: 0.6 }
             }
             transition={
               showMeta
                 ? { duration: 1.8, repeat: Infinity, ease: 'easeInOut' }
-                : { duration: 0.3 }
+                : { duration: 0.25 }
             }
-            className="pointer-events-none absolute -inset-8 rounded-full bg-[radial-gradient(circle,rgba(42,173,128,0.18)_0%,rgba(242,177,66,0.06)_48%,transparent_72%)]"
+            className="pointer-events-none absolute -inset-4 rounded-full bg-[radial-gradient(circle,rgba(42,173,128,0.22)_0%,rgba(242,177,66,0.08)_50%,transparent_75%)]"
           />
 
-          <BrandLogo
-            size={isDesktop ? 'md' : 'sm'}
-            href=""
-            className="relative z-10"
+          <img
+            src="/images/logo-mark.png"
+            alt=""
+            draggable={false}
+            className="relative z-10 h-full w-full object-contain drop-shadow-[0_2px_6px_rgba(13,75,63,0.16)]"
           />
+        </motion.div>
 
-          {/* Clean minimal text right below the logo during hold */}
-          <motion.div
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: showMeta ? 1 : 0, y: showMeta ? 0 : -4 }}
-            transition={{ duration: 0.35 }}
-            className="pointer-events-none absolute top-full mt-2 whitespace-nowrap text-[6px] font-extrabold uppercase tracking-[0.24em] text-[#0D4B3F]/70 dark:text-[#46D2B2]/80"
-          >
-            Verified Marketplace · Bangladesh
-          </motion.div>
+        {/* Wordmark + tagline sits neatly BELOW the icon and fades away before the icon flies */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: showMeta ? 1 : 0, y: showMeta ? 0 : -6 }}
+          transition={{ duration: showMeta ? 0.45 : 0.22, delay: showMeta ? 0.14 : 0 }}
+          style={{
+            marginTop: `${Math.round((targetSize.h * holdScale) / 2) + 42}px`,
+          }}
+          className="pointer-events-none fixed left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 whitespace-nowrap"
+        >
+          <span className="font-display inline-flex items-baseline text-[26px] font-extrabold leading-none tracking-[-0.035em] text-[#102521] dark:text-white sm:text-[30px]">
+            Bechedaw
+            <span className="text-[#F5A321]">.</span>
+            <span className="text-[17px] font-bold text-[#219C73] dark:text-[#32C2A2] sm:text-[19px]">
+              com
+            </span>
+          </span>
+          <span className="text-[9.5px] font-extrabold uppercase tracking-[0.22em] text-[#0D4B3F]/65 dark:text-[#46D2B2]/75 sm:text-[10px]">
+            Verified Marketplace
+          </span>
         </motion.div>
       </div>
     </div>

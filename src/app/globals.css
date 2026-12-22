@@ -342,9 +342,15 @@ html[lang="bn"] .font-display {
   color: var(--ink) !important;
 }
 
-/* Hide real Navbar logo smoothly while first-visit BrandIntroSplash flies in to dock */
+/* Hide real Navbar logo smoothly while first-visit BrandIntroSplash icon flies in to dock */
 html.brand-intro-active [data-navbar-brand-slot="true"] {
   opacity: 0 !important;
+}
+html.brand-intro-fly [data-navbar-brand-slot="true"] [data-brand-logo-icon="true"] {
+  opacity: 0 !important;
+}
+[data-navbar-brand-slot="true"] {
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Smooth View Transitions circular ripple for Light <-> Dark theme toggle */
