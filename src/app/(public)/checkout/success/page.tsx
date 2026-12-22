@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { PosReceiptModal } from '@/components/receipt/PosReceiptModal';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { apiFetch } from '@/lib/api';
-import { API_BASE_URL, getStoredJwt } from '@/lib/auth-client';
+import { API_BASE_URL, fetchAndStoreJwt, getStoredJwt } from '@/lib/auth-client';
 
 function CheckoutSuccessInner() {
   const searchParams = useSearchParams();
@@ -19,7 +19,7 @@ function CheckoutSuccessInner() {
   const tranId = searchParams.get('tranId');
 
   const [status, setStatus] = useState<'verifying' | 'verified' | 'error'>(
-    provider === 'stripe' && sessionId ? 'verifying' : 'verified',
+    (provider === 'stripe' && sessionId) || orderId ? 'verifying' : 'verified',
   );
   const [message, setMessage] = useState('');
   const [posOpen, setPosOpen] = useState(false);
@@ -38,8 +38,32 @@ function CheckoutSuccessInner() {
           setStatus('error');
           setMessage(err instanceof Error ? err.message : 'Verification failed.');
         });
+      return;
     }
-  }, [provider, sessionId]);
+
+    // Gateway redirects / in-app modals: confirm the server actually recorded the payment
+    if (orderId) {
+      (getStoredJwt() ? Promise.resolve(null) : fetchAndStoreJwt())
+        .then(() =>
+          apiFetch<{ success: boolean; data: { order: { paymentStatus: string } } }>(
+            `/orders/${encodeURIComponent(orderId)}`,
+            { cache: 'no-store' },
+          ),
+        )
+        .then((res) => {
+          if (res.data?.order?.paymentStatus === 'paid') {
+            setStatus('verified');
+          } else {
+            setStatus('error');
+            setMessage('Payment has not been confirmed for this order yet.');
+          }
+        })
+        .catch((err) => {
+          setStatus('error');
+          setMessage(err instanceof Error ? err.message : 'Verification failed.');
+        });
+    }
+  }, [provider, sessionId, orderId]);
 
   const handleDownloadReceipt = async () => {
     if (!orderId) return;

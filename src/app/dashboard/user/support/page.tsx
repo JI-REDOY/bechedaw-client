@@ -23,7 +23,7 @@ const STATUS_META: Record<ContactMessage['status'], { en: string; bn: string; cl
   resolved: {
     en: 'Resolved',
     bn: 'সমাধান',
-    cls: 'border-[#10B981]/30 bg-[#ECFDF5] text-[#047857] dark:bg-[#0D2E24] dark:text-[#5CE0C1]',
+    cls: 'border-[#2AAD80]/30 bg-[#E6F4EF] text-[#0D4B3F] dark:bg-[#0D2E24] dark:text-[#5CE0C1]',
   },
 };
 
@@ -157,11 +157,11 @@ export default function UserSupportPage() {
                     {thread.map((rep, idx) => (
                       <div
                         key={`${rep.at}-${idx}`}
-                        className="flex items-start gap-2.5 rounded-xl border border-[#10B981]/25 bg-[#ECFDF5]/60 p-3.5 text-xs dark:bg-[#0D2E24]/50"
+                        className="flex items-start gap-2.5 rounded-xl border border-[#2AAD80]/25 bg-[#E6F4EF]/65 p-3.5 text-xs dark:bg-[#0D2E24]/50"
                       >
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#059669] dark:text-[#5CE0C1]" />
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#136656] dark:text-[#5CE0C1]" />
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-[#047857] dark:text-[#5CE0C1]">
+                          <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-[#0D4B3F] dark:text-[#5CE0C1]">
                             <span>{rep.senderName || 'Bechedaw Support'}</span>
                             <span className="text-[10.5px] font-semibold opacity-80">
                               {new Date(rep.at).toLocaleString()}

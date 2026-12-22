@@ -25,6 +25,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { apiFetch } from '@/lib/api';
+import { getStoredJwt } from '@/lib/auth-client';
 import type { ContactMessage, NewsletterSubscriber } from '@/types';
 
 const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:5000';
@@ -53,7 +54,7 @@ const STATUS_META: Record<
   resolved: {
     en: 'Resolved',
     bn: 'সমাধান',
-    cls: 'border-[#10B981]/30 bg-[#ECFDF5] text-[#047857] dark:bg-[#0D2E24] dark:text-[#5CE0C1]',
+    cls: 'border-[#2AAD80]/30 bg-[#E6F4EF] text-[#0D4B3F] dark:bg-[#0D2E24] dark:text-[#5CE0C1]',
   },
 };
 
@@ -129,7 +130,10 @@ export default function AdminSupportInboxPage() {
   // Real-time Socket.IO listener for incoming Contact messages
   useEffect(() => {
     if (!user?._id) return;
-    const socket = io(SOCKET_URL, { withCredentials: true });
+    const socket = io(SOCKET_URL, {
+      withCredentials: true,
+      auth: (cb) => cb({ token: getStoredJwt() }),
+    });
     socket.emit('user:join', user._id);
 
     socket.on('support:new', (ticket: ContactMessage) => {
@@ -807,11 +811,11 @@ export default function AdminSupportInboxPage() {
                         {thread.map((rep, idx) => (
                           <div
                             key={`${rep.at}-${idx}`}
-                            className="flex items-start gap-2.5 rounded-2xl border border-[#10B981]/25 bg-[#ECFDF5]/60 p-3.5 text-xs dark:bg-[#0D2E24]/50"
+                            className="flex items-start gap-2.5 rounded-2xl border border-[#2AAD80]/25 bg-[#E6F4EF]/65 p-3.5 text-xs dark:bg-[#0D2E24]/50"
                           >
-                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#059669] dark:text-[#5CE0C1]" />
+                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#136656] dark:text-[#5CE0C1]" />
                             <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-[#047857] dark:text-[#5CE0C1]">
+                              <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-[#0D4B3F] dark:text-[#5CE0C1]">
                                 <span>{rep.senderName}</span>
                                 <span className="text-[10.5px] font-semibold opacity-80">
                                   {new Date(rep.at).toLocaleString()}

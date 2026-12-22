@@ -21,7 +21,6 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AuthShell } from '@/components/auth/AuthShell';
-import { Button } from '@/components/ui/Button';
 import { apiFetch, uploadFileToServer } from '@/lib/api';
 import { authClient, fetchAndStoreJwt, setStoredJwt } from '@/lib/auth-client';
 import { useAuth } from '@/components/providers/AuthProvider';
@@ -100,6 +99,7 @@ export default function RegisterPage() {
   const hasMinLen = password.length >= 6;
   const hasUpper = /[A-Z]/.test(password);
   const hasLower = /[a-z]/.test(password);
+  const strengthScore = Number(hasMinLen) + Number(hasUpper) + Number(hasLower);
   const displayAvatar = avatarPreview || profileImageUrl.trim();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -190,7 +190,11 @@ export default function RegisterPage() {
   return (
     <AuthShell mode="register">
       <div className="text-center">
-        <h1 className="font-display text-[24px] font-extrabold tracking-[-0.03em] text-[var(--ink)]">
+        <div className="mx-auto mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-[var(--brand)]/20 bg-[var(--brand-soft)] px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.11em] text-[var(--brand-text)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#F2B142]" />
+          {tr('Join Bechedaw', 'যুক্ত হোন')}
+        </div>
+        <h1 className="font-display text-[23px] font-extrabold leading-tight tracking-[-0.03em] text-[var(--ink)] sm:text-[25px]">
           {tr('Create your account', 'Bechedaw অ্যাকাউন্ট খুলুন')}
         </h1>
         <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">
@@ -203,7 +207,7 @@ export default function RegisterPage() {
 
       <form onSubmit={handleSubmit} className="mt-3.5 space-y-3">
         {/* Compact Local Avatar Uploader (PC / Mobile Device Picker + Optional URL) */}
-        <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--band)] p-2.5">
+        <div className="rounded-2xl border border-[var(--border)] bg-gradient-to-r from-[var(--brand-soft)]/45 via-[var(--band)]/80 to-[var(--surface)] p-2.5 shadow-xs">
           <div className="flex items-center gap-3">
             <input
               ref={fileInputRef}
@@ -306,10 +310,10 @@ export default function RegisterPage() {
           <button
             type="button"
             onClick={() => setRoleChoice('user')}
-            className={`relative flex cursor-pointer items-center gap-2.5 rounded-xl border-2 py-2.5 pl-3 pr-7 text-left transition ${
+            className={`relative flex cursor-pointer items-center gap-2.5 rounded-[14px] border-[1.5px] py-2.5 pl-3 pr-7 text-left transition active:scale-[0.99] ${
               roleChoice === 'user'
-                ? 'border-[var(--brand)] bg-[var(--brand-soft)]/70'
-                : 'border-[var(--border)] bg-[var(--band)] hover:border-[var(--brand)]/40'
+                ? 'border-[var(--brand)] bg-gradient-to-br from-[var(--brand-soft)]/85 to-[var(--surface)] shadow-[0_8px_18px_-12px_rgba(13,75,63,0.45)]'
+                : 'border-[var(--border)] bg-[var(--band)]/75 hover:border-[var(--brand)]/40'
             }`}
           >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--surface)] text-[var(--brand-text)] shadow-xs">
@@ -333,10 +337,10 @@ export default function RegisterPage() {
           <button
             type="button"
             onClick={() => setRoleChoice('seller')}
-            className={`relative flex cursor-pointer items-center gap-2.5 rounded-xl border-2 py-2.5 pl-3 pr-7 text-left transition ${
+            className={`relative flex cursor-pointer items-center gap-2.5 rounded-[14px] border-[1.5px] py-2.5 pl-3 pr-7 text-left transition active:scale-[0.99] ${
               roleChoice === 'seller'
-                ? 'border-[var(--brand)] bg-[var(--brand-soft)]/70'
-                : 'border-[var(--border)] bg-[var(--band)] hover:border-[var(--brand)]/40'
+                ? 'border-[var(--brand)] bg-gradient-to-br from-[var(--brand-soft)]/85 to-[var(--surface)] shadow-[0_8px_18px_-12px_rgba(13,75,63,0.45)]'
+                : 'border-[var(--border)] bg-[var(--band)]/75 hover:border-[var(--brand)]/40'
             }`}
           >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--surface)] text-[var(--brand-text)] shadow-xs">
@@ -346,7 +350,7 @@ export default function RegisterPage() {
               <div className="text-xs font-extrabold leading-tight text-[var(--ink)]">
                 {tr('Sell', 'বিক্রি করতে চাই')}
               </div>
-              <div className="text-[10px] font-semibold text-[var(--accent)]">
+              <div className="text-[10px] font-semibold text-[#9A650A] dark:text-[#F6CA70]">
                 {tr('Admin approval', 'অ্যাডমিন অনুমোদন')}
               </div>
             </div>
@@ -364,14 +368,14 @@ export default function RegisterPage() {
             <label className="text-[11px] font-bold text-[var(--muted)]">
               {tr('Full Name *', 'পুরো নাম *')}
             </label>
-            <div className="relative mt-1">
-              <User className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--subtle)]" />
+            <div className="group relative mt-1">
+              <User className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--subtle)] transition-colors group-focus-within:text-[var(--brand-text)]" />
               <input
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={tr('Rafiq Ahmed', 'রফিক আহমেদ')}
-                className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] pl-9 pr-3 text-xs font-medium text-[var(--ink)] transition focus:border-[var(--brand)] focus:bg-[var(--surface)] focus:outline-none"
+                className="h-[42px] w-full rounded-[13px] border border-[var(--border)] bg-[var(--band)]/75 pl-9 pr-3 text-xs font-medium text-[var(--ink)] transition focus:border-[var(--brand)] focus:bg-[var(--surface)] focus:outline-none focus:ring-4 focus:ring-[var(--brand)]/12"
               />
             </div>
           </div>
@@ -380,8 +384,8 @@ export default function RegisterPage() {
             <label className="text-[11px] font-bold text-[var(--muted)]">
               {tr('Email Address *', 'ইমেইল ঠিকানা *')}
             </label>
-            <div className="relative mt-1">
-              <Mail className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--subtle)]" />
+            <div className="group relative mt-1">
+              <Mail className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--subtle)] transition-colors group-focus-within:text-[var(--brand-text)]" />
               <input
                 type="email"
                 required
@@ -389,7 +393,7 @@ export default function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] pl-9 pr-3 text-xs font-medium text-[var(--ink)] transition focus:border-[var(--brand)] focus:bg-[var(--surface)] focus:outline-none"
+                className="h-[42px] w-full rounded-[13px] border border-[var(--border)] bg-[var(--band)]/75 pl-9 pr-3 text-xs font-medium text-[var(--ink)] transition focus:border-[var(--brand)] focus:bg-[var(--surface)] focus:outline-none focus:ring-4 focus:ring-[var(--brand)]/12"
               />
             </div>
           </div>
@@ -408,33 +412,33 @@ export default function RegisterPage() {
               <label className="text-[11px] font-bold text-[var(--muted)]">
                 {tr('Store / Business Name', 'দোকান / ব্যবসার নাম')}
               </label>
-              <div className="relative mt-1">
-                <Store className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--subtle)]" />
+              <div className="group relative mt-1">
+                <Store className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--subtle)] transition-colors group-focus-within:text-[var(--brand-text)]" />
                 <input
                   value={businessName}
                   onChange={(e) => setBusinessName(e.target.value)}
                   placeholder={tr('e.g., Dhaka Tech Vault', 'যেমন: ঢাকা টেক ভল্ট')}
-                  className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] pl-9 pr-3 text-xs font-medium text-[var(--ink)] transition focus:border-[var(--brand)] focus:bg-[var(--surface)] focus:outline-none"
+                  className="h-[42px] w-full rounded-[13px] border border-[var(--border)] bg-[var(--band)]/75 pl-9 pr-3 text-xs font-medium text-[var(--ink)] transition focus:border-[var(--brand)] focus:bg-[var(--surface)] focus:outline-none focus:ring-4 focus:ring-[var(--brand)]/12"
                 />
               </div>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Password + Live Rule Pills */}
+        {/* Password + Live Strength Bar & Rule Pills */}
         <div>
           <label className="text-[11px] font-bold text-[var(--muted)]">
             {tr('Password *', 'পাসওয়ার্ড *')}
           </label>
-          <div className="relative mt-1">
-            <Lock className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--subtle)]" />
+          <div className="group relative mt-1">
+            <Lock className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--subtle)] transition-colors group-focus-within:text-[var(--brand-text)]" />
             <input
               type={showPass ? 'text' : 'password'}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={tr('Create a strong password', 'শক্তিশালী পাসওয়ার্ড দিন')}
-              className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] pl-9 pr-9 text-xs font-medium text-[var(--ink)] transition focus:border-[var(--brand)] focus:bg-[var(--surface)] focus:outline-none"
+              className="h-[42px] w-full rounded-[13px] border border-[var(--border)] bg-[var(--band)]/75 pl-9 pr-9 text-xs font-medium text-[var(--ink)] transition focus:border-[var(--brand)] focus:bg-[var(--surface)] focus:outline-none focus:ring-4 focus:ring-[var(--brand)]/12"
             />
             <button
               type="button"
@@ -444,6 +448,22 @@ export default function RegisterPage() {
             >
               {showPass ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
             </button>
+          </div>
+          <div className="mt-1.5 grid grid-cols-3 gap-1">
+            {[1, 2, 3].map((step) => (
+              <span
+                key={step}
+                className={`h-1 rounded-full transition-all duration-200 ${
+                  strengthScore >= step
+                    ? strengthScore === 3
+                      ? 'bg-[#2AAD80]'
+                      : strengthScore === 2
+                        ? 'bg-[#F2B142]'
+                        : 'bg-[var(--brand)]/60'
+                    : 'bg-[var(--border)]'
+                }`}
+              />
+            ))}
           </div>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {[
@@ -466,12 +486,16 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        <Button size="lg" type="submit" disabled={loading} className="mt-1 h-11 w-full">
+        <button
+          type="submit"
+          disabled={loading}
+          className="mt-1 inline-flex h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-gradient-to-r from-[#0D4B3F] to-[#136656] text-sm font-extrabold text-white shadow-[0_12px_26px_-10px_rgba(13,75,63,0.55)] transition hover:brightness-105 active:scale-[0.99] disabled:opacity-60 dark:from-[#32C2A2] dark:to-[#28A98C] dark:text-[#06211B]"
+        >
           <UserPlus className="h-4 w-4" />
           {loading
             ? tr('Creating Account...', 'অ্যাকাউন্ট তৈরি হচ্ছে...')
             : tr('Create Account', 'অ্যাকাউন্ট খুলুন')}
-        </Button>
+        </button>
       </form>
 
       <p className="mt-3.5 text-center text-[13px] text-[var(--muted)]">

@@ -6,10 +6,8 @@ import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
-  ArrowUpRight,
   Compass,
   CreditCard,
-  Search,
   ShieldCheck,
   Sparkles,
   Star,
@@ -18,23 +16,16 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ListingCard } from '@/components/listings/ListingCard';
-import { ListingCardSkeleton, Skeleton } from '@/components/ui/Skeleton';
+import { ListingCardSkeleton } from '@/components/ui/Skeleton';
 import { CommunityReviews } from '@/components/home/CommunityReviews';
-import { FALLBACK_HERO, HeroMosaic } from '@/components/home/HeroMosaic';
+import { CategoryShowcase } from '@/components/home/CategoryShowcase';
+import { FALLBACK_HERO } from '@/components/home/HeroMosaic';
+import { HeroWheel } from '@/components/home/HeroWheel';
 import { BrandMarquee } from '@/components/home/BrandMarquee';
 import { useLanguage } from '@/components/providers/LanguageProvider';
-import { formatBDTLocale, formatNumberLocale, translateCategory, translateLocation } from '@/lib/i18n';
+import { formatBDTLocale, translateLocation } from '@/lib/i18n';
 import { apiFetch } from '@/lib/api';
 import type { Category, Listing, Review } from '@/types';
-
-const FALLBACK_CAT_IMG: Record<string, string> = {
-  electronics: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=900&q=80',
-  furniture: 'https://images.unsplash.com/photo-1503602642458-232111445657?w=500&q=80',
-  vehicles: 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?w=500&q=80',
-  books: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500&q=80',
-  fashion: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&q=80',
-  'home-appliances': 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=900&q=80',
-};
 
 const CITIES = [
   { val: 'All Cities', bn: 'সব শহর' },
@@ -225,227 +216,30 @@ export default function HomePage() {
 
   return (
     <div>
-      {/* 1. HERO SECTION (LOCKED V7) */}
-      <section className="hero-bg relative overflow-hidden py-8 sm:py-12 lg:py-[54px]">
-        <div className="mx-auto grid max-w-[1260px] grid-cols-1 items-center gap-8 px-4 sm:px-6 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.42, ease: 'easeOut' }}
-          >
-            <div className="mb-3.5 inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--brand-text)]">
-              <span className="h-[7px] w-[7px] rounded-full bg-[var(--honey)] shadow-[0_0_0_3px_var(--honey-soft)]" />
-              {t('heroEyebrow')}
-            </div>
-
-            <h1 className="font-display mb-4 text-[34px] font-extrabold leading-[1.08] tracking-[-0.04em] text-[var(--ink)] sm:text-[46px] lg:text-[54px]">
-              {t('heroTitleStart')}{' '}
-              <span className="text-[var(--brand-text)] underline decoration-[var(--honey)] decoration-[5px] underline-offset-[6px]">
-                {t('heroTitleHl')}
-              </span>
-            </h1>
-
-            <p className="mb-6 max-w-[500px] text-[14.5px] leading-[1.65] text-[var(--muted)] sm:text-[16px]">
-              {t('heroSub')}
-            </p>
-
-            {/* Pill Search Bar */}
-            <form
-              onSubmit={handleHeroSearch}
-              className="mb-4 flex max-w-[520px] items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] p-1.5 pl-4 shadow-[var(--shadow-float)]"
-            >
-              <Search className="h-4 w-4 shrink-0 text-[var(--subtle)]" />
-              <input
-                type="text"
-                value={heroQuery}
-                onChange={(e) => setHeroQuery(e.target.value)}
-                placeholder={t('heroPlaceholder')}
-                className="min-w-0 flex-1 bg-transparent text-[13.5px] text-[var(--ink)] placeholder:text-[var(--subtle)] focus:outline-none"
-              />
-              <span className="hidden h-5 w-px bg-[var(--border)] sm:block" />
-              <select
-                value={heroCity}
-                onChange={(e) => setHeroCity(e.target.value)}
-                aria-label="Select city"
-                className="hidden cursor-pointer bg-transparent pr-1 text-[13px] font-semibold text-[var(--ink)] focus:outline-none sm:block"
-              >
-                {CITIES.map((city) => (
-                  <option
-                    key={city.val}
-                    value={city.val}
-                    className="bg-[var(--surface)] text-[var(--ink)]"
-                  >
-                    {lang === 'bn' ? city.bn : city.val}
-                  </option>
-                ))}
-              </select>
-              <Button type="submit" variant="primary" size="md" className="shrink-0 px-5">
-                {t('heroSearchBtn')}
-              </Button>
-            </form>
-
-            {/* Trending Chips */}
-            <div className="mb-6 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-[var(--subtle)]">{t('heroPopular')}</span>
-              {TRENDING_CHIPS.map((chip) => (
-                <Link
-                  key={chip.val}
-                  href={`/listings?search=${encodeURIComponent(chip.val)}`}
-                  className="rounded-full bg-[var(--band)] px-3 py-1 text-xs font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand-text)]"
-                >
-                  {lang === 'bn' ? chip.bn : chip.en}
-                </Link>
-              ))}
-            </div>
-
-            {/* CTAs */}
-            <div className="mb-6 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
-              <Link href="/become-seller">
-                <Button variant="primary" size="lg" className="w-full sm:w-auto">
-                  {t('heroStartSelling')} <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link href="/listings">
-                <Button variant="secondary" size="lg" className="w-full sm:w-auto">
-                  {t('heroExplore')}
-                </Button>
-              </Link>
-            </div>
-
-            {/* Trust Row */}
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-[12.5px] text-[var(--muted)]">
-              <div className="flex items-center gap-2.5">
-                <div className="flex -space-x-2">
-                  <img
-                    src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&q=80"
-                    alt=""
-                    className="h-7 w-7 rounded-full border-2 border-[var(--bg)] object-cover"
-                  />
-                  <img
-                    src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&q=80"
-                    alt=""
-                    className="h-7 w-7 rounded-full border-2 border-[var(--bg)] object-cover"
-                  />
-                  <img
-                    src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80"
-                    alt=""
-                    className="h-7 w-7 rounded-full border-2 border-[var(--bg)] object-cover"
-                  />
-                </div>
-                <span>
-                  <strong className="text-[var(--ink)]">{t('heroTrustVerified')}</strong>{' '}
-                  {t('heroTrustSellers')}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[var(--brand-soft)] text-xs font-extrabold text-[var(--brand-text)]">
-                  ✓
-                </span>
-                <span>
-                  <strong className="text-[var(--ink)]">{t('heroTrustProtected')}</strong>{' '}
-                  {t('heroTrustPayments')}
-                </span>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Rotating 3-Photo Mosaic Across ALL Approved Listings + Floating Trust Badge */}
-          <HeroMosaic listings={heroPool} trustScore={testimonialsMeta.avgRating} />
-        </div>
-      </section>
+      {/* 1. HERO SECTION — Centered Orbital Stage + Clockwise Rotating Wheel */}
+      <HeroWheel
+        listings={heroPool}
+        trustScore={testimonialsMeta.avgRating}
+        reviewCount={testimonialsMeta.total}
+        aiMatch={aiMatch}
+        heroQuery={heroQuery}
+        setHeroQuery={setHeroQuery}
+        heroCity={heroCity}
+        setHeroCity={setHeroCity}
+        cities={CITIES}
+        trendingChips={TRENDING_CHIPS}
+        onSearch={handleHeroSearch}
+        onOpenAi={openAiDrawer}
+      />
 
       {/* 1.5 PROMOTED BRANDS MARQUEE (STATIC RIGHT CTA) */}
       <BrandMarquee />
 
-      {/* 2. ORIGINAL 4×2 BENTO PHOTO MOSAIC CATEGORIES */}
-      <section className="bg-[var(--band)] py-10 sm:py-14">
-        <div className="mx-auto max-w-[1260px] px-4 sm:px-6 lg:px-8">
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
-            <div>
-              <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--brand-text)]">
-                {t('catKicker')}
-              </div>
-              <h2 className="font-display text-[23px] font-extrabold tracking-[-0.03em] text-[var(--ink)] sm:text-[30px]">
-                {t('catTitle')}
-              </h2>
-            </div>
-            <Link
-              href="/categories"
-              className="inline-flex items-center gap-1 text-[13.5px] font-bold text-[var(--brand-text)] hover:underline"
-            >
-              {t('catAll')} <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
+      {/* 2. EDITORIAL INTERACTIVE DEPARTMENT INDEX (EXACT REFERENCE DESIGN B) */}
+      <CategoryShowcase categories={categories} loading={loading} />
 
-          {loading ? (
-            <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-3.5">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton
-                  key={i}
-                  className={`h-[130px] rounded-[18px] sm:h-[184px] sm:rounded-[22px] ${
-                    i === 0 || i === 5 ? 'col-span-2' : ''
-                  }`}
-                />
-              ))}
-            </div>
-          ) : categories.length === 0 ? (
-            <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--muted)]">
-              {t('catEmpty')}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:grid-cols-4 lg:grid-rows-[184px_184px]">
-              {categories.slice(0, 6).map((cat, idx) => {
-                const isWide = idx === 0 || idx === 5;
-                const img = cat.image || FALLBACK_CAT_IMG[cat.slug] || FALLBACK_CAT_IMG.electronics;
-                return (
-                  <Link
-                    key={cat._id}
-                    href={`/categories/${cat.slug}`}
-                    className={`group relative block overflow-hidden rounded-[16px] border border-[var(--border-soft)] bg-[var(--surface-tint)] shadow-[var(--shadow-card)] sm:rounded-[22px] ${
-                      isWide ? 'col-span-2 h-[142px] lg:h-auto' : 'h-[126px] lg:h-auto'
-                    }`}
-                  >
-                    <img
-                      src={img}
-                      alt={translateCategory(cat.name, lang)}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#091513]/90 via-[#091513]/26 to-[#091513]/12" />
-                    <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#0A1C18]/65 px-2.5 py-0.5 text-[10px] font-bold text-[#5CE0C1] backdrop-blur-md tabular-nums sm:left-4 sm:top-4">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#F2B142]" />
-                      {formatNumberLocale(cat.listingCount ?? 0, lang)}{' '}
-                      {lang === 'bn'
-                        ? t('catListingsUnit')
-                        : (cat.listingCount ?? 0) === 1
-                          ? 'listing'
-                          : 'listings'}
-                    </span>
-                    <div className="absolute bottom-3 left-3.5 right-3.5 flex items-end justify-between text-white sm:bottom-4 sm:left-[18px] sm:right-[18px]">
-                      <div className="min-w-0">
-                        <div className="font-display truncate text-[15.5px] font-extrabold leading-tight sm:text-[19px]">
-                          {translateCategory(cat.name, lang)}
-                        </div>
-                        <div className="mt-0.5 hidden truncate text-[11px] text-white/80 sm:block">
-                          {lang === 'bn'
-                            ? `${translateCategory(cat.name, lang)} বিভাগের ভেরিফায়েড পণ্য`
-                            : cat.description || `Explore ${cat.name.toLowerCase()}`}
-                        </div>
-                      </div>
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/18 text-white backdrop-blur-md transition-all duration-200 group-hover:scale-105 group-hover:border-[#F2B142] group-hover:bg-[#F2B142] group-hover:text-[#2B1C03] sm:h-9 sm:w-9">
-                        <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-4 sm:w-4" />
-                      </span>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* 3. FEATURED LISTINGS (2-COL MOBILE + FRAMER MOTION TABS) */}
-      <section className="bg-[var(--bg)] py-10 sm:py-[60px]">
+      {/* 3. FEATURED LISTINGS (EXACT TICKET CARD DESIGN + FRAMER MOTION TABS) */}
+      <section className="site-aura-surface bg-[#F4F7F5] py-10 [--notch-bg:#F4F7F5] dark:bg-[var(--bg)] dark:[--notch-bg:var(--bg)] sm:py-[56px]">
         <div className="mx-auto max-w-[1260px] px-4 sm:px-6 lg:px-8">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
             <div>
@@ -458,7 +252,7 @@ export default function HomePage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <div className="inline-flex items-center gap-0.5 rounded-full border border-[var(--border-soft)] bg-[var(--surface-soft)] p-1">
+              <div className="inline-flex items-center gap-0.5 rounded-full border border-[var(--border)] bg-[var(--surface)] p-1 shadow-[0_1px_4px_rgba(14,61,50,0.05)]">
                 {(
                   [
                     { key: 'featured', label: t('featTabFeatured') },
@@ -470,9 +264,9 @@ export default function HomePage() {
                     key={tab.key}
                     type="button"
                     onClick={() => setFeedTab(tab.key)}
-                    className={`relative rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors cursor-pointer ${
+                    className={`relative rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-colors cursor-pointer ${
                       feedTab === tab.key
-                        ? 'text-[var(--brand-ink)]'
+                        ? 'text-white dark:text-[#06211B]'
                         : 'text-[var(--muted)] hover:text-[var(--ink)]'
                     }`}
                   >
@@ -480,7 +274,7 @@ export default function HomePage() {
                       <motion.span
                         layoutId="home-feed-pill"
                         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-full bg-[var(--brand)]"
+                        className="absolute inset-0 rounded-full bg-[#136656] dark:bg-[#32C2A2]"
                       />
                     )}
                     <span className="relative z-10">{tab.label}</span>
@@ -489,7 +283,7 @@ export default function HomePage() {
               </div>
               <Link
                 href="/listings"
-                className="inline-flex items-center gap-1 text-[13.5px] font-bold text-[var(--brand-text)] hover:underline"
+                className="inline-flex items-center gap-1 text-[13px] font-bold text-[var(--ink)] transition-colors hover:text-[var(--brand-text)]"
               >
                 {t('featSeeAll')} <ArrowRight className="h-4 w-4" />
               </Link>
@@ -529,7 +323,7 @@ export default function HomePage() {
       </section>
 
       {/* 4. V8 UNIFIED ARCHITECTURAL SPLIT SHOWCASE (SIMPLE AS THAT + WHY BECHEDAW.COM + AI THUMBNAIL) */}
-      <section className="bg-[var(--band)] py-10 sm:py-14">
+      <section className="site-aura-surface bg-[var(--band)] py-10 sm:py-14">
         <div className="mx-auto max-w-[1260px] px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 overflow-hidden rounded-[22px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-frame)] lg:grid-cols-[1.12fr_0.88fr] lg:rounded-[28px]">
             {/* LEFT PANEL: SIMPLE AS THAT (4 Exact Steps — 2×2 Hairline Matrix) */}
@@ -697,7 +491,7 @@ export default function HomePage() {
       </section>
 
       {/* 5. TESTIMONIALS + SELLER CTA */}
-      <section className="bg-[var(--bg)] py-10 sm:py-14">
+      <section className="site-aura-surface bg-[var(--bg)] py-10 sm:py-14">
         <div className="mx-auto max-w-[1260px] px-4 sm:px-6 lg:px-8">
           <CommunityReviews
             reviews={testimonials}

@@ -107,11 +107,14 @@ export function ListingForm({ mode, initialListing }: ListingFormProps) {
         await apiFetch('/listings', { method: 'POST', body: JSON.stringify(payload) });
         toast.success('Listing created and submitted for admin approval!');
       } else if (initialListing) {
-        await apiFetch(`/listings/${initialListing._id}`, {
-          method: 'PATCH',
-          body: JSON.stringify(payload),
-        });
-        toast.success('Listing updated successfully!');
+        const updateRes = await apiFetch<{ success: boolean; message?: string }>(
+          `/listings/${initialListing._id}`,
+          {
+            method: 'PATCH',
+            body: JSON.stringify(payload),
+          },
+        );
+        toast.success(updateRes?.message || 'Listing updated successfully!');
       }
       router.push('/dashboard/seller/listings');
     } catch (err) {

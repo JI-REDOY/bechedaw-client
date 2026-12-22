@@ -13,7 +13,7 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
   neutral:
     'bg-[var(--surface-soft)] text-[var(--muted)] border-[var(--border)]',
   success:
-    'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0] dark:bg-[#113122] dark:text-[#4ADE80] dark:border-[#1E5038]',
+    'bg-[#E6F4EF] text-[#0D4B3F] border-[#BFE2D6] dark:bg-[#12332B] dark:text-[#46D2B2] dark:border-[#235246]',
   danger:
     'bg-[#FEE2E2] text-[#B42318] border-[#FECACA] dark:bg-[#3A1714] dark:text-[#FCA5A5] dark:border-[#6B2620]',
   dark:

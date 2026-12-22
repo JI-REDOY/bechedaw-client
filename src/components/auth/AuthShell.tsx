@@ -346,17 +346,29 @@ export function AuthShell({ mode, children }: AuthShellProps) {
   };
 
   return (
-    <div className="hero-bg relative min-h-screen w-full p-2.5 sm:p-4 lg:h-screen lg:overflow-hidden lg:p-4">
+    <div className="site-aura-surface relative min-h-screen w-full bg-[#F5F9F7] p-2.5 dark:bg-[var(--bg)] sm:p-4 lg:h-screen lg:overflow-hidden lg:p-4">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className="mx-auto grid h-full w-full max-w-[1320px] grid-cols-1 overflow-hidden rounded-[26px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-frame)] lg:grid-cols-12"
+        className="mx-auto grid h-full w-full max-w-[1320px] grid-cols-1 overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface)] shadow-[0_28px_72px_-30px_rgba(13,75,63,0.28)] dark:shadow-[0_28px_80px_-24px_rgba(0,0,0,0.65)] sm:rounded-[30px] lg:grid-cols-12"
       >
         {/* Left Editorial Forest Panel (with live rotating Hero-matched bento!) */}
         <div className="panel-forest relative hidden flex-col justify-between overflow-hidden p-7 text-white lg:col-span-6 lg:flex xl:p-9">
+          {/* Subtle architectural concentric orbital arcs echoing Hero */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 640 760"
+            fill="none"
+            className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.16]"
+          >
+            <circle cx="580" cy="80" r="210" stroke="#5CE0C1" strokeWidth="1" />
+            <circle cx="580" cy="80" r="300" stroke="#5CE0C1" strokeWidth="1" strokeDasharray="5 6" />
+            <circle cx="40" cy="700" r="240" stroke="#F2B142" strokeWidth="1" />
+            <circle cx="40" cy="700" r="330" stroke="#5CE0C1" strokeWidth="1" strokeDasharray="4 7" />
+          </svg>
           {/* Subtle decorative glows */}
-          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#32C2A2]/16 blur-3xl" />
+          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#32C2A2]/18 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-[#F2B142]/12 blur-3xl" />
 
           {/* Top Bar */}
@@ -381,19 +393,45 @@ export function AuthShell({ mode, children }: AuthShellProps) {
                   : tr('Trusted Pre-Owned Community', 'বিশ্বস্ত পুরোনো পণ্যের কমিউনিটি')}
               </div>
 
-              <h2 className="font-display mt-2 text-[clamp(26px,2.5vw,36px)] font-extrabold leading-[1.08] tracking-[-0.03em] text-white">
+              <h2 className="font-display mt-2 text-[clamp(26px,2.5vw,38px)] font-extrabold leading-[1.08] tracking-[-0.03em] text-white">
                 {isLogin ? (
                   <>
                     {tr('Welcome back to', 'স্বাগতম আপনার বিশ্বস্ত')}{' '}
-                    <span className="text-[#5CE0C1] underline decoration-[#F2B142] decoration-[3.5px] underline-offset-[5px]">
+                    <span className="relative inline-block font-serif font-medium italic text-[#5CE0C1]">
                       {tr('trusted trade.', 'মার্কেটপ্লেসে।')}
+                      <svg
+                        viewBox="0 0 220 12"
+                        fill="none"
+                        aria-hidden="true"
+                        className="absolute -bottom-1 left-0 h-2.5 w-full"
+                      >
+                        <path
+                          d="M3 8.5C68 2 152 2 217 7"
+                          stroke="#F2B142"
+                          strokeWidth="3.2"
+                          strokeLinecap="round"
+                        />
+                      </svg>
                     </span>
                   </>
                 ) : (
                   <>
                     {tr('Buy smart. Sell with', 'নিরাপদে কিনুন, নিশ্চিন্তে')}{' '}
-                    <span className="text-[#5CE0C1] underline decoration-[#F2B142] decoration-[3.5px] underline-offset-[5px]">
+                    <span className="relative inline-block font-serif font-medium italic text-[#5CE0C1]">
                       {tr('confidence.', 'বিক্রি করুন।')}
+                      <svg
+                        viewBox="0 0 220 12"
+                        fill="none"
+                        aria-hidden="true"
+                        className="absolute -bottom-1 left-0 h-2.5 w-full"
+                      >
+                        <path
+                          d="M3 8.5C68 2 152 2 217 7"
+                          stroke="#F2B142"
+                          strokeWidth="3.2"
+                          strokeLinecap="round"
+                        />
+                      </svg>
                     </span>
                   </>
                 )}
@@ -596,7 +634,13 @@ export function AuthShell({ mode, children }: AuthShellProps) {
         </div>
 
         {/* Right Clean Form Panel */}
-        <div className="flex min-h-0 flex-col bg-[var(--surface)] px-5 py-4 sm:px-8 sm:py-5 lg:col-span-6 lg:overflow-y-auto lg:px-10 lg:py-5 thin-scroll">
+        <div
+          className="thin-scroll relative flex min-h-0 flex-col bg-[var(--surface)] px-5 py-4 sm:px-8 sm:py-5 lg:col-span-6 lg:overflow-y-auto lg:px-10 lg:py-5"
+          style={{
+            backgroundImage:
+              'radial-gradient(ellipse 68% 40% at 50% 0%, rgba(42, 173, 128, 0.075), transparent 72%)',
+          }}
+        >
           {/* Top Utility Header */}
           <div className="flex shrink-0 items-center justify-between gap-2 lg:justify-end">
             <div className="flex items-center gap-2.5 lg:hidden">
@@ -609,20 +653,20 @@ export function AuthShell({ mode, children }: AuthShellProps) {
           </div>
 
           {/* Center Form Area */}
-          <div className="mx-auto my-auto flex w-full max-w-[430px] flex-col py-3 lg:py-2">
+          <div className="mx-auto my-auto flex w-full max-w-[436px] flex-col py-3 lg:py-2">
             {/* Animated Segmented Sign In / Sign Up Switch */}
-            <div className="mx-auto mb-4 grid w-full max-w-[290px] grid-cols-2 rounded-full border border-[var(--border)] bg-[var(--band)] p-1">
+            <div className="mx-auto mb-4 grid w-full max-w-[300px] grid-cols-2 rounded-full border border-[var(--border)] bg-[var(--band)]/90 p-1 shadow-[inset_0_1px_2px_rgba(16,37,33,0.06)]">
               <Link
                 href="/login"
                 className={`relative rounded-full py-1.5 text-center text-xs font-bold transition ${
-                  isLogin ? 'text-[var(--brand-ink)]' : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                  isLogin ? 'text-white dark:text-[#06211B]' : 'text-[var(--muted)] hover:text-[var(--ink)]'
                 }`}
               >
                 {isLogin && (
                   <motion.span
                     layoutId="auth-mode-pill"
                     transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                    className="absolute inset-0 rounded-full bg-[var(--brand)] shadow-sm"
+                    className="absolute inset-0 rounded-full bg-gradient-to-r from-[#0D4B3F] to-[#136656] shadow-[0_6px_14px_-6px_rgba(13,75,63,0.5)] dark:from-[#32C2A2] dark:to-[#28A98C]"
                   />
                 )}
                 <span className="relative z-10">{tr('Sign In', 'সাইন ইন')}</span>
@@ -630,14 +674,14 @@ export function AuthShell({ mode, children }: AuthShellProps) {
               <Link
                 href="/register"
                 className={`relative rounded-full py-1.5 text-center text-xs font-bold transition ${
-                  !isLogin ? 'text-[var(--brand-ink)]' : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                  !isLogin ? 'text-white dark:text-[#06211B]' : 'text-[var(--muted)] hover:text-[var(--ink)]'
                 }`}
               >
                 {!isLogin && (
                   <motion.span
                     layoutId="auth-mode-pill"
                     transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                    className="absolute inset-0 rounded-full bg-[var(--brand)] shadow-sm"
+                    className="absolute inset-0 rounded-full bg-gradient-to-r from-[#0D4B3F] to-[#136656] shadow-[0_6px_14px_-6px_rgba(13,75,63,0.5)] dark:from-[#32C2A2] dark:to-[#28A98C]"
                   />
                 )}
                 <span className="relative z-10">{tr('Create Account', 'অ্যাকাউন্ট খুলুন')}</span>
@@ -645,6 +689,18 @@ export function AuthShell({ mode, children }: AuthShellProps) {
             </div>
 
             {children}
+
+            {/* Mobile-only compact trust strip */}
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-semibold text-[var(--muted)] lg:hidden">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-soft)] bg-[var(--band)] px-2.5 py-1">
+                <BadgeCheck className="h-3 w-3 text-[#2AAD80]" />
+                {tr('NID Verified', 'NID ভেরিফায়েড')}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-soft)] bg-[var(--band)] px-2.5 py-1">
+                <Lock className="h-3 w-3 text-[var(--brand-text)]" />
+                {tr('Protected Checkout', 'সুরক্ষিত পেমেন্ট')}
+              </span>
+            </div>
           </div>
 
           {/* Subtle Legal Footer Strip */}

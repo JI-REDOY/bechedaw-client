@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, ChevronLeft, ChevronRight, Star, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Quote, Star, X } from 'lucide-react';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { formatNumberLocale, toBanglaDigits } from '@/lib/i18n';
 import { apiFetch } from '@/lib/api';
@@ -52,12 +52,14 @@ function ReviewCard({
   lang,
   verifiedPurchaseLabel,
   compact = true,
+  mobileCard = false,
   onCloseModal,
 }: {
   rev: Review;
   lang: 'en' | 'bn';
   verifiedPurchaseLabel: string;
   compact?: boolean;
+  mobileCard?: boolean;
   onCloseModal?: () => void;
 }) {
   const reviewerName = rev.reviewerId?.name || 'Verified Buyer';
@@ -74,7 +76,11 @@ function ReviewCard({
     : '';
 
   return (
-    <div className="flex h-full flex-col justify-between gap-3 rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--brand)]/35 hover:shadow-[var(--shadow-float)] sm:p-6">
+    <div
+      className={`relative flex h-full flex-col justify-between rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--brand)]/35 hover:shadow-[var(--shadow-float)] ${
+        mobileCard ? 'gap-3 p-4' : 'gap-3 p-5 sm:p-6'
+      }`}
+    >
       <div>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-0.5 text-[var(--honey)]">
@@ -98,16 +104,21 @@ function ReviewCard({
             </span>
           </div>
         </div>
+        {mobileCard && (
+          <Quote className="mt-2.5 h-4 w-4 text-[var(--brand-text)]/35" aria-hidden="true" />
+        )}
         <p
-          className={`mt-3 text-[13.5px] leading-[1.65] text-[var(--ink)] ${
-            compact ? 'line-clamp-4' : ''
+          className={`text-[var(--ink)] ${
+            mobileCard
+              ? 'mt-1.5 min-h-[66px] line-clamp-3 text-[13px] leading-[1.58]'
+              : `mt-3 text-[13.5px] leading-[1.65] ${compact ? 'line-clamp-4' : ''}`
           }`}
         >
           &ldquo;{rev.comment}&rdquo;
         </p>
       </div>
 
-      <div className="flex items-center justify-between gap-2.5 border-t border-[var(--border-soft)] pt-3.5">
+      <div className="flex items-center justify-between gap-2.5 border-t border-[var(--border-soft)] pt-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="relative shrink-0">
             <ReviewerAvatar name={reviewerName} src={rev.reviewerId?.profileImage} />
@@ -137,13 +148,19 @@ function ReviewCard({
           <Link
             href={`/listings/${listingId}`}
             onClick={onCloseModal}
-            className="hidden max-w-[155px] shrink-0 truncate rounded-full bg-[var(--band)] px-2.5 py-1 text-[10.5px] font-semibold text-[var(--muted)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand-text)] sm:inline-block"
+            className={`${
+              mobileCard ? 'inline-block max-w-[116px]' : 'hidden max-w-[155px] sm:inline-block'
+            } shrink-0 truncate rounded-full bg-[var(--band)] px-2.5 py-1 text-[10px] font-semibold text-[var(--muted)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand-text)] sm:text-[10.5px]`}
             title={listingTitle}
           >
             {listingTitle}
           </Link>
         ) : listingTitle ? (
-          <span className="hidden max-w-[155px] shrink-0 truncate rounded-full bg-[var(--band)] px-2.5 py-1 text-[10.5px] font-semibold text-[var(--muted)] sm:inline-block">
+          <span
+            className={`${
+              mobileCard ? 'inline-block max-w-[116px]' : 'hidden max-w-[155px] sm:inline-block'
+            } shrink-0 truncate rounded-full bg-[var(--band)] px-2.5 py-1 text-[10px] font-semibold text-[var(--muted)] sm:text-[10.5px]`}
+          >
             {listingTitle}
           </span>
         ) : null}
@@ -171,12 +188,59 @@ export function CommunityReviews({
   const [modalMeta, setModalMeta] = useState<{ total: number; avgRating: number } | null>(null);
   const [modalLoading, setModalLoading] = useState(false);
   const [ratingFilter, setRatingFilter] = useState<number | 'all'>('all');
+  const [mobileIdx, setMobileIdx] = useState(0);
+  const [mobilePaused, setMobilePaused] = useState(false);
+  const mobileTrackRef = useRef<HTMLDivElement>(null);
 
   const totalPages = Math.max(1, Math.ceil(reviews.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages - 1);
   const visible = reviews.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
   const displayTotal = Math.max(totalCount, reviews.length);
   const displayAvg = avgRating > 0 ? avgRating : 5;
+  const mobileMaxDots = Math.min(reviews.length, 6);
+
+  const scrollMobileTo = (targetIdx: number) => {
+    const track = mobileTrackRef.current;
+    if (!track || reviews.length === 0) return;
+    const normalized = (targetIdx + reviews.length) % reviews.length;
+    const slideEl = track.children[normalized] as HTMLElement | undefined;
+    if (slideEl) {
+      const centeredLeft = Math.max(
+        0,
+        slideEl.offsetLeft - (track.clientWidth - slideEl.offsetWidth) / 2,
+      );
+      track.scrollTo({ left: centeredLeft, behavior: 'smooth' });
+      setMobileIdx(normalized);
+    }
+  };
+
+  useEffect(() => {
+    if (shouldReduceMotion || reviews.length <= 1 || mobilePaused || allOpen) return;
+    const timer = window.setTimeout(() => {
+      if (typeof window !== 'undefined' && window.innerWidth >= 768) return;
+      scrollMobileTo(mobileIdx + 1);
+    }, AUTO_SLIDE_MS);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mobileIdx, reviews.length, mobilePaused, allOpen, shouldReduceMotion]);
+
+  const handleMobileScroll = () => {
+    const track = mobileTrackRef.current;
+    if (!track || reviews.length === 0) return;
+    const center = track.scrollLeft + track.clientWidth / 2;
+    let closest = 0;
+    let minDist = Number.POSITIVE_INFINITY;
+    Array.from(track.children).forEach((child, idx) => {
+      const el = child as HTMLElement;
+      const elCenter = el.offsetLeft + el.offsetWidth / 2;
+      const dist = Math.abs(elCenter - center);
+      if (dist < minDist) {
+        minDist = dist;
+        closest = idx;
+      }
+    });
+    if (closest !== mobileIdx) setMobileIdx(closest);
+  };
 
   const goToPage = (nextIndex: number, dir?: number) => {
     const normalized = (nextIndex + totalPages) % totalPages;
@@ -250,16 +314,16 @@ export function CommunityReviews({
         onFocusCapture={() => setIsPaused(true)}
         onBlurCapture={() => setIsPaused(false)}
       >
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3 md:mb-6 md:gap-4">
           <div>
             <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--brand-text)]">
               {t('commKicker')}
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="font-display text-[23px] font-extrabold tracking-[-0.03em] text-[var(--ink)] sm:text-[30px]">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <h2 className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-[var(--ink)] sm:text-[30px]">
                 {t('commTitle')}
               </h2>
-              <span className="font-price inline-flex items-center gap-1.5 rounded-full border border-[var(--border-soft)] bg-[var(--surface)] px-3 py-1 text-[11.5px] font-bold text-[var(--ink)] shadow-[var(--shadow-card)] tabular-nums">
+              <span className="font-price inline-flex items-center gap-1.5 rounded-full border border-[var(--border-soft)] bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--ink)] shadow-[var(--shadow-card)] tabular-nums sm:px-3 sm:py-1 sm:text-[11.5px]">
                 <Star className="h-3.5 w-3.5 fill-[var(--honey)] text-[var(--honey)]" />
                 {lang === 'bn'
                   ? `${toBanglaDigits(displayAvg.toFixed(1))} · ${formatNumberLocale(displayTotal, lang)}টি রিভিউ`
@@ -270,7 +334,7 @@ export function CommunityReviews({
 
           <div className="flex items-center gap-2">
             {totalPages > 1 && (
-              <div className="inline-flex items-center gap-1 rounded-full border border-[var(--border-soft)] bg-[var(--surface)] p-1 shadow-[var(--shadow-card)]">
+              <div className="hidden items-center gap-1 rounded-full border border-[var(--border-soft)] bg-[var(--surface)] p-1 shadow-[var(--shadow-card)] md:inline-flex">
                 <button
                   type="button"
                   onClick={() => goToPage(safePage - 1, -1)}
@@ -298,7 +362,7 @@ export function CommunityReviews({
             <button
               type="button"
               onClick={handleOpenAll}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 text-[12.5px] font-bold text-[var(--brand-text)] shadow-[var(--shadow-card)] transition-all hover:border-[var(--brand)]/40 hover:bg-[var(--brand-soft)] cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 text-[11.5px] font-bold text-[var(--brand-text)] shadow-[var(--shadow-card)] transition-all hover:border-[var(--brand)]/40 hover:bg-[var(--brand-soft)] cursor-pointer sm:h-10 sm:px-4 sm:text-[12.5px]"
             >
               {lang === 'bn'
                 ? `সব রিভিউ (${formatNumberLocale(displayTotal, lang)})`
@@ -308,7 +372,62 @@ export function CommunityReviews({
           </div>
         </div>
 
-        <div className="-mx-1 -my-2 overflow-hidden px-1 py-2">
+        {/* Mobile: Sleek Single-Row Swipeable Peek Carousel (replaces tall 3-row stack) */}
+        <div
+          className="md:hidden"
+          onTouchStart={() => setMobilePaused(true)}
+          onTouchEnd={() => setTimeout(() => setMobilePaused(false), 1800)}
+        >
+          <div
+            ref={mobileTrackRef}
+            onScroll={handleMobileScroll}
+            className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 pt-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {reviews.map((rev) => (
+              <div
+                key={`mob-${rev._id}`}
+                className="w-[87%] shrink-0 snap-center first:snap-start last:snap-end"
+              >
+                <ReviewCard
+                  rev={rev}
+                  lang={lang}
+                  verifiedPurchaseLabel={t('verifiedPurchase')}
+                  mobileCard
+                />
+              </div>
+            ))}
+          </div>
+
+          {reviews.length > 1 && (
+            <div className="mt-2.5 flex items-center justify-between px-0.5">
+              <div className="flex items-center gap-1.5">
+                {Array.from({ length: mobileMaxDots }).map((_, idx) => {
+                  const activeDot = mobileIdx % mobileMaxDots;
+                  const isActive = idx === activeDot;
+                  return (
+                    <button
+                      key={`mdot-${idx}`}
+                      type="button"
+                      onClick={() => scrollMobileTo(idx)}
+                      aria-label={tr(`Go to review ${idx + 1}`, `রিভিউ ${idx + 1}`)}
+                      className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                        isActive ? 'w-6 bg-[var(--brand)]' : 'w-1.5 bg-[var(--border)]'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+              <span className="font-price text-[10.5px] font-bold text-[var(--muted)] tabular-nums">
+                {lang === 'bn'
+                  ? `${formatNumberLocale(mobileIdx + 1, lang)} / ${formatNumberLocale(reviews.length, lang)}`
+                  : `${mobileIdx + 1} / ${reviews.length}`}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Desktop (md+): Untouched 3-Column Auto-Sliding Grid */}
+        <div className="-mx-1 -my-2 hidden overflow-hidden px-1 py-2 md:block">
           <AnimatePresence mode="wait" initial={false} custom={direction}>
             <motion.div
               key={safePage}
@@ -339,7 +458,7 @@ export function CommunityReviews({
         </div>
 
         {totalPages > 1 && (
-          <div className="mt-4 flex items-center justify-center gap-1.5">
+          <div className="mt-4 hidden items-center justify-center gap-1.5 md:flex">
             {Array.from({ length: totalPages }).map((_, idx) => {
               const isActive = idx === safePage;
               return (

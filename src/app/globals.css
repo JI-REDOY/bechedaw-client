@@ -47,6 +47,7 @@
   --subtle: #81928D;
   --brand: #136656;
   --brand-dark: #0D4B3F;
+  --brand-mint: #2AAD80;
   --brand-ink: #FFFFFF;
   --brand-soft: #E6F2EE;
   --brand-text: #136656;
@@ -60,6 +61,13 @@
   --shadow-card: 0 2px 14px rgba(16, 37, 33, 0.045), 0 1px 2px rgba(16, 37, 33, 0.025);
   --shadow-float: 0 18px 44px rgba(16, 37, 33, 0.09);
   --shadow-frame: 0 20px 50px rgba(16, 37, 33, 0.075), 0 1px 3px rgba(16, 37, 33, 0.04);
+  --site-edge-aura:
+    radial-gradient(ellipse 30% 62% at -3% 26%, rgba(42, 173, 128, 0.11) 0%, rgba(19, 102, 86, 0.04) 44%, transparent 74%),
+    radial-gradient(ellipse 28% 58% at 103% 74%, rgba(19, 102, 86, 0.1) 0%, rgba(42, 173, 128, 0.04) 46%, transparent 74%),
+    radial-gradient(ellipse 20% 42% at 101% 14%, rgba(242, 177, 66, 0.045) 0%, transparent 68%);
+  --section-edge-aura:
+    radial-gradient(ellipse 34% 88% at -4% 50%, rgba(42, 173, 128, 0.095) 0%, rgba(19, 102, 86, 0.03) 48%, transparent 76%),
+    radial-gradient(ellipse 32% 84% at 104% 48%, rgba(19, 102, 86, 0.09) 0%, rgba(42, 173, 128, 0.03) 48%, transparent 76%);
   --hero-wash: radial-gradient(ellipse 75% 85% at 82% 20%, rgba(19, 102, 86, 0.075), transparent 65%),
     radial-gradient(ellipse 55% 60% at 15% 80%, rgba(242, 177, 66, 0.085), transparent 60%);
   --panel-dark: linear-gradient(155deg, #10322C 0%, #0B211D 100%);
@@ -85,6 +93,7 @@
   --subtle: #6D827C;
   --brand: #32C2A2;
   --brand-dark: #28A98C;
+  --brand-mint: #32C2A2;
   --brand-ink: #06211B;
   --brand-soft: #15332C;
   --brand-text: #46D2B2;
@@ -98,6 +107,13 @@
   --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.3);
   --shadow-float: 0 22px 50px rgba(0, 0, 0, 0.48);
   --shadow-frame: 0 22px 54px rgba(0, 0, 0, 0.44);
+  --site-edge-aura:
+    radial-gradient(ellipse 30% 62% at -3% 26%, rgba(50, 194, 162, 0.1) 0%, rgba(19, 102, 86, 0.04) 44%, transparent 74%),
+    radial-gradient(ellipse 28% 58% at 103% 74%, rgba(42, 173, 128, 0.09) 0%, rgba(19, 102, 86, 0.03) 46%, transparent 74%),
+    radial-gradient(ellipse 20% 42% at 101% 14%, rgba(245, 188, 86, 0.035) 0%, transparent 68%);
+  --section-edge-aura:
+    radial-gradient(ellipse 34% 88% at -4% 50%, rgba(50, 194, 162, 0.085) 0%, rgba(19, 102, 86, 0.03) 48%, transparent 76%),
+    radial-gradient(ellipse 32% 84% at 104% 48%, rgba(42, 173, 128, 0.075) 0%, rgba(19, 102, 86, 0.03) 48%, transparent 76%);
   --hero-wash: radial-gradient(ellipse 75% 85% at 82% 20%, rgba(50, 194, 162, 0.11), transparent 65%),
     radial-gradient(ellipse 55% 60% at 15% 80%, rgba(245, 188, 86, 0.06), transparent 60%);
   --panel-dark: linear-gradient(155deg, #132F29 0%, #0D1F1B 100%);
@@ -115,10 +131,18 @@ html {
 
 body {
   background-color: var(--bg);
+  background-image: var(--site-edge-aura);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   transition: background-color 180ms ease, color 180ms ease;
+}
+
+.site-aura-surface {
+  background-image: var(--section-edge-aura);
+  background-repeat: no-repeat;
 }
 
 html[lang="bn"] body {
@@ -342,6 +366,172 @@ html.theme-transitioning *::after {
     background-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
     color 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* True masked perforated emerald ticket card (subtle hover peel + Opening detail… peek, no click animation) */
+.ticket-card-shell {
+  filter:
+    drop-shadow(0 8px 22px rgba(13, 75, 63, 0.085))
+    drop-shadow(0 1px 2px rgba(13, 75, 63, 0.05));
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), filter 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ticket-card-shell:hover {
+  filter:
+    drop-shadow(0 14px 30px rgba(13, 75, 63, 0.14))
+    drop-shadow(0 2px 6px rgba(13, 75, 63, 0.06));
+}
+
+.dark .ticket-card-shell {
+  filter:
+    drop-shadow(0 8px 24px rgba(0, 0, 0, 0.34))
+    drop-shadow(0 1px 3px rgba(0, 0, 0, 0.22));
+}
+
+.dark .ticket-card-shell:hover {
+  filter:
+    drop-shadow(0 16px 34px rgba(0, 0, 0, 0.46))
+    drop-shadow(0 2px 6px rgba(0, 0, 0, 0.28));
+}
+
+.ticket-top-half {
+  --notch-r: 10px;
+  background: linear-gradient(to top, #cde8dd 0%, #e7f4ef 22%, #f9fcfa 42%, #ffffff 60%);
+  -webkit-mask-image:
+    radial-gradient(circle var(--notch-r) at 0px 100%, transparent calc(var(--notch-r) - 0.5px), #000 var(--notch-r)),
+    radial-gradient(circle var(--notch-r) at 100% 100%, transparent calc(var(--notch-r) - 0.5px), #000 var(--notch-r));
+  -webkit-mask-size: 51% 100%, 51% 100%;
+  -webkit-mask-position: left bottom, right bottom;
+  -webkit-mask-repeat: no-repeat, no-repeat;
+  mask-image:
+    radial-gradient(circle var(--notch-r) at 0px 100%, transparent calc(var(--notch-r) - 0.5px), #000 var(--notch-r)),
+    radial-gradient(circle var(--notch-r) at 100% 100%, transparent calc(var(--notch-r) - 0.5px), #000 var(--notch-r));
+  mask-size: 51% 100%, 51% 100%;
+  mask-position: left bottom, right bottom;
+  mask-repeat: no-repeat, no-repeat;
+}
+
+.dark .ticket-top-half {
+  background: linear-gradient(to top, #17463a 0%, #14322a 24%, #132620 55%);
+}
+
+.ticket-bottom-stub {
+  --notch-r: 10px;
+  -webkit-mask-image:
+    radial-gradient(circle var(--notch-r) at 0px 0px, transparent calc(var(--notch-r) - 0.5px), #000 var(--notch-r)),
+    radial-gradient(circle var(--notch-r) at 100% 0px, transparent calc(var(--notch-r) - 0.5px), #000 var(--notch-r));
+  -webkit-mask-size: 51% 100%, 51% 100%;
+  -webkit-mask-position: left top, right top;
+  -webkit-mask-repeat: no-repeat, no-repeat;
+  mask-image:
+    radial-gradient(circle var(--notch-r) at 0px 0px, transparent calc(var(--notch-r) - 0.5px), #000 var(--notch-r)),
+    radial-gradient(circle var(--notch-r) at 100% 0px, transparent calc(var(--notch-r) - 0.5px), #000 var(--notch-r));
+  mask-size: 51% 100%, 51% 100%;
+  mask-position: left top, right top;
+  mask-repeat: no-repeat, no-repeat;
+  transform-origin: 12px 0px;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Inner seam tucked behind the perforation line (shows Opening detail… inside hover peel) */
+.ticket-portal-peek {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 38px;
+  height: 20px;
+  border-radius: 0 0 8px 8px;
+  background:
+    linear-gradient(270deg, rgba(242, 177, 66, 0.32) 0%, rgba(242, 177, 66, 0.08) 55%, transparent 100%),
+    linear-gradient(180deg, #041d17 0%, #0d4b3f 70%, #136656 100%);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 2px 12px 0 0;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 200ms ease;
+}
+
+.ticket-portal-peek-compact {
+  bottom: 34px;
+  height: 20px;
+  padding: 2px 12px 0 0;
+}
+
+@media (min-width: 640px) {
+  .ticket-portal-peek {
+    left: 11px;
+    right: 11px;
+    bottom: 52px;
+    height: 24px;
+    padding: 3px 18px 0 0;
+  }
+
+  .ticket-portal-peek-compact {
+    bottom: 42px;
+    height: 24px;
+    padding: 3px 16px 0 0;
+  }
+}
+
+.ticket-card-shell:has(.ticket-open-btn:hover) .ticket-portal-peek {
+  opacity: 1;
+}
+
+.ticket-card-shell:has(.ticket-open-btn:hover) .ticket-bottom-stub {
+  transform: rotate(3.8deg) translateY(2.5px);
+}
+
+.ticket-half-compact {
+  --notch-r: 8px;
+}
+
+@media (max-width: 639px) {
+  .ticket-top-half,
+  .ticket-bottom-stub {
+    --notch-r: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket-card-shell:has(.ticket-open-btn:hover) .ticket-bottom-stub {
+    transform: none !important;
+  }
+}
+
+/* Theme-matched emerald horizon stage for HeroWheel */
+.hero-wheel-stage {
+  background:
+    radial-gradient(ellipse 68% 95% at 50% 8%, #167361 0%, #136656 46%, #0D4B3F 100%);
+}
+
+.dark .hero-wheel-stage {
+  background:
+    radial-gradient(ellipse 68% 95% at 50% 8%, #175246 0%, #0E342C 54%, #09201B 100%);
+}
+
+/* Studio category pedestal sheen */
+.cat-studio-light {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f8f5 100%);
+}
+
+.dark .cat-studio-light {
+  background: linear-gradient(180deg, #14221e 0%, #0e1d19 100%);
+}
+
+.cat-studio-hero {
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 100%, rgba(92, 224, 193, 0.28), transparent 65%),
+    linear-gradient(165deg, #12705c 0%, #0b5142 56%, #08392f 100%);
+}
+
+.dark .cat-studio-hero {
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 100%, rgba(50, 194, 162, 0.24), transparent 65%),
+    linear-gradient(165deg, #165c4d 0%, #0c3b31 56%, #08231d 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {

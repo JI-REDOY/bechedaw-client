@@ -64,9 +64,9 @@ export function BrandMarquee() {
   return (
     <section
       aria-label={lang === 'bn' ? 'প্রমোটেড ব্র্যান্ড' : 'Promoted brands'}
-      className="relative border-y border-[#0E4D41] bg-[#136656] text-white dark:border-[#1E473D] dark:bg-[#0E2621]"
+      className="relative border-y border-white/10 text-white [background:linear-gradient(90deg,#073328_0%,#073126_50%,#073328_100%)] dark:border-[#1B3A33] dark:[background:linear-gradient(90deg,#062A21_0%,#05241C_50%,#062A21_100%)]"
     >
-      <div className="mx-auto flex h-[50px] max-w-[1260px] items-center px-3 sm:h-[54px] sm:px-6 lg:px-8">
+      <div className="flex h-[44px] w-full items-center px-3 sm:h-[46px] sm:px-6 lg:px-8">
         {/* Left static label on sm+ */}
         <div className="hidden shrink-0 items-center gap-2 border-r border-white/15 pr-4 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-[#F6CA70] sm:flex">
           <span className="h-[6px] w-[6px] rounded-full bg-[#F2B142] shadow-[0_0_0_3px_rgba(242,177,66,0.22)]" />
@@ -75,9 +75,9 @@ export function BrandMarquee() {
 
         {/* Scrolling Marquee Viewport */}
         <div className="brand-marquee-viewport relative min-w-0 flex-1 overflow-hidden">
-          {/* Matched left & right fade masks */}
-          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-[#136656] to-transparent dark:from-[#0E2621] sm:w-12" />
-          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-[#136656] to-transparent dark:from-[#0E2621] sm:w-12" />
+          {/* Matched left & right fade masks (clean solid edge to eliminate clipped text peek) */}
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-[#073328] via-[#073328]/85 to-transparent dark:from-[#062A21] dark:via-[#062A21]/85 sm:w-14" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-[#073328] via-[#073328]/85 to-transparent dark:from-[#062A21] dark:via-[#062A21]/85 sm:w-14" />
 
           {!loaded ? (
             <div className="flex items-center gap-6 px-6 opacity-35">

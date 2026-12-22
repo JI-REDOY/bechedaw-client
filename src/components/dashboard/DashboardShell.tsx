@@ -395,11 +395,16 @@ function DashboardShellInner({
             >
               <span
                 className={cn(
-                  'flex h-7 w-10 items-center justify-center rounded-full transition-colors',
+                  'relative flex h-7 w-10 items-center justify-center rounded-full transition-colors',
                   active && 'bg-[var(--brand-soft)]',
                 )}
               >
                 {item.icon}
+                {item.href === '/dashboard/messages' && unreadChatCount > 0 && (
+                  <span className="absolute -top-0.5 right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand)] px-1 text-[9px] font-extrabold text-[var(--brand-ink)] tabular-nums ring-2 ring-[var(--surface)]">
+                    {unreadChatCount > 9 ? '9+' : unreadChatCount}
+                  </span>
+                )}
               </span>
               <span className="truncate">
                 {lang === 'bn'

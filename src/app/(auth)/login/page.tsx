@@ -143,7 +143,11 @@ function LoginFormInner() {
   return (
     <AuthShell mode="login">
       <div className="text-center">
-        <h1 className="font-display text-[26px] font-extrabold tracking-[-0.03em] text-[var(--ink)]">
+        <div className="mx-auto mb-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--brand)]/20 bg-[var(--brand-soft)] px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.11em] text-[var(--brand-text)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#F2B142]" />
+          {tr('Welcome Back', 'স্বাগতম')}
+        </div>
+        <h1 className="font-display text-[25px] font-extrabold leading-tight tracking-[-0.03em] text-[var(--ink)] sm:text-[27px]">
           {tr('Sign in to your account', 'আপনার অ্যাকাউন্টে লগইন করুন')}
         </h1>
         <p className="mt-1 text-[13px] text-[var(--muted)]">
@@ -159,8 +163,8 @@ function LoginFormInner() {
           <label className="text-[11.5px] font-bold text-[var(--muted)]">
             {tr('Email Address', 'ইমেইল ঠিকানা')}
           </label>
-          <div className="relative mt-1.5">
-            <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--subtle)]" />
+          <div className="group relative mt-1.5">
+            <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--subtle)] transition-colors group-focus-within:text-[var(--brand-text)]" />
             <input
               type="email"
               required
@@ -168,7 +172,7 @@ function LoginFormInner() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] pl-10 pr-3.5 text-sm text-[var(--ink)] transition focus:border-[var(--brand)] focus:bg-[var(--surface)] focus:outline-none"
+              className="h-[46px] w-full rounded-[14px] border border-[var(--border)] bg-[var(--band)]/75 pl-10 pr-3.5 text-sm font-medium text-[var(--ink)] shadow-[inset_0_1px_2px_rgba(16,37,33,0.03)] transition focus:border-[var(--brand)] focus:bg-[var(--surface)] focus:outline-none focus:ring-4 focus:ring-[var(--brand)]/12"
             />
           </div>
         </div>
@@ -177,15 +181,15 @@ function LoginFormInner() {
           <label className="text-[11.5px] font-bold text-[var(--muted)]">
             {tr('Password', 'পাসওয়ার্ড')}
           </label>
-          <div className="relative mt-1.5">
-            <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--subtle)]" />
+          <div className="group relative mt-1.5">
+            <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--subtle)] transition-colors group-focus-within:text-[var(--brand-text)]" />
             <input
               type={showPass ? 'text' : 'password'}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={tr('Enter your password', 'পাসওয়ার্ড লিখুন')}
-              className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] pl-10 pr-10 text-sm text-[var(--ink)] transition focus:border-[var(--brand)] focus:bg-[var(--surface)] focus:outline-none"
+              className="h-[46px] w-full rounded-[14px] border border-[var(--border)] bg-[var(--band)]/75 pl-10 pr-10 text-sm font-medium text-[var(--ink)] shadow-[inset_0_1px_2px_rgba(16,37,33,0.03)] transition focus:border-[var(--brand)] focus:bg-[var(--surface)] focus:outline-none focus:ring-4 focus:ring-[var(--brand)]/12"
             />
             <button
               type="button"
@@ -198,13 +202,17 @@ function LoginFormInner() {
           </div>
         </div>
 
-        <Button size="lg" type="submit" disabled={loading} className="mt-1 h-11 w-full">
+        <button
+          type="submit"
+          disabled={loading}
+          className="mt-1 inline-flex h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-[14px] bg-gradient-to-r from-[#0D4B3F] to-[#136656] text-sm font-extrabold text-white shadow-[0_12px_26px_-10px_rgba(13,75,63,0.55)] transition hover:brightness-105 active:scale-[0.99] disabled:opacity-60 dark:from-[#32C2A2] dark:to-[#28A98C] dark:text-[#06211B]"
+        >
           <LogIn className="h-4 w-4" />
           {loading ? tr('Signing in...', 'লগইন হচ্ছে...') : tr('Sign in', 'লগইন করুন')}
-        </Button>
+        </button>
       </form>
 
-      <div className="my-4 flex items-center gap-3 text-[11.5px] font-medium text-[var(--subtle)]">
+      <div className="my-4 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--subtle)]">
         <div className="h-px flex-1 bg-[var(--border)]" />
         <span>{tr('or continue with', 'অথবা চালিয়ে যান')}</span>
         <div className="h-px flex-1 bg-[var(--border)]" />
@@ -212,7 +220,7 @@ function LoginFormInner() {
 
       <Button
         variant="secondary"
-        className="h-11 w-full gap-2.5 border-[var(--border)] bg-[var(--surface)] font-semibold hover:bg-[var(--band)]"
+        className="h-[44px] w-full gap-2.5 rounded-[14px] border-[var(--border)] bg-[var(--surface)] font-bold shadow-xs hover:border-[var(--brand)]/40 hover:bg-[var(--band)]/70"
         onClick={handleGoogleLogin}
       >
         <GoogleIcon />
@@ -220,9 +228,10 @@ function LoginFormInner() {
       </Button>
 
       {/* Quick Demo Credential Buttons */}
-      <div className="mt-5 rounded-2xl border border-[var(--border-soft)] bg-[var(--band)] p-3">
+      <div className="mt-4 rounded-2xl border border-[var(--border)] bg-gradient-to-b from-[var(--band)]/90 to-[var(--surface)] p-3 shadow-xs">
         <div className="flex items-center justify-between">
-          <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.09em] text-[var(--muted)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#F2B142]" />
             {tr('Quick Test Credentials', 'দ্রুত টেস্ট লগইন')}
           </span>
           <span className="text-[10px] font-semibold text-[var(--subtle)]">
@@ -241,10 +250,10 @@ function LoginFormInner() {
                   setEmail(acc.email);
                   setPassword(acc.pass);
                 }}
-                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold transition ${
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold transition active:scale-[0.97] ${
                   active
-                    ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)]'
-                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--brand)] hover:text-[var(--brand-text)]'
+                    ? 'border-[var(--brand)] bg-[var(--brand-soft)] text-[var(--brand-text)] shadow-[0_6px_14px_-8px_rgba(13,75,63,0.4)]'
+                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--brand)]/50 hover:text-[var(--brand-text)]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />

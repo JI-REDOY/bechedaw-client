@@ -5,15 +5,20 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Bell,
+  CheckCheck,
   ChevronDown,
+  CreditCard,
   LayoutDashboard,
   LogOut,
   Menu,
   MessageSquare,
   Package,
+  PackageCheck,
   Search,
   Settings,
   ShoppingBag,
+  Sparkles,
+  Star,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -56,7 +61,9 @@ export function Navbar() {
   const [unreadCount, setUnreadCount] = useState(0);
 
   const menuRef = useRef<HTMLDivElement>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
+  const mobileNotifRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const navItemRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
   const [pillStyle, setPillStyle] = useState<{ left: number; width: number; ready: boolean }>({
@@ -98,8 +105,21 @@ export function Navbar() {
       }
     };
     const onDocClick = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) setNotifOpen(false);
+      const target = e.target as Node;
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(target) &&
+        !(mobileMenuRef.current && mobileMenuRef.current.contains(target))
+      ) {
+        setMenuOpen(false);
+      }
+      if (
+        notifRef.current &&
+        !notifRef.current.contains(target) &&
+        !(mobileNotifRef.current && mobileNotifRef.current.contains(target))
+      ) {
+        setNotifOpen(false);
+      }
     };
     document.addEventListener('keydown', onKey);
     document.addEventListener('mousedown', onDocClick);
@@ -156,12 +176,195 @@ export function Navbar() {
       : user?.role === 'admin'
         ? '/dashboard/admin/orders'
         : '/dashboard/user/orders';
+  // Admins have no separate profile page — they manage their account via the shared profile form
   const profileHref =
-    user?.role === 'seller'
-      ? '/dashboard/seller/profile'
-      : user?.role === 'admin'
-        ? '/dashboard/admin'
-        : '/dashboard/user/profile';
+    user?.role === 'seller' ? '/dashboard/seller/profile' : '/dashboard/user/profile';
+
+  const formatNotifTime = (iso?: string) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const diffMin = Math.floor((Date.now() - d.getTime()) / 60_000);
+    if (diffMin < 1) return lang === 'bn' ? 'এখনই' : 'Now';
+    if (diffMin < 60) return lang === 'bn' ? `${diffMin} মি.` : `${diffMin}m`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return lang === 'bn' ? `${diffHr} ঘ.` : `${diffHr}h`;
+    return d.toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short' });
+  };
+
+  const getNotifIcon = (type: string) => {
+    const key = type.toLowerCase();
+    if (key.includes('message') || key.includes('chat')) {
+      return { icon: <MessageSquare className="h-3.5 w-3.5" />, cls: 'bg-[#E6F2EE] text-[#0D4B3F] dark:bg-[#15332C] dark:text-[#46D2B2]' };
+    }
+    if (key.includes('payment') || key.includes('paid') || key.includes('refund')) {
+      return { icon: <CreditCard className="h-3.5 w-3.5" />, cls: 'bg-[#FFF5E0] text-[#7A4D00] dark:bg-[#312510] dark:text-[#F6CA70]' };
+    }
+    if (key.includes('review')) {
+      return { icon: <Star className="h-3.5 w-3.5" />, cls: 'bg-[#FFF5E0] text-[#9A650A] dark:bg-[#312510] dark:text-[#F6CA70]' };
+    }
+    if (key.includes('order') || key.includes('ship') || key.includes('deliver')) {
+      return { icon: <PackageCheck className="h-3.5 w-3.5" />, cls: 'bg-[#E6F4EF] text-[#136656] dark:bg-[#12332B] dark:text-[#5CE0C1]' };
+    }
+    return { icon: <Sparkles className="h-3.5 w-3.5" />, cls: 'bg-[var(--brand-soft)] text-[var(--brand-text)]' };
+  };
+
+  const renderNotifContent = (mobile = false) => (
+    <>
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-soft)] pb-2.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="font-display text-xs font-extrabold uppercase tracking-[0.06em] text-[var(--ink)]">
+            {t('navNotifications')}
+          </span>
+          {unreadCount > 0 && (
+            <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--brand)] px-1.5 text-[10px] font-extrabold text-[var(--brand-ink)] tabular-nums">
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              onClick={markAllRead}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[var(--brand-soft)] px-2.5 py-1 text-[10.5px] font-bold text-[var(--brand-text)] transition hover:brightness-95"
+            >
+              <CheckCheck className="h-3 w-3" />
+              <span>{t('navMarkRead')}</span>
+            </button>
+          )}
+          {mobile && (
+            <button
+              type="button"
+              onClick={() => setNotifOpen(false)}
+              aria-label="Close notifications"
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--muted)]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+      <div className={cn('thin-scroll mt-2 space-y-1.5 overflow-y-auto overscroll-contain pr-0.5', mobile ? 'max-h-[62dvh]' : 'max-h-80')}>
+        {notifications.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-8 text-center">
+            <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--surface-soft)] text-[var(--subtle)]">
+              <Bell className="h-4 w-4" />
+            </div>
+            <p className="text-xs font-semibold text-[var(--muted)]">{t('navNoNotif')}</p>
+          </div>
+        ) : (
+          notifications.slice(0, 10).map((n) => {
+            const meta = getNotifIcon(n.type || n.title || '');
+            const timeStr = formatNotifTime(n.createdAt);
+            return (
+              <Link
+                key={n._id}
+                href={n.link || dashboardHref}
+                onClick={() => setNotifOpen(false)}
+                className={cn(
+                  'group relative flex items-start gap-2.5 rounded-2xl border p-2.5 text-xs transition-all',
+                  n.isRead
+                    ? 'border-transparent hover:border-[var(--border-soft)] hover:bg-[var(--surface-soft)]'
+                    : 'border-[var(--brand)]/18 bg-[var(--brand-soft)]/70 hover:bg-[var(--brand-soft)]',
+                )}
+              >
+                <span className={cn('mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl shadow-xs', meta.cls)}>
+                  {meta.icon}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-bold leading-snug text-[var(--ink)]">{n.title}</span>
+                    {timeStr && (
+                      <span className="shrink-0 text-[9.5px] font-semibold text-[var(--subtle)] tabular-nums">
+                        {timeStr}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 line-clamp-2 leading-relaxed text-[var(--muted)]">
+                    {n.message}
+                  </p>
+                </div>
+                {!n.isRead && (
+                  <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[var(--brand)] shadow-[0_0_0_3px_var(--brand-soft)]" />
+                )}
+              </Link>
+            );
+          })
+        )}
+      </div>
+    </>
+  );
+
+  const renderProfileMenuContent = () =>
+    user ? (
+      <>
+        <div className="border-b border-[var(--border-soft)] px-3 py-2.5">
+          <div className="truncate text-sm font-bold text-[var(--ink)]">{user.name}</div>
+          <div className="truncate text-xs text-[var(--muted)]">{user.email}</div>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <span className="inline-block rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[var(--brand-text)]">
+              {user.role}
+              {user.role === 'seller' && user.sellerStatus ? ` · ${user.sellerStatus}` : ''}
+            </span>
+            {user.isIdentityVerified && <VerifiedPill variant="gold" size="xs" />}
+          </div>
+        </div>
+
+        <div className="mt-1.5 space-y-0.5 text-sm">
+          <Link
+            href={dashboardHref}
+            onClick={() => setMenuOpen(false)}
+            className="flex items-center gap-2.5 rounded-xl px-3 py-2 font-medium text-[var(--ink)] hover:bg-[var(--surface-soft)]"
+          >
+            <LayoutDashboard className="h-4 w-4 text-[var(--brand-text)]" />
+            {t('navDashboard')}
+          </Link>
+          {user.role === 'seller' && (
+            <Link
+              href="/dashboard/seller/listings"
+              onClick={() => setMenuOpen(false)}
+              className="flex items-center gap-2.5 rounded-xl px-3 py-2 font-medium text-[var(--ink)] hover:bg-[var(--surface-soft)]"
+            >
+              <Package className="h-4 w-4 text-[var(--brand-text)]" />
+              {t('navMyListings')}
+            </Link>
+          )}
+          <Link
+            href={ordersHref}
+            onClick={() => setMenuOpen(false)}
+            className="flex items-center gap-2.5 rounded-xl px-3 py-2 font-medium text-[var(--ink)] hover:bg-[var(--surface-soft)]"
+          >
+            <ShoppingBag className="h-4 w-4 text-[var(--brand-text)]" />
+            {t('navMyOrders')}
+          </Link>
+          <Link
+            href="/dashboard/messages"
+            onClick={() => setMenuOpen(false)}
+            className="flex items-center gap-2.5 rounded-xl px-3 py-2 font-medium text-[var(--ink)] hover:bg-[var(--surface-soft)]"
+          >
+            <MessageSquare className="h-4 w-4 text-[var(--brand-text)]" />
+            {t('navMessages')}
+          </Link>
+          <Link
+            href={profileHref}
+            onClick={() => setMenuOpen(false)}
+            className="flex items-center gap-2.5 rounded-xl px-3 py-2 font-medium text-[var(--ink)] hover:bg-[var(--surface-soft)]"
+          >
+            <Settings className="h-4 w-4 text-[var(--brand-text)]" />
+            {t('navProfile')}
+          </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 font-semibold text-[#D92D20] hover:bg-[#FEF3F2] dark:hover:bg-[#3A1714]"
+          >
+            <LogOut className="h-4 w-4" />
+            {t('navLogout')}
+          </button>
+        </div>
+      </>
+    ) : null;
 
   const initials = (user?.name || 'U')
     .split(' ')
@@ -173,7 +376,7 @@ export function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-40 h-[62px] border-b border-[var(--border-soft)] bg-[var(--nav-bg)] backdrop-blur-xl lg:h-[74px]">
-        <div className="mx-auto grid h-full max-w-[1260px] grid-cols-[1fr_auto] items-center gap-1.5 px-2.5 sm:gap-3 sm:px-6 lg:grid-cols-[auto_1fr_auto] lg:gap-4 lg:px-8">
+        <div className="mx-auto grid h-full max-w-[1260px] grid-cols-[1fr_auto] items-center gap-1 px-2 sm:gap-3 sm:px-6 lg:grid-cols-[auto_1fr_auto] lg:gap-4 lg:px-8">
           {/* Left: Logo */}
           <div className="justify-self-start">
             <BrandLogo size="md" className="hidden lg:inline-flex" />
@@ -273,12 +476,16 @@ export function Navbar() {
                 </Link>
               </div>
             ) : (
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1 sm:gap-1.5">
                 {/* Notifications */}
                 <div className="relative" ref={notifRef}>
                   <button
                     type="button"
-                    onClick={() => setNotifOpen((o) => !o)}
+                    onClick={() => {
+                      setNotifOpen((o) => !o);
+                      setMenuOpen(false);
+                      setMobileOpen(false);
+                    }}
                     aria-label={t('navNotifications')}
                     className="relative flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--ink)] hover:border-[var(--brand)] lg:h-9 lg:w-9 cursor-pointer"
                   >
@@ -291,45 +498,8 @@ export function Navbar() {
                   </button>
 
                   {notifOpen && (
-                    <div className="absolute right-0 mt-2 w-80 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-3 shadow-[var(--shadow-float)]">
-                      <div className="flex items-center justify-between border-b border-[var(--border-soft)] pb-2">
-                        <span className="text-xs font-extrabold uppercase tracking-wide text-[var(--ink)]">
-                          {t('navNotifications')}
-                        </span>
-                        {unreadCount > 0 && (
-                          <button
-                            type="button"
-                            onClick={markAllRead}
-                            className="text-xs font-semibold text-[var(--brand-text)] hover:underline cursor-pointer"
-                          >
-                            {t('navMarkRead')}
-                          </button>
-                        )}
-                      </div>
-                      <div className="thin-scroll mt-2 max-h-72 space-y-1.5 overflow-y-auto">
-                        {notifications.length === 0 ? (
-                          <p className="py-6 text-center text-xs text-[var(--muted)]">
-                            {t('navNoNotif')}
-                          </p>
-                        ) : (
-                          notifications.slice(0, 8).map((n) => (
-                            <Link
-                              key={n._id}
-                              href={n.link || dashboardHref}
-                              onClick={() => setNotifOpen(false)}
-                              className={cn(
-                                'block rounded-xl p-2.5 text-xs transition-colors',
-                                n.isRead
-                                  ? 'hover:bg-[var(--surface-soft)]'
-                                  : 'bg-[var(--brand-soft)] hover:brightness-98',
-                              )}
-                            >
-                              <div className="font-bold text-[var(--ink)]">{n.title}</div>
-                              <p className="mt-0.5 line-clamp-2 text-[var(--muted)]">{n.message}</p>
-                            </Link>
-                          ))
-                        )}
-                      </div>
+                    <div className="absolute right-0 mt-2.5 hidden w-[356px] rounded-[22px] border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-[var(--shadow-float)] backdrop-blur-xl sm:block">
+                      {renderNotifContent(false)}
                     </div>
                   )}
                 </div>
@@ -338,8 +508,12 @@ export function Navbar() {
                 <div className="relative" ref={menuRef}>
                   <button
                     type="button"
-                    onClick={() => setMenuOpen((o) => !o)}
-                    className="flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] py-0.5 pl-1 pr-2 text-xs font-bold text-[var(--ink)] hover:border-[var(--brand)] cursor-pointer"
+                    onClick={() => {
+                      setMenuOpen((o) => !o);
+                      setNotifOpen(false);
+                      setMobileOpen(false);
+                    }}
+                    className="flex h-8 items-center gap-0.5 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] py-0.5 pl-0.5 pr-1 text-xs font-bold text-[var(--ink)] hover:border-[var(--brand)] sm:h-9 sm:gap-1.5 sm:pl-1 sm:pr-2 cursor-pointer"
                   >
                     <div className="relative shrink-0">
                       {user.profileImage ? (
@@ -360,79 +534,12 @@ export function Navbar() {
                       )}
                     </div>
                     <span className="hidden max-w-[78px] truncate xl:inline">{user.name}</span>
-                    <ChevronDown className="h-3.5 w-3.5 text-[var(--muted)]" />
+                    <ChevronDown className="h-3 w-3 text-[var(--muted)] sm:h-3.5 sm:w-3.5" />
                   </button>
 
                   {menuOpen && (
-                    <div className="absolute right-0 mt-2 w-60 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-2 shadow-[var(--shadow-float)]">
-                      <div className="border-b border-[var(--border-soft)] px-3 py-2.5">
-                        <div className="truncate text-sm font-bold text-[var(--ink)]">
-                          {user.name}
-                        </div>
-                        <div className="truncate text-xs text-[var(--muted)]">{user.email}</div>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                          <span className="inline-block rounded-full bg-[var(--brand-soft)] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[var(--brand-text)]">
-                            {user.role}
-                            {user.role === 'seller' && user.sellerStatus
-                              ? ` · ${user.sellerStatus}`
-                              : ''}
-                          </span>
-                          {user.isIdentityVerified && <VerifiedPill variant="gold" size="xs" />}
-                        </div>
-                      </div>
-
-                      <div className="mt-1.5 space-y-0.5 text-sm">
-                        <Link
-                          href={dashboardHref}
-                          onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 font-medium text-[var(--ink)] hover:bg-[var(--surface-soft)]"
-                        >
-                          <LayoutDashboard className="h-4 w-4 text-[var(--brand-text)]" />
-                          {t('navDashboard')}
-                        </Link>
-                        {user.role === 'seller' && (
-                          <Link
-                            href="/dashboard/seller/listings"
-                            onClick={() => setMenuOpen(false)}
-                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 font-medium text-[var(--ink)] hover:bg-[var(--surface-soft)]"
-                          >
-                            <Package className="h-4 w-4 text-[var(--brand-text)]" />
-                            {t('navMyListings')}
-                          </Link>
-                        )}
-                        <Link
-                          href={ordersHref}
-                          onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 font-medium text-[var(--ink)] hover:bg-[var(--surface-soft)]"
-                        >
-                          <ShoppingBag className="h-4 w-4 text-[var(--brand-text)]" />
-                          {t('navMyOrders')}
-                        </Link>
-                        <Link
-                          href="/dashboard/messages"
-                          onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 font-medium text-[var(--ink)] hover:bg-[var(--surface-soft)]"
-                        >
-                          <MessageSquare className="h-4 w-4 text-[var(--brand-text)]" />
-                          {t('navMessages')}
-                        </Link>
-                        <Link
-                          href={profileHref}
-                          onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 font-medium text-[var(--ink)] hover:bg-[var(--surface-soft)]"
-                        >
-                          <Settings className="h-4 w-4 text-[var(--brand-text)]" />
-                          {t('navProfile')}
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={handleLogout}
-                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 font-semibold text-[#D92D20] hover:bg-[#FEF3F2] dark:hover:bg-[#3A1714] cursor-pointer"
-                        >
-                          <LogOut className="h-4 w-4" />
-                          {t('navLogout')}
-                        </button>
-                      </div>
+                    <div className="absolute right-0 mt-2.5 hidden w-60 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-2 shadow-[var(--shadow-float)] sm:block">
+                      {renderProfileMenuContent()}
                     </div>
                   )}
                 </div>
@@ -442,7 +549,11 @@ export function Navbar() {
             {/* Mobile Hamburger */}
             <button
               type="button"
-              onClick={() => setMobileOpen((o) => !o)}
+              onClick={() => {
+                setMobileOpen((o) => !o);
+                setNotifOpen(false);
+                setMenuOpen(false);
+              }}
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
               className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-soft)] text-[var(--ink)] lg:hidden cursor-pointer"
             >
@@ -513,6 +624,40 @@ export function Navbar() {
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left bg-gradient-to-r from-[var(--brand)] via-[var(--brand)] to-[var(--honey)] opacity-85"
         />
       </header>
+
+      {/* Mobile Notification Sheet (outside sticky backdrop-blur header so fixed positioning never clips!) */}
+      {user && notifOpen && (
+        <div className="sm:hidden">
+          <div
+            aria-hidden="true"
+            onClick={() => setNotifOpen(false)}
+            className="fixed inset-0 top-[62px] z-[60] bg-black/25 backdrop-blur-[2px]"
+          />
+          <div
+            ref={mobileNotifRef}
+            className="fixed inset-x-3 top-[70px] z-[70] mx-auto max-w-[396px] rounded-[22px] border border-[var(--border)] bg-[var(--surface)] p-3.5 shadow-[0_24px_60px_-16px_rgba(10,36,28,0.34)] backdrop-blur-xl"
+          >
+            {renderNotifContent(true)}
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Profile Menu Sheet (outside sticky backdrop-blur header for zero clipping!) */}
+      {user && menuOpen && (
+        <div className="sm:hidden">
+          <div
+            aria-hidden="true"
+            onClick={() => setMenuOpen(false)}
+            className="fixed inset-0 top-[62px] z-[60] bg-black/20 backdrop-blur-[1px]"
+          />
+          <div
+            ref={mobileMenuRef}
+            className="fixed inset-x-3 top-[70px] z-[70] mx-auto max-w-[340px] rounded-[22px] border border-[var(--border)] bg-[var(--surface)] p-2.5 shadow-[0_24px_60px_-16px_rgba(10,36,28,0.34)] backdrop-blur-xl"
+          >
+            {renderProfileMenuContent()}
+          </div>
+        </div>
+      )}
 
       <CommandSearchModal open={cmdOpen} onClose={() => setCmdOpen(false)} />
     </>
