@@ -312,7 +312,7 @@ export function HeroWheel({
 
       {/* Left Floating Card — seated DEAD-CENTER on the left dashed orbit (~14.2%) showing LIVE Active Seller Rating */}
       {activeItem && (
-        <div className="absolute left-[14.2%] top-[24%] z-30 hidden w-[216px] -translate-x-1/2 -rotate-2 rounded-[20px] border border-[#DFEAE5]/70 bg-white/30 p-3.5 text-left shadow-[0_14px_34px_rgba(13,75,63,0.07)] ring-1 ring-white/65 backdrop-blur-[3px] dark:border-white/15 dark:bg-[var(--surface)]/30 dark:ring-white/10 lg:block xl:w-[228px] xl:p-4">
+        <div className="absolute left-[14.2%] top-[24%] z-30 hidden w-[216px] -translate-x-1/2 -rotate-2 rounded-[20px] border border-[#0D4B3F]/12 bg-white/35 p-3.5 text-left shadow-[0_12px_30px_rgba(13,75,63,0.08)] dark:border-white/16 dark:bg-[#14201D]/38 lg:block xl:w-[228px] xl:p-4">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={activeItem.id}
@@ -341,7 +341,7 @@ export function HeroWheel({
                     </div>
                   </>
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-soft)] px-2 py-0.5 text-[11px] font-bold text-[#4F655D] dark:text-[var(--muted)]">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF3F0]/60 px-2 py-0.5 text-[11px] font-bold text-[#4F655D] dark:bg-[var(--surface-soft)]/60 dark:text-[var(--muted)]">
                     <Star className="h-3 w-3 text-[#F2B142]" />
                     {tr('New Seller', 'নতুন সেলার')}
                   </span>
@@ -361,12 +361,12 @@ export function HeroWheel({
 
               <div className="mt-2.5 flex items-center gap-1.5">
                 {activeItem.verified ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F2EE] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#0D4B3F] dark:bg-[var(--brand-soft)] dark:text-[var(--brand-text)]">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F2EE]/65 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#0D4B3F] dark:bg-[var(--brand-soft)]/70 dark:text-[var(--brand-text)]">
                     <BadgeCheck className="h-3.5 w-3.5 shrink-0" />
                     {tr('NID-Approved Seller', 'NID-অনুমোদিত সেলার')}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-soft)] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#4F655D] dark:text-[var(--muted)]">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF3F0]/60 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#4F655D] dark:bg-[var(--surface-soft)]/60 dark:text-[var(--muted)]">
                     <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                     {tr('Moderated Listing', 'মডারেটেড লিস্টিং')}
                   </span>
@@ -378,7 +378,7 @@ export function HeroWheel({
       )}
 
       {/* Right Floating Card — seated DEAD-CENTER on the right dashed orbit (~85.8%) showing Bechedaw AI Match */}
-      <div className="absolute right-[14.2%] top-[24%] z-30 hidden w-[224px] translate-x-1/2 rotate-2 rounded-[20px] border border-[#DFEAE5]/70 bg-white/30 p-3.5 text-left shadow-[0_14px_34px_rgba(13,75,63,0.07)] ring-1 ring-white/65 backdrop-blur-[3px] dark:border-white/15 dark:bg-[var(--surface)]/30 dark:ring-white/10 lg:block xl:w-[238px] xl:p-4">
+      <div className="absolute right-[14.2%] top-[24%] z-30 hidden w-[224px] translate-x-1/2 rotate-2 rounded-[20px] border border-[#0D4B3F]/12 bg-white/35 p-3.5 text-left shadow-[0_12px_30px_rgba(13,75,63,0.08)] dark:border-white/16 dark:bg-[#14201D]/38 lg:block xl:w-[238px] xl:p-4">
         <button
           type="button"
           onClick={onOpenAi}
@@ -389,7 +389,7 @@ export function HeroWheel({
         </button>
         <Link
           href={aiMatch.href}
-          className="group mt-2.5 flex items-center gap-2.5 rounded-xl border border-[#DFEAE5]/70 bg-white/28 p-2 transition hover:border-[#136656]/35 hover:bg-white/55 dark:border-white/12 dark:bg-[var(--surface-soft)]/30"
+          className="group mt-2.5 flex items-center gap-2.5 rounded-xl border border-[#0D4B3F]/10 bg-white/30 p-2 transition hover:border-[#136656]/35 hover:bg-white/55 dark:border-white/12 dark:bg-[var(--surface-soft)]/35"
         >
           <img
             src={aiMatch.image}
@@ -405,7 +405,7 @@ export function HeroWheel({
             </div>
           </div>
         </Link>
-        <div className="mt-2.5 flex items-center gap-1.5 border-t border-[#EBF1EE] pt-2 text-[10.5px] font-medium text-[#3B554B] dark:border-[var(--border-soft)] dark:text-[var(--muted)]">
+        <div className="mt-2.5 flex items-center gap-1.5 border-t border-[#0D4B3F]/10 pt-2 text-[10.5px] font-medium text-[#3B554B] dark:border-white/12 dark:text-[var(--muted)]">
           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#0D4B3F] dark:text-[var(--brand-text)]" />
           <span className="truncate">{tr('Stripe & SSLCommerz · PDF', 'Stripe ও SSLCommerz · PDF')}</span>
         </div>
