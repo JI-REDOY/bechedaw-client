@@ -312,7 +312,7 @@ export function HeroWheel({
 
       {/* Left Floating Card — seated DEAD-CENTER on the left dashed orbit (~14.2%) showing LIVE Active Seller Rating */}
       {activeItem && (
-        <div className="absolute left-[14.2%] top-[24%] z-30 hidden w-[216px] -translate-x-1/2 -rotate-2 rounded-[20px] border border-[#E0EBE6] bg-white/90 p-3.5 text-left shadow-[0_14px_34px_rgba(11,76,58,0.1)] backdrop-blur-md dark:border-[var(--border)] dark:bg-[var(--surface)]/90 lg:block xl:w-[228px] xl:p-4">
+        <div className="absolute left-[14.2%] top-[24%] z-30 hidden w-[216px] -translate-x-1/2 -rotate-2 rounded-[20px] border border-[#DFEAE5]/75 bg-white/60 p-3.5 text-left shadow-[0_14px_34px_rgba(13,75,63,0.08)] backdrop-blur-md dark:border-white/12 dark:bg-[var(--surface)]/55 lg:block xl:w-[228px] xl:p-4">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={activeItem.id}
@@ -378,7 +378,7 @@ export function HeroWheel({
       )}
 
       {/* Right Floating Card — seated DEAD-CENTER on the right dashed orbit (~85.8%) showing Bechedaw AI Match */}
-      <div className="absolute right-[14.2%] top-[24%] z-30 hidden w-[224px] translate-x-1/2 rotate-2 rounded-[20px] border border-[#E0EBE6] bg-white/90 p-3.5 text-left shadow-[0_14px_34px_rgba(11,76,58,0.1)] backdrop-blur-md dark:border-[var(--border)] dark:bg-[var(--surface)]/90 lg:block xl:w-[238px] xl:p-4">
+      <div className="absolute right-[14.2%] top-[24%] z-30 hidden w-[224px] translate-x-1/2 rotate-2 rounded-[20px] border border-[#DFEAE5]/75 bg-white/60 p-3.5 text-left shadow-[0_14px_34px_rgba(13,75,63,0.08)] backdrop-blur-md dark:border-white/12 dark:bg-[var(--surface)]/55 lg:block xl:w-[238px] xl:p-4">
         <button
           type="button"
           onClick={onOpenAi}
@@ -389,7 +389,7 @@ export function HeroWheel({
         </button>
         <Link
           href={aiMatch.href}
-          className="group mt-2.5 flex items-center gap-2.5 rounded-xl border border-[#EBF1EE] bg-[#F4F8F6]/85 p-2 transition hover:border-[#136656]/35 dark:border-[var(--border-soft)] dark:bg-[var(--surface-soft)]/70"
+          className="group mt-2.5 flex items-center gap-2.5 rounded-xl border border-[#DFEAE5]/75 bg-[#F4F8F6]/55 p-2 transition hover:border-[#136656]/35 hover:bg-white/75 dark:border-white/10 dark:bg-[var(--surface-soft)]/50"
         >
           <img
             src={aiMatch.image}
