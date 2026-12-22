@@ -18,9 +18,11 @@ import type { Listing } from '@/types';
 export function ListingCard({
   listing,
   compact = false,
+  onWishlistChange,
 }: {
   listing: Listing;
   compact?: boolean;
+  onWishlistChange?: (listingId: string, saved: boolean) => void;
 }) {
   const { user, updateWishlist } = useAuth();
   const { lang, tr } = useLanguage();
@@ -85,6 +87,7 @@ export function ListingCard({
       if (Array.isArray(res.data.wishlist)) {
         updateWishlist(res.data.wishlist.map(String));
       }
+      onWishlistChange?.(listingIdStr, res.data.saved);
       toast.success(
         res.data.saved
           ? lang === 'bn'

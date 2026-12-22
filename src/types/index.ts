@@ -92,6 +92,8 @@ export interface Order {
   timeline: { status: string; note: string; at: string }[];
   refundRequested?: boolean;
   refundReason?: string;
+  refundedAt?: string | null;
+  refundTransactionId?: string;
   hasReviewed?: boolean;
   createdAt: string;
 }

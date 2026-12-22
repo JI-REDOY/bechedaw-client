@@ -59,7 +59,7 @@ export default function AdminTransactionsPage() {
     }
   };
 
-  const downloadReceipt = async (orderId: string) => {
+  const downloadReceipt = async (orderId: string, isRefunded = false) => {
     const token = getStoredJwt();
     const res = await fetch(`${API_BASE_URL}/orders/${orderId}/receipt`, {
       credentials: 'include',
@@ -73,7 +73,7 @@ export default function AdminTransactionsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `bechedaw-receipt-${orderId.slice(-8)}.pdf`;
+    a.download = `${isRefunded ? 'bechedaw-refund' : 'bechedaw-receipt'}-${orderId.slice(-8)}.pdf`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -249,15 +249,16 @@ export default function AdminTransactionsPage() {
                           <StatusBadge status={p.status} />
                         </div>
                       </div>
-                      {p.status === 'paid' && ord?._id && (
+                      {(p.status === 'paid' || p.status === 'refunded') && ord?._id && (
                         <div className="flex gap-1.5 pt-1">
                           <Button
                             variant="secondary"
                             size="sm"
-                            onClick={() => downloadReceipt(ord._id)}
+                            onClick={() => downloadReceipt(ord._id, p.status === 'refunded')}
                             className="flex-1"
                           >
-                            <Download className="h-3.5 w-3.5" /> PDF
+                            <Download className="h-3.5 w-3.5" />{' '}
+                            {p.status === 'refunded' ? 'Refund PDF' : 'PDF'}
                           </Button>
                           <Button
                             variant="secondary"
@@ -265,7 +266,8 @@ export default function AdminTransactionsPage() {
                             onClick={() => setPosOrderId(ord._id)}
                             className="flex-1"
                           >
-                            <Printer className="h-3.5 w-3.5" /> POS
+                            <Printer className="h-3.5 w-3.5" />{' '}
+                            {p.status === 'refunded' ? 'Refund POS' : 'POS'}
                           </Button>
                         </div>
                       )}
@@ -319,21 +321,23 @@ export default function AdminTransactionsPage() {
                             {formatDateLocale(p.createdAt, lang)}
                           </td>
                           <td className="px-4 py-3.5">
-                            {p.status === 'paid' && ord?._id ? (
+                            {(p.status === 'paid' || p.status === 'refunded') && ord?._id ? (
                               <div className="flex justify-end gap-1.5">
                                 <Button
                                   variant="secondary"
                                   size="sm"
-                                  onClick={() => downloadReceipt(ord._id)}
+                                  onClick={() => downloadReceipt(ord._id, p.status === 'refunded')}
                                 >
-                                  <Download className="h-3.5 w-3.5" /> PDF
+                                  <Download className="h-3.5 w-3.5" />{' '}
+                                  {p.status === 'refunded' ? 'Refund PDF' : 'PDF'}
                                 </Button>
                                 <Button
                                   variant="secondary"
                                   size="sm"
                                   onClick={() => setPosOrderId(ord._id)}
                                 >
-                                  <Printer className="h-3.5 w-3.5" /> POS
+                                  <Printer className="h-3.5 w-3.5" />{' '}
+                                  {p.status === 'refunded' ? 'Refund POS' : 'POS'}
                                 </Button>
                               </div>
                             ) : (

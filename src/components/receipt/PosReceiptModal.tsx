@@ -17,6 +17,9 @@ export interface PosReceiptData {
   paymentStatus: string;
   paidAt?: string;
   createdAt?: string;
+  refundedAt?: string | null;
+  refundReason?: string;
+  refundTransactionId?: string;
   amount: number;
   itemTitle: string;
   itemCondition?: string;
@@ -87,6 +90,9 @@ function orderToPosData(order: Order, payment?: Payment | null): PosReceiptData 
     paymentStatus: order.paymentStatus,
     paidAt: payment?.createdAt,
     createdAt: order.createdAt,
+    refundedAt: order.refundedAt,
+    refundReason: order.refundReason,
+    refundTransactionId: order.refundTransactionId,
     amount: order.amount,
     itemTitle: order.listingSnapshot?.title || 'Marketplace Item',
     itemCondition: order.listingSnapshot?.condition,
@@ -133,8 +139,13 @@ function PosThermalSheet({
   role: PosViewerRole;
 }) {
   const isPaid = ['paid', 'completed', 'succeeded'].includes((data.paymentStatus || '').toLowerCase());
+  const isRefunded =
+    (data.paymentStatus || '').toLowerCase() === 'refunded' ||
+    (data.status || '').toLowerCase() === 'refunded';
   const shortOrderId = `#${data.orderId.slice(-8).toUpperCase()}`;
-  const ts = data.paidAt || data.createdAt;
+  const refundRef =
+    data.refundTransactionId || `REF-${data.orderId.slice(-8).toUpperCase()}`;
+  const ts = isRefunded ? data.refundedAt || data.paidAt || data.createdAt : data.paidAt || data.createdAt;
   const dateStr = ts
     ? new Date(ts).toLocaleString('en-GB', {
         day: '2-digit',
@@ -145,8 +156,13 @@ function PosThermalSheet({
       })
     : new Date().toLocaleString('en-GB');
 
-  const bannerText =
-    role === 'seller'
+  const bannerText = isRefunded
+    ? role === 'seller'
+      ? 'SELLER REFUND SLIP'
+      : role === 'admin'
+        ? 'ADMIN REFUND AUDIT'
+        : 'REFUND RECEIPT'
+    : role === 'seller'
       ? 'SELLER DISPATCH SLIP'
       : role === 'admin'
         ? 'ADMIN AUDIT SLIP'
@@ -154,8 +170,9 @@ function PosThermalSheet({
           ? 'PAYMENT RECEIPT'
           : 'ORDER SUMMARY';
 
-  const footerNote =
-    role === 'seller'
+  const footerNote = isRefunded
+    ? 'Refund approved & recorded by Bechedaw.com. Keep for your records.'
+    : role === 'seller'
       ? 'Verify item & seal before courier handoff.'
       : role === 'admin'
         ? 'Server-verified internal audit copy.'
@@ -256,10 +273,11 @@ function PosThermalSheet({
       {/* Core References */}
       <div className="space-y-0.5 pb-1.5 mb-1.5 border-b border-dashed border-black">
         <ThermalRow label="Order" value={shortOrderId} bold />
+        {isRefunded && <ThermalRow label="Refund Ref" value={refundRef} bold monoBreak />}
         {role !== 'seller' && data.transactionId && (
           <div style={{ lineHeight: 1.25 }}>
             <span className="uppercase" style={{ fontSize: '6.6px', color: '#222222' }}>
-              TXN:{' '}
+              {isRefunded ? 'ORIG TXN: ' : 'TXN: '}
             </span>
             <span
               className="font-bold tracking-tight"
@@ -270,6 +288,16 @@ function PosThermalSheet({
           </div>
         )}
         <ThermalRow label="Method" value={(data.method || 'online').toUpperCase()} bold />
+        {isRefunded && data.refundReason && (
+          <div className="pt-0.5" style={{ lineHeight: 1.25 }}>
+            <span className="font-bold uppercase" style={{ fontSize: '6.5px', color: '#222222' }}>
+              Reason:{' '}
+            </span>
+            <span className="break-words" style={{ fontSize: '6.6px', color: '#000000' }}>
+              {data.refundReason}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Item Box */}
@@ -380,7 +408,11 @@ function PosThermalSheet({
             )}
           </div>
           <div className="pt-0.5 font-bold uppercase" style={{ fontSize: '6.6px' }}>
-            {isPaid ? '[✓] SERVER VERIFIED PAYMENT' : '[!] PAYMENT NOT SETTLED'}
+            {isRefunded
+              ? '[✓] REFUND APPROVED & LOGGED'
+              : isPaid
+                ? '[✓] SERVER VERIFIED PAYMENT'
+                : '[!] PAYMENT NOT SETTLED'}
           </div>
         </div>
       )}
@@ -392,13 +424,13 @@ function PosThermalSheet({
           <span>BDT {data.amount.toLocaleString('en-IN')}</span>
         </div>
         <div className="mt-1 flex items-center justify-between font-black" style={{ fontSize: '10px' }}>
-          <span>{isPaid ? 'TOTAL PAID' : 'TOTAL DUE'}</span>
+          <span>{isRefunded ? 'TOTAL REFUNDED' : isPaid ? 'TOTAL PAID' : 'TOTAL DUE'}</span>
           <span>BDT {data.amount.toLocaleString('en-IN')}</span>
         </div>
       </div>
 
       {/* Barcode & Footer */}
-      <ThermalBarcode code={data.transactionId || data.orderId} />
+      <ThermalBarcode code={isRefunded ? refundRef : data.transactionId || data.orderId} />
       <p
         className="mt-1.5 text-center"
         style={{ fontSize: '6.4px', color: '#222222', lineHeight: 1.3 }}
@@ -503,8 +535,17 @@ export function PosReceiptModal({
 
   const handlePrint = () => window.print();
 
-  const roleSubtitle =
-    activeRole === 'seller'
+  const isRefundedSlip =
+    (data?.paymentStatus || '').toLowerCase() === 'refunded' ||
+    (data?.status || '').toLowerCase() === 'refunded';
+
+  const roleSubtitle = isRefundedSlip
+    ? activeRole === 'seller'
+      ? tr('Seller Refund Copy · 48mm Thermal', 'সেলার রিফান্ড কপি · ৪৮মিমি থার্মাল')
+      : activeRole === 'admin'
+        ? tr('Admin Refund Audit · 48mm Thermal', 'অ্যাডমিন রিফান্ড অডিট · ৪৮মিমি থার্মাল')
+        : tr('Buyer Refund Receipt · 48mm Thermal', 'ক্রেতা রিফান্ড রসিদ · ৪৮মিমি থার্মাল')
+    : activeRole === 'seller'
       ? tr('Seller Dispatch Copy · 48mm Thermal', 'সেলার ডিসপ্যাচ কপি · ৪৮মিমি থার্মাল')
       : activeRole === 'admin'
         ? tr('Admin Audit Copy · 48mm Thermal', 'অ্যাডমিন অডিট কপি · ৪৮মিমি থার্মাল')
@@ -579,7 +620,7 @@ export function PosReceiptModal({
             <div className="flex items-start justify-between gap-2 border-b border-[var(--border-soft)] px-5 py-3.5">
               <div>
                 <h3 className="font-display text-base font-extrabold text-[var(--ink)]">
-                  {tr('POS Receipt', 'POS রসিদ')}
+                  {isRefundedSlip ? tr('Refund POS Receipt', 'রিফান্ড POS রসিদ') : tr('POS Receipt', 'POS রসিদ')}
                 </h3>
                 <p className="text-[11px] font-semibold text-[var(--muted)]">{roleSubtitle}</p>
               </div>

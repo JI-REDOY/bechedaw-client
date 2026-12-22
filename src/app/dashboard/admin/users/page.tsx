@@ -12,6 +12,7 @@ import {
   Search,
   ShieldCheck,
   Store,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
@@ -44,6 +45,7 @@ function AdminUsersInner() {
   const [verifyFilter, setVerifyFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [banTarget, setBanTarget] = useState<User | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
   const [previewDoc, setPreviewDoc] = useState<DocPreviewTarget | null>(null);
   const [detailUserId, setDetailUserId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -86,6 +88,23 @@ function AdminUsersInner() {
       void loadData(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Action failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    if (!deleteTarget) return;
+    setBusy(true);
+    try {
+      const res = await apiFetch<{ message: string }>(`/users/admin/${deleteTarget._id}`, {
+        method: 'DELETE',
+      });
+      toast.success(res.message || tr('User deleted.', 'ইউজার ডিলিট করা হয়েছে।'));
+      setDeleteTarget(null);
+      void loadData(true);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Delete failed');
     } finally {
       setBusy(false);
     }
@@ -431,6 +450,13 @@ function AdminUsersInner() {
                         </>
                       )}
                     </Button>
+                    <Button
+                      variant="dangerOutline"
+                      size="sm"
+                      onClick={() => setDeleteTarget(u)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> {tr('Delete', 'ডিলিট')}
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -506,6 +532,14 @@ function AdminUsersInner() {
                             </>
                           )}
                         </Button>
+                        <Button
+                          variant="dangerOutline"
+                          size="sm"
+                          onClick={() => setDeleteTarget(u)}
+                          title={tr('Delete user permanently', 'ইউজার স্থায়ীভাবে ডিলিট করুন')}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> {tr('Delete', 'ডিলিট')}
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -530,6 +564,19 @@ function AdminUsersInner() {
         loading={busy}
         onConfirm={handleToggleBan}
         onCancel={() => setBanTarget(null)}
+      />
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={tr('Delete this user permanently?', 'ইউজারটি স্থায়ীভাবে ডিলিট করবেন?')}
+        description={tr(
+          `Deleting ${deleteTarget?.name} removes their account, login sessions, applications, and notifications permanently. Historical orders remain kept for audit.`,
+          `${deleteTarget?.name}-এর অ্যাকাউন্ট, লগইন সেশন ও নোটিফিকেশন স্থায়ীভাবে মুছে যাবে। পুরোনো অর্ডার হিসাব অডিটের জন্য সংরক্ষিত থাকবে।`,
+        )}
+        confirmLabel={tr('Delete Permanently', 'স্থায়ীভাবে ডিলিট')}
+        danger
+        loading={busy}
+        onConfirm={handleDeleteUser}
+        onCancel={() => setDeleteTarget(null)}
       />
       <DocumentPreviewModal target={previewDoc} onClose={() => setPreviewDoc(null)} />
       <AdminMemberDetailModal

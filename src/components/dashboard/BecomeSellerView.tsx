@@ -168,7 +168,7 @@ export function BecomeSellerView({ embedded = false }: { embedded?: boolean }) {
                 </Button>
               </Link>
             </div>
-          ) : existingApp?.status === 'approved' ? (
+          ) : existingApp?.status === 'approved' && user.role === 'seller' && user.sellerStatus === 'approved' ? (
             <div className="mt-6 rounded-2xl border border-[var(--brand)]/25 bg-[var(--brand-soft)] p-6">
               <div className="flex items-center gap-2 text-base font-extrabold text-[var(--brand-text)]">
                 <BadgeCheck className="h-5 w-5" /> Seller Account Approved!
@@ -179,6 +179,20 @@ export function BecomeSellerView({ embedded = false }: { embedded?: boolean }) {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+              {user.role === 'user' && user.isIdentityVerified && (
+                <div className="rounded-xl border border-[var(--brand)]/25 bg-[var(--brand-soft)]/70 p-4 text-xs text-[var(--brand-text)]">
+                  <div className="flex items-center gap-1.5 font-bold">
+                    <BadgeCheck className="h-4 w-4" />{' '}
+                    {tr('Verified Buyer Account', 'ভেরিফায়েড ক্রেতা অ্যাকাউন্ট')}
+                  </div>
+                  <p className="mt-1 text-[var(--ink)]/80">
+                    {tr(
+                      'Your NID verification is already active. You can submit a new seller application below anytime.',
+                      'আপনার NID যাচাই এখনো সক্রিয় আছে। আপনি যেকোনো সময় নিচে নতুন করে সেলার হওয়ার আবেদন করতে পারবেন।',
+                    )}
+                  </p>
+                </div>
+              )}
               {existingApp?.status === 'rejected' && (
                 <div className="rounded-xl border border-[#FECACA] bg-[#FEE2E2]/60 p-4 text-xs text-[#D92D20] dark:border-[#7F1D1D] dark:bg-[#450A0A]/40 dark:text-[#FCA5A5]">
                   <div className="flex items-center gap-1.5 font-bold">

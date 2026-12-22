@@ -132,7 +132,7 @@ export function MyOrdersView({
     }
   };
 
-  const downloadReceipt = async (orderId: string) => {
+  const downloadReceipt = async (orderId: string, isRefunded = false) => {
     const token = getStoredJwt();
     const res = await fetch(`${API_BASE_URL}/orders/${orderId}/receipt`, {
       credentials: 'include',
@@ -146,7 +146,7 @@ export function MyOrdersView({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `bechedaw-receipt-${orderId.slice(-8)}.pdf`;
+    a.download = `${isRefunded ? 'bechedaw-refund' : 'bechedaw-receipt'}-${orderId.slice(-8)}.pdf`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -214,21 +214,23 @@ export function MyOrdersView({
                         <Eye className="h-3.5 w-3.5" /> {tr('Details', 'বিস্তারিত')}
                       </Button>
                     </Link>
-                    {order.paymentStatus === 'paid' && (
+                    {(order.paymentStatus === 'paid' || order.paymentStatus === 'refunded') && (
                       <>
                         <Button
                           variant="secondary"
                           size="sm"
-                          onClick={() => downloadReceipt(order._id)}
+                          onClick={() => downloadReceipt(order._id, order.paymentStatus === 'refunded')}
                         >
-                          <Download className="h-3.5 w-3.5" /> PDF
+                          <Download className="h-3.5 w-3.5" />{' '}
+                          {order.paymentStatus === 'refunded' ? 'Refund PDF' : 'PDF'}
                         </Button>
                         <Button
                           variant="secondary"
                           size="sm"
                           onClick={() => setPosOrderId(order._id)}
                         >
-                          <Printer className="h-3.5 w-3.5" /> POS
+                          <Printer className="h-3.5 w-3.5" />{' '}
+                          {order.paymentStatus === 'refunded' ? 'Refund POS' : 'POS'}
                         </Button>
                       </>
                     )}
@@ -328,21 +330,23 @@ export function MyOrdersView({
                             <Eye className="h-3.5 w-3.5" /> {tr('Details', 'বিস্তারিত')}
                           </Button>
                         </Link>
-                        {order.paymentStatus === 'paid' && (
+                        {(order.paymentStatus === 'paid' || order.paymentStatus === 'refunded') && (
                           <>
                             <Button
                               variant="secondary"
                               size="sm"
-                              onClick={() => downloadReceipt(order._id)}
+                              onClick={() => downloadReceipt(order._id, order.paymentStatus === 'refunded')}
                             >
-                              <Download className="h-3.5 w-3.5" /> PDF
+                              <Download className="h-3.5 w-3.5" />{' '}
+                              {order.paymentStatus === 'refunded' ? 'Refund PDF' : 'PDF'}
                             </Button>
                             <Button
                               variant="secondary"
                               size="sm"
                               onClick={() => setPosOrderId(order._id)}
                             >
-                              <Printer className="h-3.5 w-3.5" /> POS
+                              <Printer className="h-3.5 w-3.5" />{' '}
+                              {order.paymentStatus === 'refunded' ? 'Refund POS' : 'POS'}
                             </Button>
                           </>
                         )}

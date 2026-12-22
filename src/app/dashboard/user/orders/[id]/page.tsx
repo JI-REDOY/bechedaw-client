@@ -148,6 +148,7 @@ export default function OrderDetailsPage() {
 
   const downloadReceipt = async () => {
     if (!data?.order) return;
+    const isRefunded = data.order.paymentStatus === 'refunded' || data.order.status === 'refunded';
     const token = getStoredJwt();
     const res = await fetch(`${API_BASE_URL}/orders/${data.order._id}/receipt`, {
       credentials: 'include',
@@ -158,7 +159,7 @@ export default function OrderDetailsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `bechedaw-receipt-${data.order._id.slice(-8)}.pdf`;
+    a.download = `${isRefunded ? 'bechedaw-refund' : 'bechedaw-receipt'}-${data.order._id.slice(-8)}.pdf`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -201,6 +202,15 @@ export default function OrderDetailsPage() {
           <div className="space-y-4 lg:col-span-8">
             {/* Item Summary */}
             <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
+              {(order.paymentStatus === 'refunded' || order.status === 'refunded') && (
+                <div className="mb-4 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs text-[#7F1D1D] dark:border-[#7F1D1D] dark:bg-[#450A0A]/40 dark:text-[#FCA5A5]">
+                  <div className="font-extrabold uppercase tracking-wider">
+                    {tr('Refund Completed', 'রিফান্ড সম্পন্ন হয়েছে')}
+                    {order.refundTransactionId ? ` · ${order.refundTransactionId}` : ''}
+                  </div>
+                  {order.refundReason && <p className="mt-0.5">{order.refundReason}</p>}
+                </div>
+              )}
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex gap-4">
                   {order.listingSnapshot?.image && (
@@ -233,13 +243,19 @@ export default function OrderDetailsPage() {
                         : tr('Pay Now (Stripe)', 'পেমেন্ট করুন (Stripe)')}
                     </Button>
                   )}
-                  {order.paymentStatus === 'paid' && (
+                  {(order.paymentStatus === 'paid' || order.paymentStatus === 'refunded') && (
                     <>
                       <Button variant="secondary" size="sm" onClick={downloadReceipt}>
-                        <Download className="h-4 w-4" /> PDF
+                        <Download className="h-4 w-4" />{' '}
+                        {order.paymentStatus === 'refunded'
+                          ? tr('Refund PDF', 'রিফান্ড PDF')
+                          : 'PDF'}
                       </Button>
                       <Button variant="secondary" size="sm" onClick={() => setPosOpen(true)}>
-                        <Printer className="h-4 w-4" /> {tr('POS Receipt', 'POS রসিদ')}
+                        <Printer className="h-4 w-4" />{' '}
+                        {order.paymentStatus === 'refunded'
+                          ? tr('Refund POS', 'রিফান্ড POS')
+                          : tr('POS Receipt', 'POS রসিদ')}
                       </Button>
                     </>
                   )}
@@ -418,6 +434,9 @@ export default function OrderDetailsPage() {
             paymentStatus: order.paymentStatus,
             paidAt: data?.payment?.createdAt,
             createdAt: order.createdAt,
+            refundedAt: order.refundedAt,
+            refundReason: order.refundReason,
+            refundTransactionId: order.refundTransactionId,
             amount: order.amount,
             itemTitle: order.listingSnapshot?.title || 'Order',
             itemCondition: order.listingSnapshot?.condition,

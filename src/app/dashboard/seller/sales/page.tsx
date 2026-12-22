@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Eye, Printer, Truck } from 'lucide-react';
+import { CheckCircle2, Download, Eye, Printer, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { SellerApprovalGate } from '@/components/dashboard/SellerApprovalGate';
@@ -10,6 +10,7 @@ import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
 import { PosReceiptModal } from '@/components/receipt/PosReceiptModal';
 import { Button } from '@/components/ui/Button';
 import { apiFetch } from '@/lib/api';
+import { API_BASE_URL, getStoredJwt } from '@/lib/auth-client';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import type { Order } from '@/types';
 
@@ -63,6 +64,25 @@ export default function SellerSalesPage() {
     } finally {
       setBusyId(null);
     }
+  };
+
+  const downloadReceipt = async (orderId: string, isRefunded = false) => {
+    const token = getStoredJwt();
+    const res = await fetch(`${API_BASE_URL}/orders/${orderId}/receipt`, {
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) {
+      toast.error(tr('Receipt unavailable.', 'রসিদ পাওয়া যায়নি।'));
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${isRefunded ? 'bechedaw-refund' : 'bechedaw-receipt'}-${orderId.slice(-8)}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -119,10 +139,21 @@ export default function SellerSalesPage() {
                             <Eye className="h-3.5 w-3.5" /> {tr('View', 'দেখুন')}
                           </Button>
                         </Link>
-                        {order.paymentStatus === 'paid' && (
-                          <Button variant="secondary" size="sm" onClick={() => setPosOrderId(order._id)}>
-                            <Printer className="h-3.5 w-3.5" /> POS
-                          </Button>
+                        {(order.paymentStatus === 'paid' || order.paymentStatus === 'refunded') && (
+                          <>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => void downloadReceipt(order._id, order.paymentStatus === 'refunded')}
+                            >
+                              <Download className="h-3.5 w-3.5" />{' '}
+                              {order.paymentStatus === 'refunded' ? 'Refund PDF' : 'PDF'}
+                            </Button>
+                            <Button variant="secondary" size="sm" onClick={() => setPosOrderId(order._id)}>
+                              <Printer className="h-3.5 w-3.5" />{' '}
+                              {order.paymentStatus === 'refunded' ? 'Refund POS' : 'POS'}
+                            </Button>
+                          </>
                         )}
                         {order.paymentStatus === 'paid' && order.status === 'confirmed' && (
                           <Button
@@ -203,14 +234,25 @@ export default function SellerSalesPage() {
                                 <Eye className="h-3.5 w-3.5" /> View
                               </Button>
                             </Link>
-                            {order.paymentStatus === 'paid' && (
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => setPosOrderId(order._id)}
-                              >
-                                <Printer className="h-3.5 w-3.5" /> POS
-                              </Button>
+                            {(order.paymentStatus === 'paid' || order.paymentStatus === 'refunded') && (
+                              <>
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={() => void downloadReceipt(order._id, order.paymentStatus === 'refunded')}
+                                >
+                                  <Download className="h-3.5 w-3.5" />{' '}
+                                  {order.paymentStatus === 'refunded' ? 'Refund PDF' : 'PDF'}
+                                </Button>
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={() => setPosOrderId(order._id)}
+                                >
+                                  <Printer className="h-3.5 w-3.5" />{' '}
+                                  {order.paymentStatus === 'refunded' ? 'Refund POS' : 'POS'}
+                                </Button>
+                              </>
                             )}
                             {order.paymentStatus === 'paid' && order.status === 'confirmed' && (
                               <Button

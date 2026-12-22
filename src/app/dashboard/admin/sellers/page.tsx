@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Ban, Check, Eye, FileText, MessageSquare, ShieldCheck, X } from 'lucide-react';
+import { Ban, Check, Eye, FileText, MessageSquare, ShieldCheck, Trash2, UserCheck, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { StatusBadge } from '@/components/dashboard/DashboardWidgets';
@@ -14,6 +14,7 @@ import {
 import { VerifiedPill } from '@/components/shared/VerifiedBadge';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { toBanglaDigits } from '@/lib/i18n';
@@ -131,6 +132,9 @@ export default function AdminSellersPage() {
   const [sellers, setSellers] = useState<User[]>([]);
   const [previewDoc, setPreviewDoc] = useState<DocPreviewTarget | null>(null);
   const [detailSellerId, setDetailSellerId] = useState<string | null>(null);
+  const [demoteTarget, setDemoteTarget] = useState<User | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -225,6 +229,40 @@ export default function AdminSellersPage() {
       toast.error(err instanceof Error ? err.message : 'Action failed');
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const handleDemoteToBuyer = async () => {
+    if (!demoteTarget) return;
+    setConfirmBusy(true);
+    try {
+      const res = await apiFetch<{ message: string }>(`/users/admin/${demoteTarget._id}/demote-buyer`, {
+        method: 'PATCH',
+      });
+      toast.success(res.message);
+      setDemoteTarget(null);
+      void loadData(true);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not switch seller to buyer');
+    } finally {
+      setConfirmBusy(false);
+    }
+  };
+
+  const handleDeleteSeller = async () => {
+    if (!deleteTarget) return;
+    setConfirmBusy(true);
+    try {
+      const res = await apiFetch<{ message: string }>(`/users/admin/${deleteTarget._id}`, {
+        method: 'DELETE',
+      });
+      toast.success(res.message);
+      setDeleteTarget(null);
+      void loadData(true);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Delete failed');
+    } finally {
+      setConfirmBusy(false);
     }
   };
 
@@ -527,6 +565,24 @@ export default function AdminSellersPage() {
                         {tr('Approve', 'অনুমোদন')}
                       </Button>
                     )}
+                    {s.sellerStatus === 'pending' && (
+                      <Button
+                        variant="dangerOutline"
+                        size="sm"
+                        disabled={busyId === s._id}
+                        onClick={() => updateSellerStatus(s._id, 'rejected')}
+                      >
+                        <X className="h-3.5 w-3.5" /> {tr('Reject', 'বাতিল')}
+                      </Button>
+                    )}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setDemoteTarget(s)}
+                    >
+                      <UserCheck className="h-3.5 w-3.5 text-[var(--brand-text)]" />{' '}
+                      {tr('Make Buyer', 'ক্রেতা করুন')}
+                    </Button>
                     <Button
                       variant={s.isBanned ? 'secondary' : 'dangerOutline'}
                       size="sm"
@@ -535,6 +591,13 @@ export default function AdminSellersPage() {
                     >
                       <Ban className="h-3.5 w-3.5" />{' '}
                       {s.isBanned ? tr('Reinstate', 'পুনর্বহাল') : tr('Suspend', 'স্থগিত')}
+                    </Button>
+                    <Button
+                      variant="dangerOutline"
+                      size="sm"
+                      onClick={() => setDeleteTarget(s)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> {tr('Delete', 'ডিলিট')}
                     </Button>
                   </div>
                 </div>
@@ -610,11 +673,20 @@ export default function AdminSellersPage() {
                           <Button
                             variant="dangerOutline"
                             size="sm"
+                            disabled={busyId === s._id}
                             onClick={() => updateSellerStatus(s._id, 'rejected')}
                           >
                             {tr('Reject', 'বাতিল')}
                           </Button>
                         )}
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setDemoteTarget(s)}
+                        >
+                          <UserCheck className="h-3.5 w-3.5 text-[var(--brand-text)]" />{' '}
+                          {tr('Make Buyer', 'ক্রেতা করুন')}
+                        </Button>
                         <Button
                           variant={s.isBanned ? 'secondary' : 'dangerOutline'}
                           size="sm"
@@ -622,6 +694,14 @@ export default function AdminSellersPage() {
                         >
                           <Ban className="h-3.5 w-3.5" />{' '}
                           {s.isBanned ? tr('Reinstate', 'পুনর্বহাল') : tr('Suspend', 'স্থগিত')}
+                        </Button>
+                        <Button
+                          variant="dangerOutline"
+                          size="sm"
+                          onClick={() => setDeleteTarget(s)}
+                          title={tr('Delete seller permanently', 'সেলার স্থায়ীভাবে ডিলিট করুন')}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> {tr('Delete', 'ডিলিট')}
                         </Button>
                       </div>
                     </td>
@@ -638,6 +718,39 @@ export default function AdminSellersPage() {
         userId={detailSellerId}
         initialMode="listings"
         onClose={() => setDetailSellerId(null)}
+      />
+      <ConfirmDialog
+        open={Boolean(demoteTarget)}
+        title={tr('Switch seller to Buyer?', 'সেলারকে ক্রেতা হিসেবে পরিবর্তন করবেন?')}
+        description={
+          demoteTarget?.isIdentityVerified
+            ? tr(
+                `${demoteTarget?.name} will become a Verified Buyer (their NID Verified badge stays active). Their live listings will be paused, and they can re-apply to sell anytime.`,
+                `${demoteTarget?.name} একজন ভেরিফায়েড ক্রেতা হয়ে থাকবেন (তাঁর NID ভেরিফায়েড ব্যাজ অক্ষুণ্ণ থাকবে)। তাঁর চালু লিস্টিংগুলো পজ থাকবে এবং পরে চাইলে আবার সেলারের জন্য আবেদন করতে পারবেন।`,
+              )
+            : tr(
+                `${demoteTarget?.name} will be switched back to a Buyer account and their live listings will be paused. They can re-apply to become a seller anytime.`,
+                `${demoteTarget?.name}-এর অ্যাকাউন্ট ক্রেতা হিসেবে পরিবর্তন হবে এবং চালু লিস্টিংগুলো পজ থাকবে। তিনি পরে আবার সেলারের জন্য আবেদন করতে পারবেন।`,
+              )
+        }
+        confirmLabel={tr('Make Buyer', 'ক্রেতা করুন')}
+        danger={false}
+        loading={confirmBusy}
+        onConfirm={handleDemoteToBuyer}
+        onCancel={() => setDemoteTarget(null)}
+      />
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={tr('Delete this seller permanently?', 'সেলারটি স্থায়ীভাবে ডিলিট করবেন?')}
+        description={tr(
+          `Deleting ${deleteTarget?.businessName || deleteTarget?.name} removes their account, sessions, applications, and unsold listings permanently. Active brand promotions will be stopped.`,
+          `${deleteTarget?.businessName || deleteTarget?.name}-এর অ্যাকাউন্ট, সেশন, আবেদন ও অবিক্রীত লিস্টিং স্থায়ীভাবে মুছে যাবে। চালু ব্র্যান্ড প্রমোশনও বন্ধ হয়ে যাবে।`,
+        )}
+        confirmLabel={tr('Delete Permanently', 'স্থায়ীভাবে ডিলিট')}
+        danger
+        loading={confirmBusy}
+        onConfirm={handleDeleteSeller}
+        onCancel={() => setDeleteTarget(null)}
       />
     </DashboardShell>
   );

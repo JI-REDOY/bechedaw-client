@@ -50,9 +50,17 @@ export default function UserWishlistPage() {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((item) => (
-            <ListingCard key={item._id} listing={item} compact />
+            <ListingCard
+              key={item._id}
+              listing={item}
+              onWishlistChange={(id, saved) => {
+                if (!saved) {
+                  setItems((prev) => prev.filter((x) => String(x._id) !== id));
+                }
+              }}
+            />
           ))}
         </div>
       )}
