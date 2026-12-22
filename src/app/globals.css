@@ -342,6 +342,11 @@ html[lang="bn"] .font-display {
   color: var(--ink) !important;
 }
 
+/* Hide real Navbar logo smoothly while first-visit BrandIntroSplash flies in to dock */
+html.brand-intro-active [data-navbar-brand-slot="true"] {
+  opacity: 0 !important;
+}
+
 /* Smooth View Transitions circular ripple for Light <-> Dark theme toggle */
 ::view-transition-old(root),
 ::view-transition-new(root) {
