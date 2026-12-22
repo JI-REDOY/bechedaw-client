@@ -61,6 +61,9 @@ export interface Listing {
   isFeatured: boolean;
   featureRequested?: boolean;
   views: number;
+  paymentReserved?: boolean;
+  reservedByMe?: boolean;
+  reservedSecondsLeft?: number;
   createdAt: string;
 }
 

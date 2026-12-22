@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Eye,
   Heart,
   MapPin,
@@ -56,16 +57,32 @@ export default function ListingDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [startingChat, setStartingChat] = useState(false);
   const [togglingWishlist, setTogglingWishlist] = useState(false);
+  const [reservedSec, setReservedSec] = useState(0);
 
   useEffect(() => {
     if (!params?.id) return;
     setLoading(true);
     setSelectedImage(0);
-    apiFetch<{ success: boolean; data: ListingDetailResponse }>(`/listings/${params.id}`)
-      .then((res) => setData(res.data))
+    apiFetch<{ success: boolean; data: ListingDetailResponse }>(`/listings/${params.id}`, {
+      cache: 'no-store',
+    })
+      .then((res) => {
+        setData(res.data);
+        setReservedSec(
+          res.data.listing.paymentReserved ? res.data.listing.reservedSecondsLeft || 0 : 0,
+        );
+      })
       .catch(() => setData(null))
       .finally(() => setLoading(false));
   }, [params?.id]);
+
+  useEffect(() => {
+    if (reservedSec <= 0) return;
+    const t = window.setInterval(() => {
+      setReservedSec((s) => (s <= 1 ? 0 : s - 1));
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [reservedSec]);
 
   if (loading) {
     return (
@@ -497,9 +514,19 @@ export default function ListingDetailsPage() {
             {/* Bottom Actions + Buyer Protection */}
             <div className="mt-5 space-y-2.5">
               {isAvailable && !isOwner ? (
-                <Button size="lg" className="w-full" onClick={handleBuyNow}>
-                  <ShoppingBag className="h-4 w-4" /> {tr('Buy Now — Protected Checkout', 'এখনই কিনুন — নিরাপদ চেকআউট')}
-                </Button>
+                reservedSec > 0 ? (
+                  <Button size="lg" disabled className="w-full">
+                    <Clock className="h-4 w-4" />
+                    {tr(
+                      `Payment in progress (${reservedSec}s)`,
+                      `অন্য ক্রেতা পেমেন্ট করছেন (${num(reservedSec)} সে.)`,
+                    )}
+                  </Button>
+                ) : (
+                  <Button size="lg" className="w-full" onClick={handleBuyNow}>
+                    <ShoppingBag className="h-4 w-4" /> {tr('Buy Now — Protected Checkout', 'এখনই কিনুন — নিরাপদ চেকআউট')}
+                  </Button>
+                )
               ) : isOwner ? (
                 <Link href={`/dashboard/seller/listings/${listing._id}/edit`} className="block">
                   <Button size="lg" variant="secondary" className="w-full">

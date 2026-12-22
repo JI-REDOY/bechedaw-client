@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, CreditCard, Lock, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Clock, CreditCard, Lock, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { RouteGuard } from '@/components/shared/RouteGuard';
 import { StripePaymentModal } from '@/components/payment/StripePaymentModal';
@@ -26,6 +26,7 @@ function CheckoutInner() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [gateway, setGateway] = useState<'stripe' | 'sslcommerz'>('stripe');
+  const [reservedSec, setReservedSec] = useState(0);
 
   const [stripeModal, setStripeModal] = useState<{
     open: boolean;
@@ -72,13 +73,43 @@ function CheckoutInner() {
     }
   }, [user]);
 
-  useEffect(() => {
+  const fetchListingFresh = React.useCallback(async () => {
     if (!params?.listingId) return;
-    apiFetch<{ success: boolean; data: { listing: Listing } }>(`/listings/${params.listingId}`)
-      .then((res) => setListing(res.data.listing))
-      .catch(() => setListing(null))
-      .finally(() => setLoading(false));
+    try {
+      const res = await apiFetch<{ success: boolean; data: { listing: Listing } }>(
+        `/listings/${params.listingId}`,
+        { cache: 'no-store' },
+      );
+      setListing(res.data.listing);
+      setReservedSec(
+        res.data.listing.paymentReserved ? res.data.listing.reservedSecondsLeft || 0 : 0,
+      );
+    } catch {
+      setListing(null);
+    } finally {
+      setLoading(false);
+    }
   }, [params?.listingId]);
+
+  useEffect(() => {
+    void fetchListingFresh();
+  }, [fetchListingFresh]);
+
+  useEffect(() => {
+    if (reservedSec <= 0) return;
+    const t = window.setInterval(() => {
+      setReservedSec((s) => (s <= 1 ? 0 : s - 1));
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [reservedSec]);
+
+  const releaseHoldSilently = (orderId: string) => {
+    if (!orderId) return;
+    void apiFetch('/payments/release-hold', {
+      method: 'POST',
+      body: JSON.stringify({ orderId }),
+    }).catch(() => undefined);
+  };
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,7 +190,11 @@ function CheckoutInner() {
       });
       return;
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : tr('Checkout failed', 'চেকআউট ব্যর্থ হয়েছে'));
+      const msg = err instanceof Error ? err.message : tr('Checkout failed', 'চেকআউট ব্যর্থ হয়েছে');
+      toast.error(msg);
+      if (msg.toLowerCase().includes('another buyer') || msg.toLowerCase().includes('completing payment')) {
+        void fetchListingFresh();
+      }
     } finally {
       setSubmitting(false);
     }
@@ -375,16 +410,37 @@ function CheckoutInner() {
               </div>
             </div>
 
-            <Button size="lg" type="submit" disabled={submitting} className="font-price mt-6 w-full">
-              <Lock className="h-4 w-4" />
-              {submitting
-                ? gateway === 'stripe'
-                  ? tr('Opening Card Checkout...', 'কার্ড ফর্ম খোলা হচ্ছে...')
-                  : tr('Connecting to Gateway...', 'গেটওয়েতে যুক্ত হচ্ছে...')
-                : tr(
-                    `Pay ${formatPrice(listing.price)} via ${gateway === 'stripe' ? 'Stripe' : 'SSLCommerz'}`,
-                    `${gateway === 'stripe' ? 'Stripe' : 'SSLCommerz'} দিয়ে ${formatPrice(listing.price)} পে করুন`,
+            {reservedSec > 0 && (
+              <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#F2B142]/45 bg-[#FFF5E0] px-3 py-2 text-xs font-bold text-[#6B4300] dark:bg-[#312510] dark:text-[#F6CA70]">
+                <Clock className="h-4 w-4 shrink-0" />
+                <span>
+                  {tr(
+                    `Another buyer is paying right now. Try again in ${reservedSec}s.`,
+                    `অন্য একজন ক্রেতা এখন পেমেন্ট করছেন। ${reservedSec} সেকেন্ড পর আবার চেষ্টা করুন।`,
                   )}
+                </span>
+              </div>
+            )}
+
+            <Button size="lg" type="submit" disabled={submitting || reservedSec > 0} className="font-price mt-6 w-full">
+              {reservedSec > 0 ? (
+                <>
+                  <Clock className="h-4 w-4" />
+                  {tr(`Payment locked (${reservedSec}s)`, `পেমেন্ট লকড (${reservedSec} সে.)`)}
+                </>
+              ) : (
+                <>
+                  <Lock className="h-4 w-4" />
+                  {submitting
+                    ? gateway === 'stripe'
+                      ? tr('Opening Card Checkout...', 'কার্ড ফর্ম খোলা হচ্ছে...')
+                      : tr('Connecting to Gateway...', 'গেটওয়েতে যুক্ত হচ্ছে...')
+                    : tr(
+                        `Pay ${formatPrice(listing.price)} via ${gateway === 'stripe' ? 'Stripe' : 'SSLCommerz'}`,
+                        `${gateway === 'stripe' ? 'Stripe' : 'SSLCommerz'} দিয়ে ${formatPrice(listing.price)} পে করুন`,
+                      )}
+                </>
+              )}
             </Button>
 
             <p className="mt-3 text-center text-[11px] text-[var(--muted)]">
@@ -410,9 +466,11 @@ function CheckoutInner() {
         customerName={stripeModal.customerName}
         customerEmail={stripeModal.customerEmail}
         clientSecret={stripeModal.clientSecret}
-        onClose={() =>
-          setStripeModal((prev) => ({ ...prev, open: false, clientSecret: null }))
-        }
+        onClose={() => {
+          const closingOrderId = stripeModal.orderId;
+          setStripeModal((prev) => ({ ...prev, open: false, clientSecret: null }));
+          releaseHoldSilently(closingOrderId);
+        }}
         onSuccess={({ orderId, transactionId }) => {
           setStripeModal((prev) => ({ ...prev, open: false, clientSecret: null }));
           router.push(
@@ -428,7 +486,11 @@ function CheckoutInner() {
         amount={sslModal.amount || listing.price}
         itemTitle={listing.title}
         customerPhone={sslModal.customerPhone || phone}
-        onClose={() => setSslModal((prev) => ({ ...prev, open: false }))}
+        onClose={() => {
+          const closingOrderId = sslModal.orderId;
+          setSslModal((prev) => ({ ...prev, open: false }));
+          releaseHoldSilently(closingOrderId);
+        }}
         onFail={(orderId) => {
           setSslModal((prev) => ({ ...prev, open: false }));
           router.push(`/checkout/failed?provider=sslcommerz&orderId=${encodeURIComponent(orderId)}`);
