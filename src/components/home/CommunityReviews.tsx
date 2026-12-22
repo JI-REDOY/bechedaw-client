@@ -36,7 +36,7 @@ function ReviewerAvatar({ name, src }: { name: string; src?: string }) {
         src={src}
         alt={name}
         onError={() => setFailed(true)}
-        className="h-9 w-9 shrink-0 rounded-full border border-[var(--border-soft)] bg-[var(--band)] object-cover"
+        className="h-9 w-9 shrink-0 rounded-full border border-[#0D4B3F]/20 bg-[var(--band)] object-cover ring-2 ring-[#E6F2EE] dark:border-white/20 dark:ring-white/10"
       />
     );
   }
@@ -77,7 +77,7 @@ function ReviewCard({
 
   return (
     <div
-      className={`relative flex h-full flex-col justify-between rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--brand)]/35 hover:shadow-[var(--shadow-float)] ${
+      className={`relative flex h-full flex-col justify-between rounded-[22px] border border-[#0D4B3F]/20 bg-gradient-to-t from-[#EDF7F3] via-white to-white shadow-[0_10px_28px_-10px_rgba(13,75,63,0.18),0_2px_6px_rgba(13,75,63,0.07)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0D4B3F]/45 hover:shadow-[0_16px_34px_-10px_rgba(13,75,63,0.25)] dark:border-white/16 dark:from-[#163129] dark:via-[#12221D] dark:to-[#12221D] dark:hover:border-[#32C2A2]/50 ${
         mobileCard ? 'gap-3 p-4' : 'gap-3 p-5 sm:p-6'
       }`}
     >
@@ -88,7 +88,7 @@ function ReviewCard({
               <Star
                 key={idx}
                 className={`h-3.5 w-3.5 ${
-                  idx < rev.rating ? 'fill-current' : 'text-[var(--border)]'
+                  idx < rev.rating ? 'fill-current' : 'text-[#0D4B3F]/20 dark:text-white/20'
                 }`}
               />
             ))}
@@ -97,7 +97,7 @@ function ReviewCard({
             {!compact && formattedDate && (
               <span className="text-[10.5px] font-medium text-[var(--subtle)]">{formattedDate}</span>
             )}
-            <span className="font-price rounded-full bg-[var(--honey-soft)] px-2 py-0.5 text-[10.5px] font-extrabold text-[#6B4300] tabular-nums dark:text-[#F6CA70]">
+            <span className="font-price rounded-full border border-[#F2B142]/55 bg-[#FFF6E0] px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#6B4300] tabular-nums dark:border-[#F2B142]/35 dark:bg-[#312510] dark:text-[#F6CA70]">
               {lang === 'bn'
                 ? `${formatNumberLocale(rev.rating, lang)}.০ / ৫`
                 : `${rev.rating}.0 / 5`}
@@ -105,10 +105,10 @@ function ReviewCard({
           </div>
         </div>
         {mobileCard && (
-          <Quote className="mt-2.5 h-4 w-4 text-[var(--brand-text)]/35" aria-hidden="true" />
+          <Quote className="mt-2.5 h-4 w-4 text-[var(--brand-text)]/45" aria-hidden="true" />
         )}
         <p
-          className={`text-[var(--ink)] ${
+          className={`font-medium text-[#102521] dark:text-[#EEF4F2] ${
             mobileCard
               ? 'mt-1.5 min-h-[66px] line-clamp-3 text-[13px] leading-[1.58]'
               : `mt-3 text-[13.5px] leading-[1.65] ${compact ? 'line-clamp-4' : ''}`
@@ -118,7 +118,7 @@ function ReviewCard({
         </p>
       </div>
 
-      <div className="flex items-center justify-between gap-2.5 border-t border-[var(--border-soft)] pt-3">
+      <div className="flex items-center justify-between gap-2.5 border-t border-[#0D4B3F]/14 pt-3 dark:border-white/12">
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="relative shrink-0">
             <ReviewerAvatar name={reviewerName} src={rev.reviewerId?.profileImage} />
@@ -150,7 +150,7 @@ function ReviewCard({
             onClick={onCloseModal}
             className={`${
               mobileCard ? 'inline-block max-w-[116px]' : 'hidden max-w-[155px] sm:inline-block'
-            } shrink-0 truncate rounded-full bg-[var(--band)] px-2.5 py-1 text-[10px] font-semibold text-[var(--muted)] transition-colors hover:bg-[var(--brand-soft)] hover:text-[var(--brand-text)] sm:text-[10.5px]`}
+            } shrink-0 truncate rounded-full border border-[#0D4B3F]/16 bg-[#E6F2EE] px-2.5 py-1 text-[10px] font-bold text-[#0D4B3F] transition-colors hover:bg-[#0D4B3F] hover:text-white dark:border-white/14 dark:bg-[#193A31] dark:text-[#A9E8D7] sm:text-[10.5px]`}
             title={listingTitle}
           >
             {listingTitle}
@@ -159,7 +159,7 @@ function ReviewCard({
           <span
             className={`${
               mobileCard ? 'inline-block max-w-[116px]' : 'hidden max-w-[155px] sm:inline-block'
-            } shrink-0 truncate rounded-full bg-[var(--band)] px-2.5 py-1 text-[10px] font-semibold text-[var(--muted)] sm:text-[10.5px]`}
+            } shrink-0 truncate rounded-full border border-[#0D4B3F]/16 bg-[#E6F2EE] px-2.5 py-1 text-[10px] font-bold text-[#0D4B3F] dark:border-white/14 dark:bg-[#193A31] dark:text-[#A9E8D7] sm:text-[10.5px]`}
           >
             {listingTitle}
           </span>
@@ -323,7 +323,7 @@ export function CommunityReviews({
               <h2 className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-[var(--ink)] sm:text-[30px]">
                 {t('commTitle')}
               </h2>
-              <span className="font-price inline-flex items-center gap-1.5 rounded-full border border-[var(--border-soft)] bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--ink)] shadow-[var(--shadow-card)] tabular-nums sm:px-3 sm:py-1 sm:text-[11.5px]">
+              <span className="font-price inline-flex items-center gap-1.5 rounded-full border border-[#0D4B3F]/20 bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--ink)] shadow-[0_4px_12px_rgba(13,75,63,0.09)] tabular-nums dark:border-white/16 sm:px-3 sm:py-1 sm:text-[11.5px]">
                 <Star className="h-3.5 w-3.5 fill-[var(--honey)] text-[var(--honey)]" />
                 {lang === 'bn'
                   ? `${toBanglaDigits(displayAvg.toFixed(1))} · ${formatNumberLocale(displayTotal, lang)}টি রিভিউ`
@@ -334,7 +334,7 @@ export function CommunityReviews({
 
           <div className="flex items-center gap-2">
             {totalPages > 1 && (
-              <div className="hidden items-center gap-1 rounded-full border border-[var(--border-soft)] bg-[var(--surface)] p-1 shadow-[var(--shadow-card)] md:inline-flex">
+              <div className="hidden items-center gap-1 rounded-full border border-[#0D4B3F]/20 bg-[var(--surface)] p-1 shadow-[0_4px_12px_rgba(13,75,63,0.09)] dark:border-white/16 md:inline-flex">
                 <button
                   type="button"
                   onClick={() => goToPage(safePage - 1, -1)}
@@ -362,7 +362,7 @@ export function CommunityReviews({
             <button
               type="button"
               onClick={handleOpenAll}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 text-[11.5px] font-bold text-[var(--brand-text)] shadow-[var(--shadow-card)] transition-all hover:border-[var(--brand)]/40 hover:bg-[var(--brand-soft)] cursor-pointer sm:h-10 sm:px-4 sm:text-[12.5px]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#0D4B3F]/22 bg-[var(--surface)] px-3.5 text-[11.5px] font-bold text-[var(--brand-text)] shadow-[0_4px_12px_rgba(13,75,63,0.09)] transition-all hover:border-[#0D4B3F] hover:bg-[#0D4B3F] hover:text-white dark:border-white/18 dark:hover:bg-[#32C2A2] dark:hover:text-[#06211B] cursor-pointer sm:h-10 sm:px-4 sm:text-[12.5px]"
             >
               {lang === 'bn'
                 ? `সব রিভিউ (${formatNumberLocale(displayTotal, lang)})`
@@ -411,7 +411,7 @@ export function CommunityReviews({
                       onClick={() => scrollMobileTo(idx)}
                       aria-label={tr(`Go to review ${idx + 1}`, `রিভিউ ${idx + 1}`)}
                       className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                        isActive ? 'w-6 bg-[var(--brand)]' : 'w-1.5 bg-[var(--border)]'
+                        isActive ? 'w-6 bg-[var(--brand)]' : 'w-1.5 bg-[#0D4B3F]/25 dark:bg-white/25'
                       }`}
                     />
                   );
@@ -469,8 +469,8 @@ export function CommunityReviews({
                   aria-label={tr(`Go to review page ${idx + 1}`, `রিভিউ পেজ ${idx + 1}`)}
                   className={`relative h-1.5 overflow-hidden rounded-full transition-all duration-300 cursor-pointer ${
                     isActive
-                      ? 'w-9 bg-[var(--brand)]/25'
-                      : 'w-1.5 bg-[var(--border)] hover:bg-[var(--muted)]'
+                      ? 'w-9 bg-[#0D4B3F]/28 dark:bg-white/25'
+                      : 'w-1.5 bg-[#0D4B3F]/24 hover:bg-[#0D4B3F]/50 dark:bg-white/24'
                   }`}
                 >
                   {isActive && (
