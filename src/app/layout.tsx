@@ -5,6 +5,7 @@ import { ThemeProvider } from '@/components/providers/ThemeProvider';
 import { LanguageProvider } from '@/components/providers/LanguageProvider';
 import { BechedawAssistant } from '@/components/ai/BechedawAssistant';
 import { BrandIntroSplash } from '@/components/shared/BrandIntroSplash';
+import { VisitNotifier } from '@/components/shared/VisitNotifier';
 import './globals.css';
 
 const GOOGLE_FONTS_URL =
@@ -38,6 +39,7 @@ export default function RootLayout({
         <ThemeProvider>
           <LanguageProvider>
             <AuthProvider>
+              <VisitNotifier />
               <BrandIntroSplash />
               {children}
               <BechedawAssistant />
