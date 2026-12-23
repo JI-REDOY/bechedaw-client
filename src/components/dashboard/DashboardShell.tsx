@@ -6,7 +6,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   CreditCard,
+  Flag,
   FolderTree,
+  Handshake,
   Heart,
   LayoutDashboard,
   LifeBuoy,
@@ -30,10 +32,22 @@ import { ThemeToggle } from '@/components/shared/ThemeToggle';
 import { LanguageToggle } from '@/components/shared/LanguageToggle';
 import { VerifiedAvatarMark } from '@/components/shared/VerifiedBadge';
 import { useAuth } from '@/components/providers/AuthProvider';
+import { isLiveSocketConnected } from '@/components/providers/LiveSyncBridge';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import type { UserRole } from '@/types';
 import { apiFetch } from '@/lib/api';
 import { cn } from '@/lib/utils';
+
+// Module-level badge cache so switching dashboard routes NEVER flashes badges to 0
+let cachedBadges: Record<string, number> = {};
+let cachedBadgesUserId: string | null = null;
+let cachedBadgesFetchedAt = 0;
+
+function clearDashboardLiveState() {
+  cachedBadges = {};
+  cachedBadgesUserId = null;
+  cachedBadgesFetchedAt = 0;
+}
 
 interface NavItem {
   href: string;
@@ -48,6 +62,7 @@ const ROLE_NAV: Record<'user' | 'seller' | 'admin', NavItem[]> = {
   user: [
     { href: '/dashboard/user', label: 'Overview', labelBn: 'সারসংক্ষেপ', shortLabel: 'Home', shortLabelBn: 'হোম', icon: <LayoutDashboard className="h-4 w-4" /> },
     { href: '/dashboard/user/orders', label: 'My Orders', labelBn: 'আমার অর্ডার', shortLabel: 'Orders', shortLabelBn: 'অর্ডার', icon: <ShoppingBag className="h-4 w-4" /> },
+    { href: '/dashboard/user/offers', label: 'My Offers', labelBn: 'আমার অফার', shortLabel: 'Offers', shortLabelBn: 'অফার', icon: <Handshake className="h-4 w-4" /> },
     { href: '/dashboard/user/wishlist', label: 'Wishlist', labelBn: 'উইশলিস্ট', shortLabel: 'Saved', shortLabelBn: 'সেভড', icon: <Heart className="h-4 w-4" /> },
     { href: '/dashboard/user/reviews', label: 'My Reviews', labelBn: 'আমার রিভিউ', shortLabel: 'Reviews', shortLabelBn: 'রিভিউ', icon: <Star className="h-4 w-4" /> },
     { href: '/dashboard/messages', label: 'Messages', labelBn: 'মেসেজ', shortLabel: 'Chat', shortLabelBn: 'চ্যাট', icon: <MessageSquare className="h-4 w-4" /> },
@@ -60,6 +75,7 @@ const ROLE_NAV: Record<'user' | 'seller' | 'admin', NavItem[]> = {
     { href: '/dashboard/seller/listings', label: 'My Listings', labelBn: 'আমার লিস্টিং', shortLabel: 'Items', shortLabelBn: 'পণ্য', icon: <Package className="h-4 w-4" /> },
     { href: '/dashboard/seller/listings/create', label: 'Create Listing', labelBn: 'নতুন লিস্টিং', shortLabel: 'New', shortLabelBn: 'নতুন', icon: <PlusCircle className="h-4 w-4" /> },
     { href: '/dashboard/seller/sales', label: 'My Sales', labelBn: 'আমার বিক্রি', shortLabel: 'Sales', shortLabelBn: 'বিক্রি', icon: <TrendingUp className="h-4 w-4" /> },
+    { href: '/dashboard/seller/offers', label: 'Buyer Offers', labelBn: 'বায়ার অফার', shortLabel: 'Offers', shortLabelBn: 'অফার', icon: <Handshake className="h-4 w-4" /> },
     { href: '/dashboard/seller/purchases', label: 'My Purchases', labelBn: 'আমার ক্রয়', shortLabel: 'Orders', shortLabelBn: 'অর্ডার', icon: <ShoppingBag className="h-4 w-4" /> },
     { href: '/dashboard/user/wishlist', label: 'Wishlist', labelBn: 'উইশলিস্ট', shortLabel: 'Saved', shortLabelBn: 'সেভড', icon: <Heart className="h-4 w-4" /> },
     { href: '/dashboard/messages', label: 'Messages', labelBn: 'মেসেজ', shortLabel: 'Chat', shortLabelBn: 'চ্যাট', icon: <MessageSquare className="h-4 w-4" /> },
@@ -71,6 +87,7 @@ const ROLE_NAV: Record<'user' | 'seller' | 'admin', NavItem[]> = {
     { href: '/dashboard/admin/users', label: 'Manage Users', labelBn: 'ইউজার পরিচালনা', shortLabel: 'Users', shortLabelBn: 'ইউজার', icon: <Users className="h-4 w-4" /> },
     { href: '/dashboard/admin/sellers', label: 'Manage Sellers', labelBn: 'সেলার পরিচালনা', shortLabel: 'Sellers', shortLabelBn: 'সেলার', icon: <Store className="h-4 w-4" /> },
     { href: '/dashboard/admin/listings', label: 'Manage Listings', labelBn: 'লিস্টিং পরিচালনা', shortLabel: 'Items', shortLabelBn: 'পণ্য', icon: <Package className="h-4 w-4" /> },
+    { href: '/dashboard/admin/reports', label: 'Reported Items', labelBn: 'রিপোর্ট কিউ', shortLabel: 'Reports', shortLabelBn: 'রিপোর্ট', icon: <Flag className="h-4 w-4" /> },
     { href: '/dashboard/admin/categories', label: 'Categories', labelBn: 'ক্যাটাগরি', shortLabel: 'Cats', shortLabelBn: 'ক্যাটাগরি', icon: <FolderTree className="h-4 w-4" /> },
     { href: '/dashboard/admin/orders', label: 'Orders & Refunds', labelBn: 'অর্ডার ও রিফান্ড', shortLabel: 'Orders', shortLabelBn: 'অর্ডার', icon: <ShoppingBag className="h-4 w-4" /> },
     { href: '/dashboard/admin/transactions', label: 'Transactions', labelBn: 'লেনদেন', shortLabel: 'Txns', shortLabelBn: 'লেনদেন', icon: <CreditCard className="h-4 w-4" /> },
@@ -136,30 +153,74 @@ function DashboardShellInner({
   const { user, logout } = useAuth();
   const { lang, tr } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [unreadChatCount, setUnreadChatCount] = useState(0);
+  const [badges, setBadges] = useState<Record<string, number>>(() =>
+    user?._id && cachedBadgesUserId === user._id ? cachedBadges : {},
+  );
+  const [liveConnected, setLiveConnected] = useState<boolean>(() => isLiveSocketConnected());
 
+  // Load unified sidebar badges (using instant cache!) & subscribe to global LiveSyncBridge events
   useEffect(() => {
-    if (!user) {
-      setUnreadChatCount(0);
+    if (!user?._id) {
+      clearDashboardLiveState();
+      setBadges({});
+      setLiveConnected(false);
       return;
     }
-    const loadUnread = () => {
-      apiFetch<{ success: boolean; data: { count: number } }>('/chat/unread-count')
-        .then((res) => setUnreadChatCount(res.data?.count || 0))
+
+    const userId = user._id;
+    let cancelled = false;
+    setLiveConnected(isLiveSocketConnected());
+
+    if (cachedBadgesUserId === userId) {
+      setBadges(cachedBadges);
+    } else {
+      cachedBadges = {};
+      cachedBadgesUserId = userId;
+      cachedBadgesFetchedAt = 0;
+      setBadges({});
+    }
+
+    const loadBadges = (force = false) => {
+      if (!force && Date.now() - cachedBadgesFetchedAt < 1200) return;
+      cachedBadgesFetchedAt = Date.now();
+      apiFetch<{ success: boolean; data: Record<string, number> }>('/analytics/sidebar-badges')
+        .then((res) => {
+          if (res.data && typeof res.data === 'object' && cachedBadgesUserId === userId) {
+            cachedBadges = res.data;
+            if (!cancelled) setBadges(res.data);
+          }
+        })
         .catch(() => undefined);
     };
-    loadUnread();
-    const onCustom = (e: Event) => {
+
+    loadBadges(false);
+
+    const onChatCustom = (e: Event) => {
       const detail = (e as CustomEvent<number>).detail;
-      if (typeof detail === 'number') setUnreadChatCount(detail);
+      if (typeof detail === 'number' && cachedBadgesUserId === userId) {
+        cachedBadges = { ...cachedBadges, '/dashboard/messages': detail };
+        if (!cancelled) setBadges(cachedBadges);
+      }
     };
-    window.addEventListener('bechedaw:chat-unread', onCustom);
-    const timer = window.setInterval(loadUnread, 30_000);
+    const onLiveUpdate = () => loadBadges(true);
+    const onLiveStatus = (e: Event) => {
+      const connected = Boolean((e as CustomEvent<boolean>).detail);
+      if (!cancelled) setLiveConnected(connected);
+    };
+
+    window.addEventListener('bechedaw:chat-unread', onChatCustom);
+    window.addEventListener('bechedaw:data-updated', onLiveUpdate);
+    window.addEventListener('bechedaw:sync-tick', onLiveUpdate);
+    window.addEventListener('bechedaw:live-status', onLiveStatus);
+
     return () => {
-      window.removeEventListener('bechedaw:chat-unread', onCustom);
-      window.clearInterval(timer);
+      cancelled = true;
+      window.removeEventListener('bechedaw:chat-unread', onChatCustom);
+      window.removeEventListener('bechedaw:data-updated', onLiveUpdate);
+      window.removeEventListener('bechedaw:sync-tick', onLiveUpdate);
+      window.removeEventListener('bechedaw:live-status', onLiveStatus);
     };
-  }, [user, pathname]);
+  }, [user?._id]);
 
   const effectiveRole: 'user' | 'seller' | 'admin' =
     user?.role === 'admin'
@@ -174,6 +235,9 @@ function DashboardShellInner({
   const mobileQuickItems = navItems.filter((item) =>
     MOBILE_TABS[effectiveRole].includes(item.href),
   );
+  const mobileHiddenBadgeTotal = navItems
+    .filter((item) => !MOBILE_TABS[effectiveRole].includes(item.href))
+    .reduce((sum, item) => sum + (badges[item.href] || 0), 0);
 
   const isItemActive = (href: string) => {
     const isExactRoot =
@@ -192,6 +256,7 @@ function DashboardShellInner({
   };
 
   const handleLogout = async () => {
+    clearDashboardLiveState();
     await logout();
     toast.success(tr('Logged out', 'লগআউট সম্পন্ন হয়েছে'));
     router.replace('/');
@@ -215,13 +280,27 @@ function DashboardShellInner({
     <div className="panel-forest flex h-full flex-col px-3.5 py-5 text-[#A9C4BC]">
       <div className="px-2">
         <BrandLogo variant="dark" size="sm" />
-        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#32C2A2]/25 bg-[#32C2A2]/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#5CE0C1]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#F2B142]" />
-          {effectiveRole === 'admin'
-            ? tr('Admin Workspace', 'অ্যাডমিন ওয়ার্কস্পেস')
-            : effectiveRole === 'seller'
-              ? tr('Seller Workspace', 'সেলার ওয়ার্কস্পেস')
-              : tr('Buyer Workspace', 'ক্রেতা ওয়ার্কস্পেস')}
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#32C2A2]/25 bg-[#32C2A2]/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#5CE0C1]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#F2B142]" />
+            {effectiveRole === 'admin'
+              ? tr('Admin Workspace', 'অ্যাডমিন ওয়ার্কস্পেস')
+              : effectiveRole === 'seller'
+                ? tr('Seller Workspace', 'সেলার ওয়ার্কস্পেস')
+                : tr('Buyer Workspace', 'ক্রেতা ওয়ার্কস্পেস')}
+          </div>
+          {liveConnected && (
+            <span
+              title={tr('Real-time live updates active', 'লাইভ অটো-আপডেট চালু')}
+              className="inline-flex items-center gap-1 text-[9.5px] font-bold text-[#5CE0C1]"
+            >
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#32C2A2] opacity-75" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#46D2B2]" />
+              </span>
+              {tr('LIVE', 'লাইভ')}
+            </span>
+          )}
         </div>
       </div>
 
@@ -242,16 +321,16 @@ function DashboardShellInner({
             >
               <span className={active ? 'text-[#06211B]' : 'text-[#5CE0C1]/85'}>{item.icon}</span>
               <span className="flex-1 truncate">{lang === 'bn' ? item.labelBn : item.label}</span>
-              {item.href === '/dashboard/messages' && unreadChatCount > 0 && (
+              {(badges[item.href] || 0) > 0 && (
                 <span
                   className={cn(
-                    'inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1.5 text-[10px] font-extrabold tabular-nums',
+                    'inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1.5 text-[10px] font-extrabold tabular-nums shadow-xs',
                     active
                       ? 'bg-[#06211B] text-[#5CE0C1]'
                       : 'bg-[#F2B142] text-[#2B1C03]',
                   )}
                 >
-                  {unreadChatCount > 99 ? '99+' : unreadChatCount}
+                  {badges[item.href] > 99 ? '99+' : badges[item.href]}
                 </span>
               )}
             </Link>
@@ -400,9 +479,9 @@ function DashboardShellInner({
                 )}
               >
                 {item.icon}
-                {item.href === '/dashboard/messages' && unreadChatCount > 0 && (
-                  <span className="absolute -top-0.5 right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand)] px-1 text-[9px] font-extrabold text-[var(--brand-ink)] tabular-nums ring-2 ring-[var(--surface)]">
-                    {unreadChatCount > 9 ? '9+' : unreadChatCount}
+                {(badges[item.href] || 0) > 0 && (
+                  <span className="absolute -top-0.5 right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F2B142] px-1 text-[9px] font-extrabold text-[#2B1C03] tabular-nums ring-2 ring-[var(--surface)]">
+                    {badges[item.href] > 9 ? '9+' : badges[item.href]}
                   </span>
                 )}
               </span>
@@ -419,8 +498,13 @@ function DashboardShellInner({
           onClick={() => setSidebarOpen(true)}
           className="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10px] font-bold text-[var(--muted)] cursor-pointer"
         >
-          <span className="flex h-7 w-10 items-center justify-center rounded-full">
+          <span className="relative flex h-7 w-10 items-center justify-center rounded-full">
             <Menu className="h-4 w-4" />
+            {mobileHiddenBadgeTotal > 0 && (
+              <span className="absolute -top-0.5 right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F2B142] px-1 text-[9px] font-extrabold text-[#2B1C03] tabular-nums ring-2 ring-[var(--surface)]">
+                {mobileHiddenBadgeTotal > 9 ? '9+' : mobileHiddenBadgeTotal}
+              </span>
+            )}
           </span>
           <span>{tr('More', 'আরও')}</span>
         </button>

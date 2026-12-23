@@ -669,7 +669,9 @@ export default function AdminSupportInboxPage() {
                           ? 'notif-highlight'
                           : active
                             ? 'bg-[var(--brand-soft)]/60'
-                            : 'hover:bg-[var(--surface-soft)]'
+                            : ['open', 'in_progress'].includes(t.status)
+                              ? 'action-needed-row'
+                              : 'hover:bg-[var(--surface-soft)]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">

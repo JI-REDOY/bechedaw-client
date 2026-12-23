@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Toaster } from 'sonner';
 import { AuthProvider } from '@/components/providers/AuthProvider';
+import { LiveSyncBridge } from '@/components/providers/LiveSyncBridge';
 import { ThemeProvider } from '@/components/providers/ThemeProvider';
 import { LanguageProvider } from '@/components/providers/LanguageProvider';
 import { BechedawAssistant } from '@/components/ai/BechedawAssistant';
@@ -39,6 +40,7 @@ export default function RootLayout({
         <ThemeProvider>
           <LanguageProvider>
             <AuthProvider>
+              <LiveSyncBridge />
               <VisitNotifier />
               <BrandIntroSplash />
               {children}

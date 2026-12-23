@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Area,
@@ -19,6 +19,7 @@ import { KpiCard } from '@/components/dashboard/DashboardWidgets';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useTheme } from '@/components/providers/ThemeProvider';
 import { useLanguage } from '@/components/providers/LanguageProvider';
+import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { apiFetch } from '@/lib/api';
 import { toBanglaDigits, translateCategory } from '@/lib/i18n';
 
@@ -67,12 +68,22 @@ export default function AdminOverviewPage() {
   const [loading, setLoading] = useState(true);
   const [showAllCats, setShowAllCats] = useState(false);
 
-  useEffect(() => {
+  const loadOverview = useCallback((silent = false) => {
+    if (!silent) setLoading(true);
     apiFetch<{ success: boolean; data: AdminAnalytics }>('/analytics/admin')
       .then((res) => setData(res.data))
-      .catch(() => setData(null))
-      .finally(() => setLoading(false));
+      .catch(() => {
+        if (!silent) setData(null);
+      })
+      .finally(() => {
+        if (!silent) setLoading(false);
+      });
   }, []);
+
+  useEffect(() => {
+    loadOverview();
+  }, [loadOverview]);
+  useLiveRefresh(() => loadOverview(true));
 
   const s = data?.summary;
   const totalListingBar = Math.max(s?.listings.total ?? 0, 1);

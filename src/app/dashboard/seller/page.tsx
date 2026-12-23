@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Bar,
@@ -27,6 +27,7 @@ import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useTheme } from '@/components/providers/ThemeProvider';
 import { useLanguage } from '@/components/providers/LanguageProvider';
+import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { apiFetch } from '@/lib/api';
 import { formatNumberLocale, toBanglaDigits } from '@/lib/i18n';
 import type { Order } from '@/types';
@@ -65,12 +66,22 @@ export default function SellerOverviewPage() {
   const [data, setData] = useState<SellerAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const loadOverview = useCallback((silent = false) => {
+    if (!silent) setLoading(true);
     apiFetch<{ success: boolean; data: SellerAnalytics }>('/analytics/seller')
       .then((res) => setData(res.data))
-      .catch(() => setData(null))
-      .finally(() => setLoading(false));
+      .catch(() => {
+        if (!silent) setData(null);
+      })
+      .finally(() => {
+        if (!silent) setLoading(false);
+      });
   }, []);
+
+  useEffect(() => {
+    loadOverview();
+  }, [loadOverview]);
+  useLiveRefresh(() => loadOverview(true));
 
   const totalItems = Math.max(data?.summary.listings.total ?? 0, 1);
 

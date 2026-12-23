@@ -13,6 +13,7 @@ import { apiFetch } from '@/lib/api';
 import { API_BASE_URL, getStoredJwt } from '@/lib/auth-client';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { useHighlightParam } from '@/hooks/useHighlightParam';
+import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import type { Order } from '@/types';
 
 export default function AdminOrdersPage() {
@@ -52,6 +53,7 @@ export default function AdminOrdersPage() {
   useEffect(() => {
     void loadOrders();
   }, [loadOrders]);
+  useLiveRefresh(() => loadOrders(true));
 
   const processRefund = async () => {
     if (!refundTarget) return;
@@ -182,11 +184,14 @@ export default function AdminOrdersPage() {
               {orders.map((o) => {
                 const buyer = typeof o.buyerId === 'object' ? o.buyerId : null;
                 const seller = typeof o.sellerId === 'object' ? o.sellerId : null;
+                const needsAction =
+                  (o.refundRequested && !['refunded', 'cancelled'].includes(o.status)) ||
+                  (o.returnStage === 'return_received' && o.status !== 'refunded');
                 return (
                   <div
                     key={o._id}
                     data-highlight-id={o._id}
-                    className={`space-y-2.5 p-4 transition-colors ${highlightId === o._id ? 'notif-highlight' : ''}`}
+                    className={`space-y-2.5 p-4 transition-colors ${needsAction ? 'action-needed-row' : ''} ${highlightId === o._id ? 'notif-highlight' : ''}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -279,11 +284,14 @@ export default function AdminOrdersPage() {
                 {orders.map((o) => {
                   const buyer = typeof o.buyerId === 'object' ? o.buyerId : null;
                   const seller = typeof o.sellerId === 'object' ? o.sellerId : null;
+                  const needsAction =
+                    (o.refundRequested && !['refunded', 'cancelled'].includes(o.status)) ||
+                    (o.returnStage === 'return_received' && o.status !== 'refunded');
                   return (
                     <tr
                       key={o._id}
                       data-highlight-id={o._id}
-                      className={`hover:bg-[var(--surface-soft)] transition-colors ${highlightId === o._id ? 'notif-highlight' : ''}`}
+                      className={`hover:bg-[var(--surface-soft)] transition-colors ${needsAction ? 'action-needed-row' : ''} ${highlightId === o._id ? 'notif-highlight' : ''}`}
                     >
                       <td className="px-4 py-3.5">
                         <div className="max-w-[230px] truncate font-bold text-[var(--ink)]">

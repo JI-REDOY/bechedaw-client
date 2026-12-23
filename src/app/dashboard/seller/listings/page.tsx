@@ -12,6 +12,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { useHighlightParam } from '@/hooks/useHighlightParam';
+import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { formatDateLocale, toBanglaDigits } from '@/lib/i18n';
 import type { Listing } from '@/types';
 
@@ -39,6 +40,7 @@ export default function SellerListingsPage() {
   useEffect(() => {
     void loadListings();
   }, [loadListings]);
+  useLiveRefresh(() => loadListings(true));
 
   const handleDelete = async () => {
     if (!deleteId) return;
@@ -105,7 +107,7 @@ export default function SellerListingsPage() {
                   <div
                     key={item._id}
                     data-highlight-id={item._id}
-                    className={`space-y-3 p-4 transition-colors ${highlightId === item._id ? 'notif-highlight' : ''}`}
+                    className={`space-y-3 p-4 transition-colors ${['pending', 'rejected'].includes(item.status) ? 'action-needed-row' : ''} ${highlightId === item._id ? 'notif-highlight' : ''}`}
                   >
                     <div className="flex items-start gap-3">
                       <img
@@ -186,7 +188,7 @@ export default function SellerListingsPage() {
                     <tr
                       key={item._id}
                       data-highlight-id={item._id}
-                      className={`hover:bg-[var(--surface-soft)] transition-colors ${highlightId === item._id ? 'notif-highlight' : ''}`}
+                      className={`hover:bg-[var(--surface-soft)] transition-colors ${['pending', 'rejected'].includes(item.status) ? 'action-needed-row' : ''} ${highlightId === item._id ? 'notif-highlight' : ''}`}
                     >
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-3">

@@ -7,6 +7,7 @@ import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { Button } from '@/components/ui/Button';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { useHighlightParam } from '@/hooks/useHighlightParam';
+import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { apiFetch } from '@/lib/api';
 import type { ContactMessage } from '@/types';
 
@@ -41,21 +42,22 @@ export default function UserSupportPage() {
   const [loading, setLoading] = useState(true);
   const highlightId = useHighlightParam(!loading && tickets.length > 0, ['ticket', 'highlight']);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await apiFetch<{ success: boolean; data: ContactMessage[] }>('/support/my');
       setTickets(res.data || []);
     } catch {
-      setTickets([]);
+      if (!silent) setTickets([]);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void load();
   }, [load]);
+  useLiveRefresh(() => load(true));
 
   return (
     <DashboardShell
@@ -123,7 +125,7 @@ export default function UserSupportPage() {
               <div
                 key={t._id}
                 data-highlight-id={t._id}
-                className={`rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] transition-colors ${highlightId === t._id ? 'notif-highlight' : ''}`}
+                className={`rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] transition-colors ${['open', 'in_progress'].includes(t.status) ? 'action-needed-card' : ''} ${highlightId === t._id ? 'notif-highlight' : ''}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">

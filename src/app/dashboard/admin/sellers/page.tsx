@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
 import { useLanguage } from '@/components/providers/LanguageProvider';
+import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { toBanglaDigits } from '@/lib/i18n';
 import type { SellerApplication, User } from '@/types';
 
@@ -161,6 +162,7 @@ export default function AdminSellersPage() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+  useLiveRefresh(() => loadData(true));
 
   const reviewApplication = async (id: string, status: 'approved' | 'rejected') => {
     setBusyId(id);
@@ -348,7 +350,10 @@ export default function AdminSellersPage() {
                   const userObj = app.userId;
                   const nidPending = userObj?.verificationStatus === 'pending' && Boolean(userObj._id);
                   return (
-                    <div key={app._id} className="space-y-2.5 p-4">
+                    <div
+                      key={app._id}
+                      className={`space-y-2.5 p-4 ${app.status === 'pending' ? 'action-needed-row' : ''}`}
+                    >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="text-sm font-bold text-[var(--ink)]">{app.businessName}</div>
@@ -437,7 +442,10 @@ export default function AdminSellersPage() {
                     const userObj = app.userId;
                     const nidPending = userObj?.verificationStatus === 'pending' && Boolean(userObj._id);
                     return (
-                      <tr key={app._id} className="hover:bg-[var(--surface-soft)]">
+                      <tr
+                        key={app._id}
+                        className={`hover:bg-[var(--surface-soft)] ${app.status === 'pending' ? 'action-needed-row' : ''}`}
+                      >
                         <td className="px-4 py-3.5">
                           <div className="font-bold text-[var(--ink)]">{app.businessName}</div>
                           <div className="text-xs text-[var(--muted)]">

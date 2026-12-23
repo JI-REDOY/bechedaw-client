@@ -129,12 +129,8 @@ export function Navbar() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!user) {
-      setNotifications([]);
-      setUnreadCount(0);
-      return;
-    }
+  const fetchNotifs = React.useCallback(() => {
+    if (!user) return;
     apiFetch<{ success: boolean; data: { notifications: NotificationItem[]; unreadCount: number } }>(
       '/notifications',
     )
@@ -143,7 +139,27 @@ export function Navbar() {
         setUnreadCount(res.data.unreadCount);
       })
       .catch(() => {});
-  }, [user, pathname]);
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
+    fetchNotifs();
+    window.addEventListener('bechedaw:data-updated', fetchNotifs);
+    window.addEventListener('bechedaw:sync-tick', fetchNotifs);
+    return () => {
+      window.removeEventListener('bechedaw:data-updated', fetchNotifs);
+      window.removeEventListener('bechedaw:sync-tick', fetchNotifs);
+    };
+  }, [user, pathname, fetchNotifs]);
+
+  // Also grab fresh notifications immediately when opening the bell dropdown
+  useEffect(() => {
+    if (notifOpen && user) fetchNotifs();
+  }, [notifOpen, user, fetchNotifs]);
 
   const handleMobileSearch = (e: React.FormEvent) => {
     e.preventDefault();

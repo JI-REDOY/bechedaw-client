@@ -13,6 +13,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
 import { API_BASE_URL, getStoredJwt } from '@/lib/auth-client';
 import { useLanguage } from '@/components/providers/LanguageProvider';
+import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { formatDateLocale } from '@/lib/i18n';
 import type { Order } from '@/types';
 
@@ -66,6 +67,7 @@ export function MyOrdersView({
   useEffect(() => {
     void loadOrders();
   }, [loadOrders]);
+  useLiveRefresh(() => loadOrders(true));
 
   const markDelivered = async (id: string) => {
     setBusyActionId(id);
@@ -180,7 +182,15 @@ export function MyOrdersView({
             {/* Mobile Card Layout (Zero horizontal scroll) */}
             <div className="divide-y divide-[var(--border-soft)] md:hidden">
               {orders.map((order) => (
-                <div key={order._id} className="space-y-3 p-4">
+                <div
+                  key={order._id}
+                  className={`space-y-3 p-4 ${
+                    order.status === 'shipped' ||
+                    (order.status === 'pending' && order.paymentStatus === 'unpaid')
+                      ? 'action-needed-row'
+                      : ''
+                  }`}
+                >
                   <div className="flex items-start gap-3">
                     {order.listingSnapshot?.image && (
                       <img
@@ -293,7 +303,15 @@ export function MyOrdersView({
               </thead>
               <tbody className="divide-y divide-[var(--border-soft)]">
                 {orders.map((order) => (
-                  <tr key={order._id} className="hover:bg-[var(--surface-soft)]">
+                  <tr
+                    key={order._id}
+                    className={`hover:bg-[var(--surface-soft)] ${
+                      order.status === 'shipped' ||
+                      (order.status === 'pending' && order.paymentStatus === 'unpaid')
+                        ? 'action-needed-row'
+                        : ''
+                    }`}
+                  >
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-3">
                         {order.listingSnapshot?.image && (

@@ -13,6 +13,7 @@ import { apiFetch } from '@/lib/api';
 import { API_BASE_URL, getStoredJwt } from '@/lib/auth-client';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { useHighlightParam } from '@/hooks/useHighlightParam';
+import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import type { Order } from '@/types';
 
 export default function SellerSalesPage() {
@@ -38,6 +39,7 @@ export default function SellerSalesPage() {
   useEffect(() => {
     void loadSales();
   }, [loadSales]);
+  useLiveRefresh(() => loadSales(true));
 
   const markShipped = async (id: string) => {
     setBusyId(id);
@@ -108,11 +110,14 @@ export default function SellerSalesPage() {
               <div className="divide-y divide-[var(--border-soft)] md:hidden">
                 {sales.map((order) => {
                   const buyer = typeof order.buyerId === 'object' ? order.buyerId : null;
+                  const needsAction =
+                    (order.status === 'confirmed' && order.paymentStatus === 'paid') ||
+                    order.returnStage === 'return_shipped';
                   return (
                     <div
                       key={order._id}
                       data-highlight-id={order._id}
-                      className={`space-y-2.5 p-4 transition-colors ${highlightId === order._id ? 'notif-highlight' : ''}`}
+                      className={`space-y-2.5 p-4 transition-colors ${needsAction ? 'action-needed-row' : ''} ${highlightId === order._id ? 'notif-highlight' : ''}`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -215,11 +220,14 @@ export default function SellerSalesPage() {
                 <tbody className="divide-y divide-[var(--border-soft)]">
                   {sales.map((order) => {
                     const buyer = typeof order.buyerId === 'object' ? order.buyerId : null;
+                    const needsAction =
+                      (order.status === 'confirmed' && order.paymentStatus === 'paid') ||
+                      order.returnStage === 'return_shipped';
                     return (
                       <tr
                         key={order._id}
                         data-highlight-id={order._id}
-                        className={`hover:bg-[var(--surface-soft)] transition-colors ${highlightId === order._id ? 'notif-highlight' : ''}`}
+                        className={`hover:bg-[var(--surface-soft)] transition-colors ${needsAction ? 'action-needed-row' : ''} ${highlightId === order._id ? 'notif-highlight' : ''}`}
                       >
                         <td className="px-4 py-3.5">
                           <div className="max-w-[230px] truncate font-bold text-[var(--ink)]">

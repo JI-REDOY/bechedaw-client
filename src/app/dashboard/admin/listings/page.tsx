@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
 import { useLanguage } from '@/components/providers/LanguageProvider';
+import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { toBanglaDigits, translateCategory, translateLocation } from '@/lib/i18n';
 import type { Category, Listing } from '@/types';
 
@@ -44,6 +45,7 @@ export default function AdminListingsPage() {
   useEffect(() => {
     void loadListings();
   }, [loadListings]);
+  useLiveRefresh(() => loadListings(true));
 
   const setListingStatus = async (id: string, nextStatus: 'approved' | 'rejected') => {
     setBusyId(id);
@@ -147,7 +149,10 @@ export default function AdminListingsPage() {
               {listings.map((item) => {
                 const cat = typeof item.categoryId === 'object' ? (item.categoryId as Category).name : '';
                 return (
-                  <div key={item._id} className="space-y-2.5 p-4">
+                  <div
+                    key={item._id}
+                    className={`space-y-2.5 p-4 ${item.status === 'pending' ? 'action-needed-row' : ''}`}
+                  >
                     <div className="flex items-start gap-3">
                       <img
                         src={item.images[0]}
@@ -238,7 +243,10 @@ export default function AdminListingsPage() {
                 {listings.map((item) => {
                   const cat = typeof item.categoryId === 'object' ? (item.categoryId as Category).name : '';
                   return (
-                    <tr key={item._id} className="hover:bg-[var(--surface-soft)]">
+                    <tr
+                      key={item._id}
+                      className={`hover:bg-[var(--surface-soft)] ${item.status === 'pending' ? 'action-needed-row' : ''}`}
+                    >
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-3">
                           <img
