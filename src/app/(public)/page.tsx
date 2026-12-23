@@ -322,19 +322,8 @@ export default function HomePage() {
                       <motion.span
                         layoutId="home-feed-pill"
                         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 overflow-hidden rounded-full bg-[#136656] dark:bg-[#32C2A2]"
-                      >
-                        {!loading && !feedPaused && (
-                          <motion.span
-                            key={`prog-${feedTab}`}
-                            initial={{ scaleX: 0 }}
-                            animate={{ scaleX: 1 }}
-                            transition={{ duration: FEED_SLIDE_MS / 1000, ease: 'linear' }}
-                            style={{ transformOrigin: 'left' }}
-                            className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#F2B142] dark:bg-[#06211B]/50"
-                          />
-                        )}
-                      </motion.span>
+                        className="absolute inset-0 rounded-full bg-[#136656] dark:bg-[#32C2A2]"
+                      />
                     )}
                     <span className="relative z-10">{tab.label}</span>
                   </button>
