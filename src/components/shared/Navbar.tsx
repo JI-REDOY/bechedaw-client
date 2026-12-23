@@ -169,6 +169,21 @@ export function Navbar() {
     }
   };
 
+  const handleNotificationClick = (n: NotificationItem) => {
+    setNotifOpen(false);
+    if (!n.isRead) {
+      setNotifications((prev) =>
+        prev.map((item) => (item._id === n._id ? { ...item, isRead: true } : item)),
+      );
+      setUnreadCount((c) => Math.max(0, c - 1));
+      void apiFetch(`/notifications/${n._id}/read`, { method: 'PATCH' }).catch(() => {});
+    }
+    // Re-trigger deep-link scroll/highlight even if already on the same route
+    window.setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('bechedaw:notif-navigate', { detail: n.link }));
+    }, 120);
+  };
+
   const dashboardHref = getDashboardPath();
   const ordersHref =
     user?.role === 'seller'
@@ -261,7 +276,7 @@ export function Navbar() {
               <Link
                 key={n._id}
                 href={n.link || dashboardHref}
-                onClick={() => setNotifOpen(false)}
+                onClick={() => handleNotificationClick(n)}
                 className={cn(
                   'group relative flex items-start gap-2.5 rounded-2xl border p-2.5 text-xs transition-all',
                   n.isRead

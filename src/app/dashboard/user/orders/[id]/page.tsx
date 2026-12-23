@@ -14,6 +14,7 @@ import { apiFetch } from '@/lib/api';
 import { API_BASE_URL, getStoredJwt } from '@/lib/auth-client';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { useLanguage } from '@/components/providers/LanguageProvider';
+import { useHighlightParam } from '@/hooks/useHighlightParam';
 import type { Order, Payment, Review } from '@/types';
 
 interface OrderDetailData {
@@ -38,6 +39,7 @@ export default function OrderDetailsPage() {
   const [returnReason, setReturnReason] = useState('');
   const [trackingNote, setTrackingNote] = useState('');
   const [returnBusy, setReturnBusy] = useState(false);
+  const highlightSection = useHighlightParam(!loading && Boolean(data?.order));
   const [stripeModal, setStripeModal] = useState<{
     open: boolean;
     clientSecret: string | null;
@@ -383,7 +385,11 @@ export default function OrderDetailsPage() {
                   { n: 4, label: tr('Admin Refunded', 'অ্যাডমিন রিফান্ড') },
                 ];
                 return (
-                  <div className="rounded-[22px] border border-[#F2B142]/45 bg-[#FFF9EB]/80 p-5 shadow-[var(--shadow-card)] dark:border-[#F2B142]/30 dark:bg-[#2B200B]/55 sm:p-6">
+                  <div
+                    id="return"
+                    data-highlight-id="return"
+                    className={`rounded-[22px] border border-[#F2B142]/45 bg-[#FFF9EB]/80 p-5 shadow-[var(--shadow-card)] dark:border-[#F2B142]/30 dark:bg-[#2B200B]/55 sm:p-6 ${highlightSection === 'return' ? 'notif-highlight' : ''}`}
+                  >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-sm font-extrabold uppercase tracking-wider text-[#6B4300] dark:text-[#FCE096]">
                         {tr('Return & Refund Progress', 'রিটার্ন ও রিফান্ড ধাপসমূহ')}
@@ -522,7 +528,11 @@ export default function OrderDetailsPage() {
 
             {/* Review Section (Only once delivered) */}
             {isBuyer && order.status === 'delivered' && (
-              <div id="review" className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
+              <div
+                id="review"
+                data-highlight-id="review"
+                className={`rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] sm:p-6 ${highlightSection === 'review' ? 'notif-highlight' : ''}`}
+              >
                 <h3 className="text-base font-extrabold text-[var(--ink)]">Seller Review</h3>
                 {data?.review ? (
                   <div className="mt-3 rounded-xl bg-[var(--surface-soft)] p-4">

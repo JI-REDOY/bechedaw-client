@@ -12,6 +12,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
 import { API_BASE_URL, getStoredJwt } from '@/lib/auth-client';
 import { useLanguage } from '@/components/providers/LanguageProvider';
+import { useHighlightParam } from '@/hooks/useHighlightParam';
 import type { Order } from '@/types';
 
 export default function AdminOrdersPage() {
@@ -26,6 +27,7 @@ export default function AdminOrdersPage() {
   const [refundTarget, setRefundTarget] = useState<Order | null>(null);
   const [posOrderId, setPosOrderId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const highlightId = useHighlightParam(!loading && orders.length > 0);
 
   const loadOrders = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -181,7 +183,11 @@ export default function AdminOrdersPage() {
                 const buyer = typeof o.buyerId === 'object' ? o.buyerId : null;
                 const seller = typeof o.sellerId === 'object' ? o.sellerId : null;
                 return (
-                  <div key={o._id} className="space-y-2.5 p-4">
+                  <div
+                    key={o._id}
+                    data-highlight-id={o._id}
+                    className={`space-y-2.5 p-4 transition-colors ${highlightId === o._id ? 'notif-highlight' : ''}`}
+                  >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="line-clamp-2 text-sm font-bold text-[var(--ink)]">
@@ -274,7 +280,11 @@ export default function AdminOrdersPage() {
                   const buyer = typeof o.buyerId === 'object' ? o.buyerId : null;
                   const seller = typeof o.sellerId === 'object' ? o.sellerId : null;
                   return (
-                    <tr key={o._id} className="hover:bg-[var(--surface-soft)]">
+                    <tr
+                      key={o._id}
+                      data-highlight-id={o._id}
+                      className={`hover:bg-[var(--surface-soft)] transition-colors ${highlightId === o._id ? 'notif-highlight' : ''}`}
+                    >
                       <td className="px-4 py-3.5">
                         <div className="max-w-[230px] truncate font-bold text-[var(--ink)]">
                           {o.listingSnapshot?.title}

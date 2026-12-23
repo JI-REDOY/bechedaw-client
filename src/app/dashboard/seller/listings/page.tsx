@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
 import { useLanguage } from '@/components/providers/LanguageProvider';
+import { useHighlightParam } from '@/hooks/useHighlightParam';
 import { formatDateLocale, toBanglaDigits } from '@/lib/i18n';
 import type { Listing } from '@/types';
 
@@ -21,6 +22,7 @@ export default function SellerListingsPage() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [promotingId, setPromotingId] = useState<string | null>(null);
+  const highlightId = useHighlightParam(!loading && listings.length > 0);
 
   const loadListings = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -100,7 +102,11 @@ export default function SellerListingsPage() {
               {/* Mobile Cards */}
               <div className="divide-y divide-[var(--border-soft)] md:hidden">
                 {listings.map((item) => (
-                  <div key={item._id} className="space-y-3 p-4">
+                  <div
+                    key={item._id}
+                    data-highlight-id={item._id}
+                    className={`space-y-3 p-4 transition-colors ${highlightId === item._id ? 'notif-highlight' : ''}`}
+                  >
                     <div className="flex items-start gap-3">
                       <img
                         src={item.images[0]}
@@ -177,7 +183,11 @@ export default function SellerListingsPage() {
                 </thead>
                 <tbody className="divide-y divide-[var(--border-soft)]">
                   {listings.map((item) => (
-                    <tr key={item._id} className="hover:bg-[var(--surface-soft)]">
+                    <tr
+                      key={item._id}
+                      data-highlight-id={item._id}
+                      className={`hover:bg-[var(--surface-soft)] transition-colors ${highlightId === item._id ? 'notif-highlight' : ''}`}
+                    >
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-3">
                           <img

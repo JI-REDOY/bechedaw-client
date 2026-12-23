@@ -26,6 +26,7 @@ import { useAuth } from '@/components/providers/AuthProvider';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { apiFetch } from '@/lib/api';
 import { getStoredJwt } from '@/lib/auth-client';
+import { useHighlightParam } from '@/hooks/useHighlightParam';
 import type { ContactMessage, NewsletterSubscriber } from '@/types';
 
 const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:5000';
@@ -89,6 +90,14 @@ export default function AdminSupportInboxPage() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const highlightTicketId = useHighlightParam(!loading && tickets.length > 0, ['ticket', 'highlight']);
+
+  useEffect(() => {
+    if (highlightTicketId && tickets.some((t) => t._id === highlightTicketId)) {
+      setSelectedId(highlightTicketId);
+      setMobileShowDetail(true);
+    }
+  }, [highlightTicketId, tickets]);
 
   const loadTickets = useCallback(async () => {
     setLoading(true);
@@ -650,14 +659,17 @@ export default function AdminSupportInboxPage() {
                     <button
                       key={t._id}
                       type="button"
+                      data-highlight-id={t._id}
                       onClick={() => {
                         setSelectedId(t._id);
                         setMobileShowDetail(true);
                       }}
                       className={`flex w-full cursor-pointer flex-col gap-1.5 px-4 py-3.5 text-left transition ${
-                        active
-                          ? 'bg-[var(--brand-soft)]/60'
-                          : 'hover:bg-[var(--surface-soft)]'
+                        highlightTicketId === t._id
+                          ? 'notif-highlight'
+                          : active
+                            ? 'bg-[var(--brand-soft)]/60'
+                            : 'hover:bg-[var(--surface-soft)]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">

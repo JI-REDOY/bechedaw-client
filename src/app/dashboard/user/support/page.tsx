@@ -6,6 +6,7 @@ import { CheckCircle2, Clock, Inbox, LifeBuoy, Loader2, MessageSquarePlus } from
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { Button } from '@/components/ui/Button';
 import { useLanguage } from '@/components/providers/LanguageProvider';
+import { useHighlightParam } from '@/hooks/useHighlightParam';
 import { apiFetch } from '@/lib/api';
 import type { ContactMessage } from '@/types';
 
@@ -38,6 +39,7 @@ export default function UserSupportPage() {
   const { lang, tr } = useLanguage();
   const [tickets, setTickets] = useState<ContactMessage[]>([]);
   const [loading, setLoading] = useState(true);
+  const highlightId = useHighlightParam(!loading && tickets.length > 0, ['ticket', 'highlight']);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -120,7 +122,8 @@ export default function UserSupportPage() {
             return (
               <div
                 key={t._id}
-                className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)]"
+                data-highlight-id={t._id}
+                className={`rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] transition-colors ${highlightId === t._id ? 'notif-highlight' : ''}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">

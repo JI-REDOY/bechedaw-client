@@ -30,6 +30,7 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
 import { useLanguage } from '@/components/providers/LanguageProvider';
+import { useHighlightParam } from '@/hooks/useHighlightParam';
 import { formatDateLocale } from '@/lib/i18n';
 import type { User } from '@/types';
 
@@ -50,6 +51,13 @@ function AdminUsersInner() {
   const [detailUserId, setDetailUserId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const highlightId = useHighlightParam(!loading && verifications.length > 0);
+
+  useEffect(() => {
+    if (searchParams.get('tab') === 'verifications') {
+      setTab('verifications');
+    }
+  }, [searchParams]);
 
   const loadData = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -225,7 +233,11 @@ function AdminUsersInner() {
               {/* Mobile Cards — NID Requests */}
               <div className="divide-y divide-[var(--border-soft)] md:hidden">
                 {verifications.map((v) => (
-                  <div key={v._id} className="space-y-2.5 p-4">
+                  <div
+                    key={v._id}
+                    data-highlight-id={v._id}
+                    className={`space-y-2.5 p-4 transition-colors ${highlightId === v._id ? 'notif-highlight' : ''}`}
+                  >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <Link
@@ -309,7 +321,11 @@ function AdminUsersInner() {
                 </thead>
                 <tbody className="divide-y divide-[var(--border-soft)]">
                   {verifications.map((v) => (
-                    <tr key={v._id} className="hover:bg-[var(--surface-soft)]">
+                    <tr
+                      key={v._id}
+                      data-highlight-id={v._id}
+                      className={`hover:bg-[var(--surface-soft)] transition-colors ${highlightId === v._id ? 'notif-highlight' : ''}`}
+                    >
                       <td className="px-4 py-3.5">
                         <Link
                           href={`/users/${v._id}`}
