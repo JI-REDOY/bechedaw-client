@@ -132,6 +132,15 @@ export default function SellerSalesPage() {
                       <div className="flex flex-wrap gap-1.5">
                         <StatusBadge status={order.paymentStatus} />
                         <StatusBadge status={order.status} />
+                        {order.refundRequested && (
+                          <span className="rounded-full border border-[#F2B142]/60 bg-[#FFF6E0] px-2 py-0.5 text-[10px] font-extrabold text-[#6B4300] dark:bg-[#312510] dark:text-[#FCE096]">
+                            {order.returnStage === 'return_received'
+                              ? tr('Admin Refund Pending', 'অ্যাডমিন রিফান্ড অপেক্ষায়')
+                              : order.returnStage === 'return_shipped'
+                                ? tr('Return Shipped — Confirm', 'রিটার্ন আসছে — কনফার্ম করুন')
+                                : tr('Return Requested', 'রিটার্ন আবেদন')}
+                          </span>
+                        )}
                       </div>
                       <div className="flex flex-wrap gap-1.5 pt-0.5">
                         <Link href={`/dashboard/user/orders/${order._id}`} className="flex-1 min-w-[88px]">
@@ -225,7 +234,18 @@ export default function SellerSalesPage() {
                           <StatusBadge status={order.paymentStatus} />
                         </td>
                         <td className="px-4 py-3.5">
-                          <StatusBadge status={order.status} />
+                          <div className="flex flex-col items-start gap-1">
+                            <StatusBadge status={order.status} />
+                            {order.refundRequested && (
+                              <span className="rounded-full border border-[#F2B142]/60 bg-[#FFF6E0] px-2 py-0.5 text-[10px] font-extrabold text-[#6B4300] dark:bg-[#312510] dark:text-[#FCE096]">
+                                {order.returnStage === 'return_received'
+                                  ? tr('Admin Refund Pending', 'অ্যাডমিন রিফান্ড অপেক্ষায়')
+                                  : order.returnStage === 'return_shipped'
+                                    ? tr('Return Shipped', 'রিটার্ন আসছে')
+                                    : tr('Return Requested', 'রিটার্ন আবেদন')}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="px-4 py-3.5">
                           <div className="flex justify-end gap-1.5">

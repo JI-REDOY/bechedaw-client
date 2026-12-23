@@ -92,6 +92,11 @@ export interface Order {
   timeline: { status: string; note: string; at: string }[];
   refundRequested?: boolean;
   refundReason?: string;
+  returnStage?: 'none' | 'requested' | 'return_shipped' | 'return_received' | 'completed';
+  returnTrackingNote?: string;
+  returnShippedAt?: string | null;
+  returnReceivedAt?: string | null;
+  sellerApprovedRefundAt?: string | null;
   refundedAt?: string | null;
   refundTransactionId?: string;
   hasReviewed?: boolean;

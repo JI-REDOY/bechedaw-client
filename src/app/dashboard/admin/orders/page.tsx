@@ -190,8 +190,19 @@ export default function AdminOrdersPage() {
                         <div className="font-mono text-[11px] text-[var(--muted)]">
                           #{o._id.slice(-8).toUpperCase()}
                           {o.refundRequested && (
-                            <span className="ml-2 font-sans font-bold text-[#D92D20] dark:text-[#FCA5A5]">
-                              • Refund Requested
+                            <span
+                              className={`ml-2 font-sans font-bold ${
+                                o.returnStage === 'return_received'
+                                  ? 'text-[#0D4B3F] dark:text-[#5CE0C1]'
+                                  : 'text-[#B45309] dark:text-[#FCD34D]'
+                              }`}
+                            >
+                              •{' '}
+                              {o.returnStage === 'return_received'
+                                ? 'Seller Confirmed — Ready to Refund'
+                                : o.returnStage === 'return_shipped'
+                                  ? 'Return Shipped by Buyer'
+                                  : 'Return Requested (Wait Buyer Ship)'}
                             </span>
                           )}
                         </div>
@@ -271,8 +282,19 @@ export default function AdminOrdersPage() {
                         <div className="font-mono text-[11px] text-[var(--muted)]">
                           #{o._id.slice(-8).toUpperCase()}
                           {o.refundRequested && (
-                            <span className="ml-2 font-sans font-bold text-[#D92D20] dark:text-[#FCA5A5]">
-                              • Refund Requested
+                            <span
+                              className={`ml-2 font-sans font-bold ${
+                                o.returnStage === 'return_received'
+                                  ? 'text-[#0D4B3F] dark:text-[#5CE0C1]'
+                                  : 'text-[#B45309] dark:text-[#FCD34D]'
+                              }`}
+                            >
+                              •{' '}
+                              {o.returnStage === 'return_received'
+                                ? 'Seller Confirmed — Ready to Refund'
+                                : o.returnStage === 'return_shipped'
+                                  ? 'Return Shipped by Buyer'
+                                  : 'Return Requested (Wait Buyer Ship)'}
                             </span>
                           )}
                         </div>

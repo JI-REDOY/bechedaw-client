@@ -34,6 +34,10 @@ export default function OrderDetailsPage() {
   const [submittingReview, setSubmittingReview] = useState(false);
   const [openingPayment, setOpeningPayment] = useState(false);
   const [posOpen, setPosOpen] = useState(false);
+  const [returnModalOpen, setReturnModalOpen] = useState(false);
+  const [returnReason, setReturnReason] = useState('');
+  const [trackingNote, setTrackingNote] = useState('');
+  const [returnBusy, setReturnBusy] = useState(false);
   const [stripeModal, setStripeModal] = useState<{
     open: boolean;
     clientSecret: string | null;
@@ -78,17 +82,94 @@ export default function OrderDetailsPage() {
     }
   };
 
-  const handleRequestRefund = async () => {
+  const handleSubmitRefundRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!data?.order) return;
+    setReturnBusy(true);
     try {
-      await apiFetch(`/orders/${data.order._id}/refund-request`, {
+      const res = await apiFetch<{ message?: string }>(`/orders/${data.order._id}/refund-request`, {
         method: 'POST',
-        body: JSON.stringify({ reason: 'Buyer requested refund review from Order Details' }),
+        body: JSON.stringify({
+          reason:
+            returnReason.trim() ||
+            (data.order.status === 'delivered'
+              ? 'Buyer requested return & refund after delivery.'
+              : 'Buyer requested refund review before delivery.'),
+        }),
       });
-      toast.success('Refund request sent to platform administrators.');
+      toast.success(res.message || tr('Return request submitted.', 'রিটার্ন আবেদন পাঠানো হয়েছে।'));
+      setReturnModalOpen(false);
+      setReturnReason('');
       void loadOrder();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to request refund');
+    } finally {
+      setReturnBusy(false);
+    }
+  };
+
+  const handleShipReturn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!data?.order) return;
+    setReturnBusy(true);
+    try {
+      const res = await apiFetch<{ message?: string }>(`/orders/${data.order._id}/return-ship`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          trackingNote:
+            trackingNote.trim() || 'Item shipped back to seller by buyer.',
+        }),
+      });
+      toast.success(res.message || tr('Return marked as shipped!', 'রিটার্ন পাঠানো হয়েছে!'));
+      setTrackingNote('');
+      void loadOrder();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not update return shipment');
+    } finally {
+      setReturnBusy(false);
+    }
+  };
+
+  const handleSellerConfirmReturn = async () => {
+    if (!data?.order) return;
+    setReturnBusy(true);
+    try {
+      const res = await apiFetch<{ message?: string }>(`/orders/${data.order._id}/return-confirm`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          note: 'Seller received returned item and requested admin to issue refund.',
+        }),
+      });
+      toast.success(
+        res.message ||
+          tr('Confirmed! Refund request sent to Admin.', 'কনফার্ম হয়েছে! অ্যাডমিনকে রিফান্ড অনুরোধ পাঠানো হয়েছে।'),
+      );
+      void loadOrder();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not confirm return');
+    } finally {
+      setReturnBusy(false);
+    }
+  };
+
+  const handleAdminRefundNow = async () => {
+    if (!data?.order) return;
+    setReturnBusy(true);
+    try {
+      await apiFetch(`/orders/admin/${data.order._id}/refund`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          reason: data.order.refundReason || 'Refund approved by platform administrator.',
+        }),
+      });
+      toast.success(
+        tr('Refund issued! Refund PDF & POS receipt ready.', 'রিফান্ড সম্পন্ন! PDF ও POS রসিদ তৈরি।'),
+      );
+      void loadOrder();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Refund failed');
+    } finally {
+      setReturnBusy(false);
     }
   };
 
@@ -268,13 +349,157 @@ export default function OrderDetailsPage() {
                     order.paymentStatus === 'paid' &&
                     !['refunded', 'cancelled'].includes(order.status) &&
                     !order.refundRequested && (
-                      <Button variant="dangerOutline" size="sm" onClick={handleRequestRefund}>
-                        <RotateCcw className="h-3.5 w-3.5" /> Request Refund
+                      <Button
+                        variant="dangerOutline"
+                        size="sm"
+                        onClick={() => setReturnModalOpen(true)}
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />{' '}
+                        {order.status === 'delivered'
+                          ? tr('Request Return', 'রিটার্ন ও রিফান্ড')
+                          : tr('Request Refund', 'রিফান্ড চান')}
                       </Button>
                     )}
                 </div>
               </div>
             </div>
+
+            {/* 4-Step Return & Refund Workflow Card */}
+            {(order.refundRequested || (order.returnStage && order.returnStage !== 'none')) &&
+              order.status !== 'refunded' && (() => {
+                const stage = order.returnStage || 'requested';
+                const stageIdx =
+                  stage === 'completed'
+                    ? 4
+                    : stage === 'return_received'
+                      ? 3
+                      : stage === 'return_shipped'
+                        ? 2
+                        : 1;
+                const steps = [
+                  { n: 1, label: tr('Return Requested', 'রিটার্ন আবেদন') },
+                  { n: 2, label: tr('Buyer Shipped Back', 'ক্রেতা ফেরত পাঠিয়েছে') },
+                  { n: 3, label: tr('Seller Confirmed → Admin', 'সেলার গ্রহণ → অ্যাডমিন') },
+                  { n: 4, label: tr('Admin Refunded', 'অ্যাডমিন রিফান্ড') },
+                ];
+                return (
+                  <div className="rounded-[22px] border border-[#F2B142]/45 bg-[#FFF9EB]/80 p-5 shadow-[var(--shadow-card)] dark:border-[#F2B142]/30 dark:bg-[#2B200B]/55 sm:p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-extrabold uppercase tracking-wider text-[#6B4300] dark:text-[#FCE096]">
+                        {tr('Return & Refund Progress', 'রিটার্ন ও রিফান্ড ধাপসমূহ')}
+                      </h3>
+                      <span className="rounded-full bg-[#F2B142]/30 px-2.5 py-0.5 text-[10.5px] font-bold text-[#6B4300] dark:text-[#FCE096]">
+                        {stage === 'requested'
+                          ? tr('Waiting for buyer return shipment', 'ক্রেতার রিটার্ন পাঠানোর অপেক্ষায়')
+                          : stage === 'return_shipped'
+                            ? tr('Waiting for seller receipt confirmation', 'সেলারের গ্রহণের অপেক্ষায়')
+                            : tr('Ready for admin refund', 'অ্যাডমিন রিফান্ডের অপেক্ষায়')}
+                      </span>
+                    </div>
+
+                    {order.refundReason && (
+                      <p className="mt-2 text-xs font-medium text-[#5B4514] dark:text-[#F6CA70]">
+                        <strong>{tr('Reason:', 'কারণ:')}</strong> {order.refundReason}
+                      </p>
+                    )}
+
+                    <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {steps.map((s) => {
+                        const done = s.n <= stageIdx;
+                        return (
+                          <div
+                            key={s.n}
+                            className={`rounded-xl border px-3 py-2 text-[11px] font-bold ${
+                              done
+                                ? 'border-[#0D4B3F]/30 bg-[#E6F2EE] text-[#0D4B3F] dark:border-[#32C2A2]/35 dark:bg-[#13332B] dark:text-[#5CE0C1]'
+                                : 'border-[#0D4B3F]/10 bg-white/60 text-[var(--muted)] dark:border-white/10 dark:bg-white/5'
+                            }`}
+                          >
+                            <span className="mr-1 font-extrabold">{s.n}.</span>
+                            {s.label}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {order.returnTrackingNote && (
+                      <div className="mt-3 rounded-xl border border-[#0D4B3F]/12 bg-white/75 px-3.5 py-2 text-xs text-[var(--ink)] dark:border-white/10 dark:bg-white/5">
+                        <strong>{tr('Return Courier / Note:', 'রিটার্ন কুরিয়ার / নোট:')}</strong>{' '}
+                        {order.returnTrackingNote}
+                      </div>
+                    )}
+
+                    {/* Buyer Action: Ship Return Item */}
+                    {isBuyer && stage === 'requested' && (
+                      <form onSubmit={handleShipReturn} className="mt-4 flex flex-col gap-2 sm:flex-row">
+                        <input
+                          type="text"
+                          value={trackingNote}
+                          onChange={(e) => setTrackingNote(e.target.value)}
+                          placeholder={tr(
+                            'Courier name / tracking ID or handover note...',
+                            'কুরিয়ারের নাম / ট্র্যাকিং আইডি বা হ্যান্ডওভার নোট...',
+                          )}
+                          className="h-9 flex-1 rounded-full border border-[#0D4B3F]/20 bg-white px-4 text-xs text-[#102521] focus:border-[#0D4B3F] focus:outline-none dark:border-white/15 dark:bg-[#101D19] dark:text-white"
+                        />
+                        <Button type="submit" size="sm" disabled={returnBusy}>
+                          {returnBusy
+                            ? tr('Updating...', 'হচ্ছে...')
+                            : tr('I Shipped Item Back', 'পণ্য ফেরত পাঠিয়েছি')}
+                        </Button>
+                      </form>
+                    )}
+
+                    {/* Seller Action: Confirm Received & Request Admin Refund */}
+                    {isSellerViewer &&
+                      !isBuyer &&
+                      (stage === 'return_shipped' || stage === 'requested') && (
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-medium text-[#5B4514] dark:text-[#F6CA70]">
+                            {tr(
+                              'Confirm only after you receive & inspect the returned item.',
+                              'পণ্য হাতে পেয়ে যাচাই করার পরেই কনফার্ম করুন।',
+                            )}
+                          </span>
+                          <Button size="sm" disabled={returnBusy} onClick={handleSellerConfirmReturn}>
+                            <CheckCircle2 className="h-3.5 w-3.5" />{' '}
+                            {returnBusy
+                              ? tr('Sending...', 'পাঠানো হচ্ছে...')
+                              : tr('Received Back — Request Admin Refund', 'পণ্য পেয়েছি — অ্যাডমিনকে রিফান্ড দিন')}
+                          </Button>
+                        </div>
+                      )}
+
+                    {/* Admin Action: Issue Refund directly */}
+                    {user?.role === 'admin' && (
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-[#5B4514] dark:text-[#F6CA70]">
+                          {stage === 'return_received'
+                            ? tr(
+                                'Seller confirmed receipt. Ready to issue refund & generate Refund PDF/POS.',
+                                'সেলার পণ্য পেয়েছে। এখন রিফান্ড দিয়ে Refund PDF ও POS তৈরি করতে পারেন।',
+                              )
+                            : tr(
+                                'Admin can override and resolve dispute refund anytime.',
+                                'প্রয়োজনে অ্যাডমিন যেকোনো সময় ডিসপিউট রিফান্ড করতে পারবেন।',
+                              )}
+                        </span>
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          disabled={returnBusy}
+                          onClick={handleAdminRefundNow}
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />{' '}
+                          {returnBusy
+                            ? tr('Refunding...', 'রিফান্ড হচ্ছে...')
+                            : tr('Issue Refund Now', 'এখনই রিফান্ড দিন')}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
             {/* Order Timeline */}
             <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] sm:p-6">
@@ -301,8 +526,18 @@ export default function OrderDetailsPage() {
                 <h3 className="text-base font-extrabold text-[var(--ink)]">Seller Review</h3>
                 {data?.review ? (
                   <div className="mt-3 rounded-xl bg-[var(--surface-soft)] p-4">
-                    <div className="text-sm font-bold text-[var(--accent)]">
-                      {'★'.repeat(data.review.rating)} ({data.review.rating}/5)
+                    <div className="flex items-center gap-1.5 text-sm font-bold text-[#6B4300] dark:text-[#F6CA70]">
+                      <div className="flex items-center gap-0.5 text-[#F2B142]">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star
+                            key={i}
+                            className={`h-4 w-4 ${
+                              i < data.review!.rating ? 'fill-current' : 'opacity-25'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span>({data.review.rating}/5)</span>
                     </div>
                     <p className="mt-1 text-sm text-[var(--ink)]">{data.review.comment}</p>
                     <p className="mt-2 text-xs text-[var(--muted)]">
@@ -448,6 +683,66 @@ export default function OrderDetailsPage() {
           }}
           onClose={() => setPosOpen(false)}
         />
+      )}
+
+      {/* Return / Refund Request Modal */}
+      {returnModalOpen && order && (
+        <div
+          onClick={() => setReturnModalOpen(false)}
+          className="fixed inset-0 z-[95] flex items-center justify-center bg-[#06110E]/60 p-4 backdrop-blur-sm"
+        >
+          <form
+            onSubmit={handleSubmitRefundRequest}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-[22px] border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-float)]"
+          >
+            <h3 className="font-display text-lg font-extrabold text-[var(--ink)]">
+              {order.status === 'delivered'
+                ? tr('Request Return & Refund', 'রিটার্ন ও রিফান্ড আবেদন')
+                : tr('Request Refund', 'রিফান্ড আবেদন')}
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--muted)]">
+              {order.status === 'delivered'
+                ? tr(
+                    'Since this order is already delivered: 1) Submit your reason, 2) Ship the item back to the seller with tracking note, 3) Once the seller confirms receipt, they request Admin to refund your payment.',
+                    'পণ্য ডেলিভার হয়ে যাওয়ায়: ১) কারণ লিখুন, ২) ট্র্যাকিং নোটসহ পণ্য সেলারের কাছে ফেরত পাঠান, ৩) সেলার পণ্য পেয়ে কনফার্ম করলে অ্যাডমিন আপনার টাকা রিফান্ড করবেন।',
+                  )
+                : tr(
+                    'Your order has not been delivered yet, so this request goes directly to Admin for review.',
+                    'পণ্য এখনো ডেলিভার হয়নি, তাই এই অনুরোধ সরাসরি অ্যাডমিনের কাছে যাবে।',
+                  )}
+            </p>
+            <textarea
+              required
+              minLength={5}
+              rows={3}
+              value={returnReason}
+              onChange={(e) => setReturnReason(e.target.value)}
+              placeholder={tr(
+                'Explain the issue (e.g. item damaged, wrong model, defective)...',
+                'সমস্যাটি লিখুন (যেমন: পণ্য নষ্ট, ভুল মডেল, ত্রুটি)...',
+              )}
+              className="mt-4 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] p-3 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
+            />
+            <div className="mt-5 flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={returnBusy}
+                onClick={() => setReturnModalOpen(false)}
+              >
+                {tr('Cancel', 'বাতিল')}
+              </Button>
+              <Button type="submit" variant="danger" disabled={returnBusy}>
+                {returnBusy
+                  ? tr('Submitting...', 'পাঠানো হচ্ছে...')
+                  : order.status === 'delivered'
+                    ? tr('Submit Return Request', 'রিটার্ন আবেদন জমা দিন')
+                    : tr('Submit Refund Request', 'রিফান্ড আবেদন জমা দিন')}
+              </Button>
+            </div>
+          </form>
+        </div>
       )}
     </DashboardShell>
   );
