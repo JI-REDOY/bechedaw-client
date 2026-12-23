@@ -578,7 +578,10 @@ export function Navbar() {
               </div>
             </form>
 
-            <nav className="space-y-1">
+            <nav
+              aria-label="Mobile navigation"
+              className="mx-auto flex w-full items-center justify-between gap-0.5 overflow-x-auto rounded-full border border-[#0D4B3F]/12 bg-[var(--surface-soft)] p-1 shadow-[0_2px_10px_rgba(13,75,63,0.06)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-white/12"
+            >
               {NAV_ITEMS.map((item) => {
                 const active =
                   item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
@@ -588,10 +591,10 @@ export function Navbar() {
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
                     className={cn(
-                      'block rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors',
+                      'shrink-0 whitespace-nowrap rounded-full px-2 py-2 text-center text-[11px] font-bold transition-all min-[390px]:px-2.5 min-[390px]:text-[11.5px] min-[420px]:flex-1 min-[420px]:px-3 min-[420px]:text-[12.5px]',
                       active
-                        ? 'bg-[var(--brand)] text-[var(--brand-ink)]'
-                        : 'text-[var(--ink)] hover:bg-[var(--surface-soft)]',
+                        ? 'bg-[var(--brand)] text-[var(--brand-ink)] shadow-sm'
+                        : 'text-[var(--muted)] hover:bg-[var(--surface)]/70 hover:text-[var(--ink)]',
                     )}
                   >
                     {t(item.labelKey)}
