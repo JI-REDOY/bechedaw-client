@@ -19,6 +19,9 @@ import { ListingCard } from '@/components/listings/ListingCard';
 import { ListingCardSkeleton } from '@/components/ui/Skeleton';
 import { CommunityReviews } from '@/components/home/CommunityReviews';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
+import { BudgetConditionSection } from '@/components/home/BudgetConditionSection';
+import { CityBrowseSection } from '@/components/home/CityBrowseSection';
+import { SafeTradeFaqSection } from '@/components/home/SafeTradeFaqSection';
 import { FALLBACK_HERO } from '@/components/home/HeroMosaic';
 import { HeroWheel } from '@/components/home/HeroWheel';
 import { BrandMarquee } from '@/components/home/BrandMarquee';
@@ -43,7 +46,7 @@ const TRENDING_CHIPS = [
   { val: 'Books', en: 'Books', bn: 'বই' },
 ];
 
-type FeedTab = 'featured' | 'drops' | 'newest';
+type FeedTab = 'featured' | 'drops' | 'popular' | 'newest';
 type StepTab = 'buyers' | 'sellers';
 
 export default function HomePage() {
@@ -139,6 +142,11 @@ export default function HomePage() {
         (item) => item.previousPrice && item.previousPrice > item.price,
       );
       return (drops.length > 0 ? drops : allListings).slice(0, 8);
+    }
+    if (feedTab === 'popular') {
+      return [...allListings]
+        .sort((a, b) => (b.views || 0) - (a.views || 0))
+        .slice(0, 8);
     }
     return allListings.slice(0, 8);
   }, [feedTab, featured, allListings]);
@@ -243,11 +251,21 @@ export default function HomePage() {
         <div className="mx-auto max-w-[1260px] px-4 sm:px-6 lg:px-8">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
             <div>
-              <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--brand-text)]">
+              <div className="mb-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-[#C2D9D0] bg-[#E6F2EE] px-2.5 py-0.5 text-[9.5px] font-extrabold uppercase tracking-[0.11em] text-[#0D4B3F] dark:border-[#32C2A2]/25 dark:bg-[#19302A] dark:text-[#5CE0C1] sm:px-3 sm:py-1 sm:text-[10.5px]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#F2B142]" />
                 {t('featKicker')}
               </div>
-              <h2 className="font-display text-[23px] font-extrabold tracking-[-0.03em] text-[var(--ink)] sm:text-[30px]">
-                {t('featTitle')}
+              <h2 className="font-display text-[23px] font-extrabold tracking-[-0.03em] text-[var(--ink)] sm:text-[31px]">
+                {lang === 'bn' ? (
+                  t('featTitle')
+                ) : (
+                  <>
+                    Featured{' '}
+                    <span className="font-serif font-semibold italic text-[#136656] dark:text-[#46D2B2]">
+                      listings
+                    </span>
+                  </>
+                )}
               </h2>
             </div>
 
@@ -257,6 +275,7 @@ export default function HomePage() {
                   [
                     { key: 'featured', label: t('featTabFeatured') },
                     { key: 'drops', label: t('featTabDrops') },
+                    { key: 'popular', label: lang === 'bn' ? 'জনপ্রিয়' : 'Most Viewed' },
                     { key: 'newest', label: t('featTabNewest') },
                   ] as const
                 ).map((tab) => (
@@ -322,6 +341,12 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* 3.5 SHOP BY BUDGET & CONDITION GRADING GUIDE */}
+      <BudgetConditionSection listings={heroPool} loading={loading} />
+
+      {/* 3.6 SHOP BY CITY — LOCAL PICKUP HUBS */}
+      <CityBrowseSection listings={heroPool} loading={loading} />
+
       {/* 4. V8 UNIFIED ARCHITECTURAL SPLIT SHOWCASE (SIMPLE AS THAT + WHY BECHEDAW.COM + AI THUMBNAIL) */}
       <section className="site-aura-surface bg-[var(--band)] py-10 sm:py-14">
         <div className="mx-auto max-w-[1260px] px-4 sm:px-6 lg:px-8">
@@ -330,12 +355,21 @@ export default function HomePage() {
             <div className="flex flex-col bg-[var(--surface)] px-5 pb-5 pt-6 sm:px-[38px] sm:pb-7 sm:pt-9">
               <div className="mb-5 flex flex-col items-start justify-between gap-3 sm:mb-6 sm:flex-row">
                 <div>
-                  <div className="mb-1.5 inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--brand-text)]">
-                    <span className="h-[7px] w-[7px] rounded-full bg-[var(--honey)] shadow-[0_0_0_3px_var(--honey-soft)]" />
+                  <div className="mb-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-[#C2D9D0] bg-[#E6F2EE] px-2.5 py-0.5 text-[9.5px] font-extrabold uppercase tracking-[0.11em] text-[#0D4B3F] dark:border-[#32C2A2]/25 dark:bg-[#19302A] dark:text-[#5CE0C1] sm:px-3 sm:py-1 sm:text-[10px]">
+                    <span className="h-[6px] w-[6px] rounded-full bg-[var(--honey)]" />
                     {t('simpleKicker')}
                   </div>
                   <h2 className="font-display text-[21px] font-extrabold leading-tight tracking-[-0.03em] text-[var(--ink)] sm:text-[27px]">
-                    {t('simpleTitle')}
+                    {lang === 'bn' ? (
+                      t('simpleTitle')
+                    ) : (
+                      <>
+                        Good deals, four calm{' '}
+                        <span className="font-serif font-semibold italic text-[#136656] dark:text-[#46D2B2]">
+                          steps.
+                        </span>
+                      </>
+                    )}
                   </h2>
                 </div>
 
@@ -415,12 +449,21 @@ export default function HomePage() {
             {/* RIGHT PANEL: DEEP FOREST LEDGER + V8 AI DOCK WITH ROUNDED-SQUARE THUMBNAIL */}
             <div className="panel-forest flex flex-col px-5 pb-5 pt-6 text-[#EEF5F2] sm:px-[34px] sm:pb-7 sm:pt-9">
               <div>
-                <div className="mb-1.5 inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[#F5C76A]">
-                  <span className="h-[7px] w-[7px] rounded-full bg-[#F2B142]" />
+                <div className="mb-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-[#F2B142]/30 bg-[#F2B142]/12 px-2.5 py-0.5 text-[9.5px] font-extrabold uppercase tracking-[0.11em] text-[#F6CA70] sm:px-3 sm:py-1 sm:text-[10px]">
+                  <span className="h-[6px] w-[6px] rounded-full bg-[#F2B142]" />
                   {t('whyKicker')}
                 </div>
-                <h3 className="font-display mb-4 text-[20px] font-extrabold leading-tight tracking-[-0.02em] text-white sm:mb-[18px] sm:text-[24px]">
-                  {t('whyTitle')}
+                <h3 className="font-display mb-4 text-[20px] font-extrabold leading-tight tracking-[-0.02em] text-white sm:mb-[18px] sm:text-[25px]">
+                  {lang === 'bn' ? (
+                    t('whyTitle')
+                  ) : (
+                    <>
+                      Built for trust, not{' '}
+                      <span className="font-serif font-semibold italic text-[#5CE0C1]">
+                        guesswork.
+                      </span>
+                    </>
+                  )}
                 </h3>
               </div>
 
@@ -490,26 +533,52 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5. TESTIMONIALS + SELLER CTA */}
-      <section className="site-aura-surface bg-[var(--bg)] py-10 sm:py-14">
+      {/* 5. TESTIMONIALS */}
+      <section className="site-aura-surface bg-[var(--bg)] py-10 sm:py-12">
         <div className="mx-auto max-w-[1260px] px-4 sm:px-6 lg:px-8">
           <CommunityReviews
             reviews={testimonials}
             totalCount={testimonialsMeta.total}
             avgRating={testimonialsMeta.avgRating}
           />
+        </div>
+      </section>
 
-          {/* Seller CTA Bar */}
-          <div className="panel-forest relative overflow-hidden rounded-[24px] px-6 py-8 text-white shadow-[var(--shadow-frame)] sm:px-10 sm:py-9">
+      {/* 5.5 SAFE TRADE ESSENTIALS & FAQ ACCORDION */}
+      <SafeTradeFaqSection />
+
+      {/* 6. SELLER CTA */}
+      <section className="site-aura-surface bg-[var(--bg)] py-10 sm:py-12">
+        <div className="mx-auto max-w-[1260px] px-4 sm:px-6 lg:px-8">
+          {/* Seller CTA Bar — signature diagonal forest texture + orbital radar arcs */}
+          <div className="relative overflow-hidden rounded-[26px] border border-[#32C2A2]/25 bg-[repeating-linear-gradient(-45deg,transparent_0_12px,rgba(255,255,255,0.022)_12px_13px),linear-gradient(155deg,#103A30_0%,#061F19_100%)] px-6 py-8 text-white shadow-[0_24px_50px_-22px_rgba(13,75,63,0.52)] sm:px-10 sm:py-10">
             <div className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-[#32C2A2]/18 blur-3xl" />
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 220 220"
+              className="pointer-events-none absolute -bottom-16 -right-8 h-56 w-56 opacity-20"
+              fill="none"
+            >
+              <circle cx="110" cy="110" r="54" stroke="#5CE0C1" strokeDasharray="4 5" />
+              <circle cx="110" cy="110" r="88" stroke="#F2B142" strokeOpacity="0.7" />
+            </svg>
             <div className="relative z-10 flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-center">
               <div className="max-w-xl">
-                <div className="mb-1.5 inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#F6CA70]">
+                <div className="mb-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-[#F2B142]/30 bg-[#F2B142]/12 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.11em] text-[#F6CA70]">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#F2B142]" />
                   {lang === 'bn' ? 'সেলার হিসেবে শুরু করুন' : 'Start Selling Safely'}
                 </div>
-                <h2 className="font-display text-[22px] font-extrabold tracking-[-0.025em] text-white sm:text-[28px]">
-                  {t('ctaTitle')}
+                <h2 className="font-display text-[22px] font-extrabold tracking-[-0.025em] text-white sm:text-[30px]">
+                  {lang === 'bn' ? (
+                    t('ctaTitle')
+                  ) : (
+                    <>
+                      Ready to give your items a{' '}
+                      <span className="font-serif font-semibold italic text-[#5CE0C1]">
+                        second home?
+                      </span>
+                    </>
+                  )}
                 </h2>
                 <p className="mt-1.5 text-[13.5px] text-[#A6C2BA] sm:text-[14.5px]">{t('ctaSub')}</p>
               </div>

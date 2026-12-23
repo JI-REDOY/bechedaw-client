@@ -378,6 +378,29 @@ html.brand-intro-fly [data-navbar-brand-slot="true"] [data-brand-logo-icon="true
   box-shadow: inset 0 0 0 2px rgba(246, 202, 112, 0.82) !important;
 }
 
+/* Persistent calm highlight for rows/cards contributing to dashboard sidebar badge counts */
+.action-needed-row {
+  background-color: rgba(242, 177, 66, 0.09) !important;
+  box-shadow: inset 3px 0 0 #f2b142;
+}
+
+.dark .action-needed-row {
+  background-color: rgba(242, 177, 66, 0.12) !important;
+  box-shadow: inset 3px 0 0 #f6ca70;
+}
+
+.action-needed-card {
+  background: linear-gradient(90deg, rgba(242, 177, 66, 0.11) 0%, rgba(242, 177, 66, 0.025) 38%, transparent 100%), var(--surface);
+  border-color: rgba(242, 177, 66, 0.55) !important;
+  box-shadow: inset 3.5px 0 0 #f2b142, var(--shadow-card);
+}
+
+.dark .action-needed-card {
+  background: linear-gradient(90deg, rgba(242, 177, 66, 0.14) 0%, rgba(242, 177, 66, 0.03) 38%, transparent 100%), var(--surface);
+  border-color: rgba(246, 202, 112, 0.48) !important;
+  box-shadow: inset 3.5px 0 0 #f6ca70, var(--shadow-card);
+}
+
 /* Smooth View Transitions circular ripple for Light <-> Dark theme toggle */
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -432,7 +455,7 @@ html.theme-transitioning *::after {
 
 .ticket-top-half {
   --notch-r: 10px;
-  background: linear-gradient(to top, #cde8dd 0%, #e7f4ef 22%, #f9fcfa 42%, #ffffff 60%);
+  background: linear-gradient(to top, #dceee6 0%, #f2faf6 24%, #ffffff 56%);
   -webkit-mask-image:
     radial-gradient(circle var(--notch-r) at 0px 100%, transparent calc(var(--notch-r) - 0.5px), #000 var(--notch-r)),
     radial-gradient(circle var(--notch-r) at 100% 100%, transparent calc(var(--notch-r) - 0.5px), #000 var(--notch-r));
@@ -448,11 +471,18 @@ html.theme-transitioning *::after {
 }
 
 .dark .ticket-top-half {
-  background: linear-gradient(to top, #17463a 0%, #14322a 24%, #132620 55%);
+  background: linear-gradient(to top, #1b4338 0%, #142621 28%, #131f1c 58%);
 }
 
 .ticket-bottom-stub {
   --notch-r: 10px;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0 9px,
+      rgba(13, 75, 63, 0.04) 9px 10px
+    ),
+    linear-gradient(135deg, #d1eadf 0%, #b4dccc 100%);
   -webkit-mask-image:
     radial-gradient(circle var(--notch-r) at 0px 0px, transparent calc(var(--notch-r) - 0.5px), #000 var(--notch-r)),
     radial-gradient(circle var(--notch-r) at 100% 0px, transparent calc(var(--notch-r) - 0.5px), #000 var(--notch-r));
@@ -465,60 +495,124 @@ html.theme-transitioning *::after {
   mask-size: 51% 100%, 51% 100%;
   mask-position: left top, right top;
   mask-repeat: no-repeat, no-repeat;
-  transform-origin: 12px 0px;
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: 14px 2px;
+  will-change: transform;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Inner seam tucked behind the perforation line (shows Opening detail… inside hover peel) */
+/* Crisp diagonal foil glare sweep across the sage stub on hover */
+.ticket-bottom-stub::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    112deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.42) 44%,
+    rgba(252, 224, 150, 0.28) 52%,
+    transparent 68%
+  );
+  transform: translateX(-120%);
+  pointer-events: none;
+  z-index: 1;
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Subtle diagonal glass glare across product photo on card hover */
+.ticket-photo-glare::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    118deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.28) 48%,
+    rgba(255, 255, 255, 0.06) 56%,
+    transparent 70%
+  );
+  transform: translateX(-130%);
+  pointer-events: none;
+  z-index: 5;
+  transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark .ticket-bottom-stub {
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0 9px,
+      rgba(255, 255, 255, 0.04) 9px 10px
+    ),
+    linear-gradient(135deg, #21594b 0%, #184237 100%);
+}
+
+.dark .ticket-bottom-stub::after {
+  background: linear-gradient(
+    112deg,
+    transparent 22%,
+    rgba(92, 224, 193, 0.2) 46%,
+    rgba(242, 177, 66, 0.16) 54%,
+    transparent 70%
+  );
+}
+
+/* Recessed torn-seam slot anchored flush at top:0 inside .ticket-stub-zone */
 .ticket-portal-peek {
   position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 38px;
-  height: 20px;
-  border-radius: 0 0 8px 8px;
+  left: 11px;
+  right: 11px;
+  top: 0;
+  height: 32px;
+  border-radius: 0 0 10px 10px;
   background:
-    linear-gradient(270deg, rgba(242, 177, 66, 0.32) 0%, rgba(242, 177, 66, 0.08) 55%, transparent 100%),
-    linear-gradient(180deg, #041d17 0%, #0d4b3f 70%, #136656 100%);
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45);
+    radial-gradient(circle, rgba(252, 224, 150, 0.55) 0.8px, transparent 1.1px) 4px 1px / 8px 3px repeat-x,
+    linear-gradient(270deg, rgba(242, 177, 66, 0.24) 0%, rgba(242, 177, 66, 0.04) 55%, transparent 100%),
+    linear-gradient(180deg, #041b15 0%, #0b3f34 72%, #136656 100%);
+  box-shadow: inset 0 6px 12px -4px rgba(0, 0, 0, 0.62);
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
-  padding: 2px 12px 0 0;
+  padding: 4px 14px 0 0;
   opacity: 0;
   pointer-events: none;
   z-index: 1;
-  transition: opacity 200ms ease;
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.ticket-portal-peek-compact {
-  bottom: 34px;
-  height: 20px;
-  padding: 2px 12px 0 0;
+.ticket-portal-label {
+  transform: translateY(-1px);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
-@media (min-width: 640px) {
-  .ticket-portal-peek {
-    left: 11px;
-    right: 11px;
-    bottom: 52px;
-    height: 24px;
-    padding: 3px 18px 0 0;
+/* Trigger on stationary .ticket-stub-zone so tilted stub NEVER causes hover flicker */
+@media (hover: hover) and (pointer: fine) {
+  .ticket-card-shell:hover .ticket-photo-glare::after {
+    transform: translateX(130%);
   }
 
-  .ticket-portal-peek-compact {
-    bottom: 42px;
-    height: 24px;
-    padding: 3px 16px 0 0;
+  .ticket-stub-zone:hover .ticket-portal-peek {
+    opacity: 1;
   }
-}
 
-.ticket-card-shell:has(.ticket-open-btn:hover) .ticket-portal-peek {
-  opacity: 1;
-}
+  .ticket-stub-zone:hover .ticket-portal-label {
+    transform: translateY(0);
+  }
 
-.ticket-card-shell:has(.ticket-open-btn:hover) .ticket-bottom-stub {
-  transform: rotate(3.8deg) translateY(2.5px);
+  .ticket-stub-zone:hover .ticket-bottom-stub {
+    transform: rotate(3.4deg) translateY(3px);
+  }
+
+  .ticket-stub-zone:hover .ticket-bottom-stub::after {
+    transform: translateX(130%);
+  }
+
+  /* Also sync Open button hover glow when hovering anywhere on stub */
+  .ticket-stub-zone:hover .ticket-open-btn {
+    background-color: #f2b142;
+    color: #352203;
+    box-shadow: 0 6px 14px rgba(242, 177, 66, 0.4);
+  }
 }
 
 .ticket-half-compact {
@@ -530,10 +624,18 @@ html.theme-transitioning *::after {
   .ticket-bottom-stub {
     --notch-r: 7px;
   }
+  .ticket-portal-peek {
+    left: 8px;
+    right: 8px;
+    height: 24px;
+    padding: 4px 10px 0 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ticket-card-shell:has(.ticket-open-btn:hover) .ticket-bottom-stub {
+  .ticket-stub-zone:hover .ticket-bottom-stub,
+  .ticket-stub-zone:hover .ticket-bottom-stub::after,
+  .ticket-card-shell:hover .ticket-photo-glare::after {
     transform: none !important;
   }
 }

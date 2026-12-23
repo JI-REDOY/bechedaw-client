@@ -942,7 +942,7 @@ function BrowseListingsContent() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.24, ease: 'easeOut' }}
-                className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:h-full lg:grid-rows-2 xl:grid-cols-3"
+                className="grid grid-cols-2 gap-2.5 sm:gap-3.5 lg:h-full lg:grid-rows-2 lg:gap-3 lg:pb-2 xl:grid-cols-3"
               >
                 {listings.map((item) => (
                   <ListingCard key={item._id} listing={item} compact />

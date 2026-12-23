@@ -195,18 +195,18 @@ export function CategoryShowcase({
                       key={activeCat._id}
                       src={activeImg}
                       alt={activeTitle}
-                      initial={prefersReducedMotion ? false : { opacity: 0.35, scale: 1.07 }}
-                      animate={{ opacity: 1, scale: 1.02 }}
-                      exit={prefersReducedMotion ? undefined : { opacity: 0.25, scale: 1.05 }}
-                      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                      initial={prefersReducedMotion ? false : { opacity: 0.82, scale: 1.05 }}
+                      animate={{ opacity: 1, scale: 1.01 }}
+                      exit={prefersReducedMotion ? undefined : { opacity: 0.75, scale: 1.03 }}
+                      transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
                       className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-108"
                     />
                   </AnimatePresence>
 
-                  {/* Deep forest editorial vignette for razor-sharp contrast */}
+                  {/* Deep forest editorial vignette for razor-sharp contrast even on bright studio photos */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#051D17]/95 via-[#072921]/52 to-[#072921]/18"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#041913]/96 via-[#07261E]/68 to-[#07261E]/28"
                   />
 
                   {/* Top Badges & Floating Honey Action Button */}

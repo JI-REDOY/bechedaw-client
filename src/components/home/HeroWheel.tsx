@@ -659,7 +659,7 @@ export function HeroWheel({
 
       {/* Lower Curved Dark Emerald Globe Stage + Smoothly Auto-Scrolling Frosted Cards */}
       <div
-        className="relative mt-3.5 pb-3.5 pt-1.5 sm:mt-4 sm:pb-2 sm:pt-2 lg:mt-1 lg:pt-1 [@media(min-height:820px)]:lg:mt-6 [@media(min-height:820px)]:lg:pb-5 [@media(min-height:820px)]:lg:pt-2"
+        className="relative mt-3.5 pb-4 pt-1.5 sm:mt-4 sm:pb-5 sm:pt-2 lg:mt-1 lg:pt-1 [@media(min-height:820px)]:lg:mt-6 [@media(min-height:820px)]:lg:pb-7 [@media(min-height:820px)]:lg:pt-2"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
