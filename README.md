@@ -3,7 +3,8 @@
 > **Purpose:** A full-stack, role-based community marketplace for buying and selling pre-owned goods safely across Bangladesh — replacing unverified social media buy-and-sell groups with admin-verified sellers, moderated listings, server-verified online payments, buyer reviews, real-time messaging, and an AI shopping assistant.
 
 ## Live & Repository Links
-- **Live Site URL:** `https://your-bechedaw-client-url.vercel.app` *(update once live)*
+- **Live Site URL:** https://bechedaw-x.vercel.app
+- **Live Server API:** https://bechedaw-server-fltz.onrender.com
 - **Client Repository:** https://github.com/JI-REDOY/bechedaw-client
 - **Server Repository:** https://github.com/JI-REDOY/bechedaw-server
 
@@ -39,10 +40,10 @@
 ### 5 Optional Distinction Features
 - **Real-Time Messaging (`Socket.io`):** Live Buyer ↔ Seller chat per listing **plus** direct Admin ↔ Seller chat (`/dashboard/messages`) with automatic privacy-masked admin aliases (`Admin 1`, `Admin 2`).
 - **Wishlist + Price-Drop Notifications:** Automatic buyer notifications when a seller lowers the price on a saved listing.
-- **Downloadable PDF Receipts (`PDFKit`) & `48mm` Thermal POS Receipts:** Official A4 PDF invoice + role-aware `48mm` thermal POS slip (`Buyer`, `Seller Dispatch`, `Admin Audit`) with barcode and instant print.
-- **Featured Listing & Paid Brand Marquee Promotion (`/promote`):** Sellers can promote listings as Featured **and** subscribe to 1-day (`৳199`), 7-day (`৳799`), or 30-day (`৳2,499`) homepage marquee brand spotlights via embedded Stripe checkout with auto-expiry, live countdowns, and PDF + `48mm` POS receipts.
-- **Email Notifications (`Nodemailer`):** Automated email alerts for seller/listing approvals, payments, shipments, support replies, and price drops.
-- **Extra Platform Features:** Rotating Hero Showcase (cycles all live approved listings every 5s with per-seller shop review star ratings), Universal Buyer/Seller **NID Verification** (with gold Verified Seal, public profiles `/users/[id]`, and inline Admin PDF/image viewer), **Real-Time Contact Support Inbox** (`Socket.IO` + Ticket tracking), **Newsletter persistence**, **Auto-sliding Community Reviews**, **Bilingual EN/BN**, and **Light/Dark Dual Theme**.
+- **Downloadable PDF Receipts (`PDFKit`) & `48mm` Thermal POS Receipts (Paid + Refund):** Official A4 PDF invoice + crimson **Refund Memo PDF** (`REF-...`) and role-aware `48mm` thermal POS slips (`Buyer`, `Seller Dispatch`, `Admin Audit`) with barcodes and instant print.
+- **Featured Listing & Paid Brand Marquee Promotion (`/promote`):** Sellers can promote listings as Featured **and** subscribe to 1-day (`৳199`), 7-day (`৳799`), or 30-day (`৳2,499`) homepage marquee brand spotlights via Stripe **or** SSLCommerz Demo checkout, with auto-expiry, live countdowns, per-promo Live/Pause toggles, and PDF + `48mm` POS receipts.
+- **Email Notifications (`Nodemailer`):** Automated email alerts for seller/listing approvals, payments, shipments, refunds, support replies, and price drops.
+- **Extra Platform Features:** **60-Second Atomic Checkout Payment Lock** (prevents simultaneous double purchases with live countdown & auto-release), **Seller ↔ Buyer Switching (`Make Buyer` / `Reject to Buyer`)** preserving NID verification badges so verified buyers can re-apply anytime, **Admin Permanent Delete** for buyer/seller accounts, **Live Price Drop Hero Card** + orbital rotating hero showcase, **First-Visit Logo-to-Navbar Intro**, **Mobile Pill Nav**, **Orbital Bechedaw AI Copilot UI** (mini ticket cards, follow-up chips, Banglish/বাংলা/EN), **Universal Buyer/Seller NID Verification** (with gold Verified Seal, public profiles `/users/[id]`, and inline Admin PDF/image viewer), **Real-Time Contact Support Inbox** (`Socket.IO` + Ticket tracking), **Newsletter persistence**, **Admin Category Local Cover Upload**, **Telegram Live Visitor Alerts**, **Auto-sliding Community Reviews**, **Bilingual EN/BN**, and **Light/Dark Dual Theme**.
 
 ---
 
