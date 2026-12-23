@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   Compass,
@@ -48,6 +48,8 @@ const TRENDING_CHIPS = [
 
 type FeedTab = 'featured' | 'drops' | 'popular' | 'newest';
 type StepTab = 'buyers' | 'sellers';
+const FEED_TAB_ORDER: FeedTab[] = ['featured', 'drops', 'popular', 'newest'];
+const FEED_SLIDE_MS = 3500;
 
 export default function HomePage() {
   const router = useRouter();
@@ -66,6 +68,7 @@ export default function HomePage() {
   const [heroQuery, setHeroQuery] = useState('');
   const [heroCity, setHeroCity] = useState('Dhaka');
   const [feedTab, setFeedTab] = useState<FeedTab>('featured');
+  const [feedPaused, setFeedPaused] = useState(false);
   const [stepTab, setStepTab] = useState<StepTab>('buyers');
 
   useEffect(() => {
@@ -150,6 +153,22 @@ export default function HomePage() {
     }
     return allListings.slice(0, 8);
   }, [feedTab, featured, allListings]);
+
+  // Smoothly auto-slide Featured Listings tabs every 3.5s (pauses on hover/focus/hidden tab/reduced motion)
+  useEffect(() => {
+    if (loading || feedPaused || allListings.length === 0) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      setFeedTab((prev) => {
+        const nextIdx = (FEED_TAB_ORDER.indexOf(prev) + 1) % FEED_TAB_ORDER.length;
+        return FEED_TAB_ORDER[nextIdx];
+      });
+    }, FEED_SLIDE_MS);
+    return () => window.clearInterval(timer);
+  }, [loading, feedPaused, feedTab, allListings.length]);
 
   const heroPool = useMemo(() => {
     const seen = new Set<string>();
@@ -246,8 +265,18 @@ export default function HomePage() {
       {/* 2. EDITORIAL INTERACTIVE DEPARTMENT INDEX (EXACT REFERENCE DESIGN B) */}
       <CategoryShowcase categories={categories} loading={loading} />
 
-      {/* 3. FEATURED LISTINGS (EXACT TICKET CARD DESIGN + FRAMER MOTION TABS) */}
-      <section className="site-aura-surface bg-[#F4F7F5] py-10 [--notch-bg:#F4F7F5] dark:bg-[var(--bg)] dark:[--notch-bg:var(--bg)] sm:py-[56px]">
+      {/* 3. FEATURED LISTINGS (EXACT TICKET CARD DESIGN + AUTO-SLIDING TABS) */}
+      <section
+        onMouseEnter={() => setFeedPaused(true)}
+        onMouseLeave={() => setFeedPaused(false)}
+        onFocus={() => setFeedPaused(true)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setFeedPaused(false);
+          }
+        }}
+        className="site-aura-surface bg-[#F4F7F5] py-10 [--notch-bg:#F4F7F5] dark:bg-[var(--bg)] dark:[--notch-bg:var(--bg)] sm:py-[56px]"
+      >
         <div className="mx-auto max-w-[1260px] px-4 sm:px-6 lg:px-8">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
             <div>
@@ -283,7 +312,7 @@ export default function HomePage() {
                     key={tab.key}
                     type="button"
                     onClick={() => setFeedTab(tab.key)}
-                    className={`relative rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-colors cursor-pointer ${
+                    className={`relative overflow-hidden rounded-full px-3.5 py-1.5 text-[12px] font-bold transition-colors cursor-pointer ${
                       feedTab === tab.key
                         ? 'text-white dark:text-[#06211B]'
                         : 'text-[var(--muted)] hover:text-[var(--ink)]'
@@ -293,8 +322,19 @@ export default function HomePage() {
                       <motion.span
                         layoutId="home-feed-pill"
                         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-full bg-[#136656] dark:bg-[#32C2A2]"
-                      />
+                        className="absolute inset-0 overflow-hidden rounded-full bg-[#136656] dark:bg-[#32C2A2]"
+                      >
+                        {!loading && !feedPaused && (
+                          <motion.span
+                            key={`prog-${feedTab}`}
+                            initial={{ scaleX: 0 }}
+                            animate={{ scaleX: 1 }}
+                            transition={{ duration: FEED_SLIDE_MS / 1000, ease: 'linear' }}
+                            style={{ transformOrigin: 'left' }}
+                            className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#F2B142] dark:bg-[#06211B]/50"
+                          />
+                        )}
+                      </motion.span>
                     )}
                     <span className="relative z-10">{tab.label}</span>
                   </button>
@@ -324,18 +364,27 @@ export default function HomePage() {
               </Link>
             </div>
           ) : (
-            <div
-              className={`grid grid-cols-2 gap-2.5 sm:gap-[18px] ${
-                displayedListings.length === 3
-                  ? 'lg:grid-cols-3'
-                  : displayedListings.length <= 2
-                    ? 'lg:grid-cols-2'
-                    : 'lg:grid-cols-4'
-              }`}
-            >
-              {displayedListings.map((item) => (
-                <ListingCard key={item._id} listing={item} />
-              ))}
+            <div className="overflow-x-clip">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={feedTab}
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                  className={`grid grid-cols-2 gap-2.5 sm:gap-[18px] ${
+                    displayedListings.length === 3
+                      ? 'lg:grid-cols-3'
+                      : displayedListings.length <= 2
+                        ? 'lg:grid-cols-2'
+                        : 'lg:grid-cols-4'
+                  }`}
+                >
+                  {displayedListings.map((item) => (
+                    <ListingCard key={item._id} listing={item} />
+                  ))}
+                </motion.div>
+              </AnimatePresence>
             </div>
           )}
         </div>
