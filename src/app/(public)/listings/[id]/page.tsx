@@ -13,12 +13,15 @@ import {
   ChevronRight,
   Clock,
   Eye,
+  Flag,
+  Handshake,
   Heart,
   MapPin,
   MessageSquare,
   ShieldCheck,
   ShoppingBag,
   Star,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api';
@@ -29,7 +32,7 @@ import { VerifiedAvatarMark, VerifiedPill } from '@/components/shared/VerifiedBa
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { formatDateLocale, toBanglaDigits, translateCategory, translateCondition, translateLocation } from '@/lib/i18n';
-import type { Category, Listing, Review } from '@/types';
+import type { Category, Listing, Offer, ReportReason, Review } from '@/types';
 
 interface ListingDetailResponse {
   listing: Listing;
@@ -58,6 +61,51 @@ export default function ListingDetailsPage() {
   const [startingChat, setStartingChat] = useState(false);
   const [togglingWishlist, setTogglingWishlist] = useState(false);
   const [reservedSec, setReservedSec] = useState(0);
+  const [myOffer, setMyOffer] = useState<Offer | null>(null);
+  const [offerOpen, setOfferOpen] = useState(false);
+  const [offerAmount, setOfferAmount] = useState('');
+  const [offerNote, setOfferNote] = useState('');
+  const [submittingOffer, setSubmittingOffer] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState<ReportReason>('fake');
+  const [reportDetails, setReportDetails] = useState('');
+  const [submittingReport, setSubmittingReport] = useState(false);
+
+  useEffect(() => {
+    if (!params?.id || !user) {
+      setMyOffer(null);
+      return;
+    }
+    const loadMyOffer = () => {
+      apiFetch<{ success: boolean; data: Offer | null }>(`/offers/listing/${params.id}`, {
+        cache: 'no-store',
+      })
+        .then((res) => setMyOffer(res.data || null))
+        .catch(() => setMyOffer(null));
+    };
+    loadMyOffer();
+    window.addEventListener('bechedaw:data-updated', loadMyOffer);
+    window.addEventListener('bechedaw:sync-tick', loadMyOffer);
+    return () => {
+      window.removeEventListener('bechedaw:data-updated', loadMyOffer);
+      window.removeEventListener('bechedaw:sync-tick', loadMyOffer);
+    };
+  }, [params?.id, user]);
+
+  // Live update listing status (e.g. turns SOLD immediately if another buyer pays!)
+  useEffect(() => {
+    if (!params?.id) return;
+    const onListingUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ listingId?: string; status?: string }>).detail;
+      if (detail?.listingId === params.id && detail.status) {
+        setData((prev) =>
+          prev ? { ...prev, listing: { ...prev.listing, status: detail.status as Listing['status'] } } : prev,
+        );
+      }
+    };
+    window.addEventListener('bechedaw:listing-updated', onListingUpdated);
+    return () => window.removeEventListener('bechedaw:listing-updated', onListingUpdated);
+  }, [params?.id]);
 
   useEffect(() => {
     if (!params?.id) return;
@@ -171,6 +219,61 @@ export default function ListingDetailsPage() {
       toast.error(tr('Failed to update wishlist', 'উইশলিস্ট আপডেট করা যায়নি'));
     } finally {
       setTogglingWishlist(false);
+    }
+  };
+
+  const handleSubmitOffer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) {
+      toast.info(tr('Please log in to make an offer.', 'অফার করতে লগইন করুন।'));
+      router.push(`/login?next=/listings/${listing._id}`);
+      return;
+    }
+    setSubmittingOffer(true);
+    try {
+      const res = await apiFetch<{ success: boolean; data: Offer }>('/offers', {
+        method: 'POST',
+        body: JSON.stringify({
+          listingId: listing._id,
+          offeredPrice: Number(offerAmount),
+          buyerNote: offerNote,
+        }),
+      });
+      setMyOffer(res.data);
+      setOfferOpen(false);
+      setOfferNote('');
+      toast.success(tr('Offer sent to seller!', 'সেলারের কাছে অফার পাঠানো হয়েছে!'));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : tr('Could not submit offer', 'অফার পাঠানো যায়নি'));
+    } finally {
+      setSubmittingOffer(false);
+    }
+  };
+
+  const handleSubmitReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) {
+      toast.info(tr('Please log in to report a listing.', 'রিপোর্ট করতে লগইন করুন।'));
+      router.push(`/login?next=/listings/${listing._id}`);
+      return;
+    }
+    setSubmittingReport(true);
+    try {
+      await apiFetch('/reports', {
+        method: 'POST',
+        body: JSON.stringify({
+          listingId: listing._id,
+          reason: reportReason,
+          details: reportDetails,
+        }),
+      });
+      setReportOpen(false);
+      setReportDetails('');
+      toast.success(tr('Report sent to Admin review queue.', 'রিপোর্টটি অ্যাডমিন রিভিউ কিউতে পাঠানো হয়েছে।'));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : tr('Could not submit report', 'রিপোর্ট পাঠানো যায়নি'));
+    } finally {
+      setSubmittingReport(false);
     }
   };
 
@@ -513,6 +616,22 @@ export default function ListingDetailsPage() {
 
             {/* Bottom Actions + Buyer Protection */}
             <div className="mt-5 space-y-2.5">
+              {/* Live Offer Banner */}
+              {!isOwner && myOffer && isAvailable && (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-[#136656]/25 bg-[#E6F2EE] px-3 py-2 text-xs text-[#0D4B3F] dark:border-[#32C2A2]/30 dark:bg-[#17362E] dark:text-[#5CE0C1]">
+                  <span className="font-bold">
+                    {myOffer.status === 'accepted' && myOffer.agreedPrice
+                      ? tr(`Offer accepted at ${formatPrice(myOffer.agreedPrice)}!`, `অফার অনুমোদিত: ${formatPrice(myOffer.agreedPrice)}!`)
+                      : myOffer.status === 'countered' && myOffer.counterPrice
+                        ? tr(`Seller countered: ${formatPrice(myOffer.counterPrice)}`, `সেলার কাউন্টার: ${formatPrice(myOffer.counterPrice)}`)
+                        : tr(`Pending offer: ${formatPrice(myOffer.offeredPrice)}`, `পেন্ডিং অফার: ${formatPrice(myOffer.offeredPrice)}`)}
+                  </span>
+                  <Link href="/dashboard/user/offers" className="shrink-0 font-extrabold underline">
+                    {tr('View →', 'দেখুন →')}
+                  </Link>
+                </div>
+              )}
+
               {isAvailable && !isOwner ? (
                 reservedSec > 0 ? (
                   <Button size="lg" disabled className="w-full">
@@ -523,9 +642,30 @@ export default function ListingDetailsPage() {
                     )}
                   </Button>
                 ) : (
-                  <Button size="lg" className="w-full" onClick={handleBuyNow}>
-                    <ShoppingBag className="h-4 w-4" /> {tr('Buy Now — Protected Checkout', 'এখনই কিনুন — নিরাপদ চেকআউট')}
-                  </Button>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Button size="lg" className="flex-1" onClick={handleBuyNow}>
+                      <ShoppingBag className="h-4 w-4" />{' '}
+                      {myOffer?.status === 'accepted' && myOffer.agreedPrice
+                        ? tr(`Buy @ ${formatPrice(myOffer.agreedPrice)}`, `${formatPrice(myOffer.agreedPrice)} এ কিনুন`)
+                        : tr('Buy Now', 'এখনই কিনুন')}
+                    </Button>
+                    <Button
+                      size="lg"
+                      variant="honey"
+                      onClick={() => {
+                        if (!user) {
+                          toast.info(tr('Please log in to make an offer.', 'দামাদামি করতে লগইন করুন।'));
+                          router.push(`/login?next=/listings/${listing._id}`);
+                          return;
+                        }
+                        setOfferAmount(String(Math.round(listing.price * 0.9)));
+                        setOfferOpen(true);
+                      }}
+                    >
+                      <Handshake className="h-4 w-4" />
+                      {tr('Make Offer', 'দামাদামি')}
+                    </Button>
+                  </div>
                 )
               ) : isOwner ? (
                 <Link href={`/dashboard/seller/listings/${listing._id}/edit`} className="block">
@@ -574,13 +714,32 @@ export default function ListingDetailsPage() {
 
               <div className="flex items-start gap-2.5 rounded-2xl border border-[var(--brand)]/15 bg-[var(--brand-soft)]/70 p-3 text-[11.5px] leading-snug text-[var(--brand-text)]">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>
-                  <strong>{tr('Buyer Protection:', 'ক্রেতা সুরক্ষা:')}</strong>{' '}
-                  {tr(
-                    'Price verified server-side via Stripe or SSLCommerz with downloadable PDF receipt. Confirm delivery after handover.',
-                    'Stripe বা SSLCommerz-এ সার্ভার-যাচাইকৃত পেমেন্ট ও PDF রসিদ। পণ্য বুঝে পাওয়ার পর ডেলিভারি কনফার্ম করুন।',
+                <div className="flex flex-1 flex-wrap items-center justify-between gap-2">
+                  <span>
+                    <strong>{tr('Buyer Protection:', 'ক্রেতা সুরক্ষা:')}</strong>{' '}
+                    {tr(
+                      'Server-verified price via Stripe or SSLCommerz + PDF receipt.',
+                      'Stripe/SSLCommerz-এ সার্ভার-যাচাইকৃত পেমেন্ট ও PDF রসিদ।',
+                    )}
+                  </span>
+                  {!isOwner && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!user) {
+                          toast.info(tr('Please log in to report a listing.', 'রিপোর্ট করতে লগইন করুন।'));
+                          router.push(`/login?next=/listings/${listing._id}`);
+                          return;
+                        }
+                        setReportOpen(true);
+                      }}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#C84D31]/30 bg-white/80 px-2.5 py-0.5 text-[10.5px] font-bold text-[#C84D31] transition hover:bg-[#C84D31] hover:text-white dark:bg-[#2A1713] dark:text-[#F07D62]"
+                    >
+                      <Flag className="h-3 w-3" />
+                      {tr('Report', 'রিপোর্ট')}
+                    </button>
                   )}
-                </span>
+                </div>
               </div>
             </div>
           </div>
@@ -660,6 +819,173 @@ export default function ListingDetailsPage() {
           </div>
         </motion.div>
       </div>
+
+      {/* Make an Offer (দামাদামি) Modal */}
+      {offerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#06110E]/60 p-4 backdrop-blur-xs"
+          onClick={() => setOfferOpen(false)}
+        >
+          <form
+            onSubmit={handleSubmitOffer}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md overflow-hidden rounded-[24px] border border-[#96BFAF] bg-[var(--surface)] shadow-2xl"
+          >
+            <div className="flex items-center justify-between bg-gradient-to-r from-[#0D4B3F] to-[#136656] px-5 py-4 text-white">
+              <div>
+                <h3 className="font-display text-base font-extrabold">
+                  {tr('Make an Offer (দামাদামি)', 'অফার করুন (দামাদামি)')}
+                </h3>
+                <p className="text-[11px] text-[#BCE8DC]">
+                  {tr('Asking price:', 'আসল দাম:')} {formatPrice(listing.price)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOfferOpen(false)}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/15 hover:bg-white/25"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-4 p-5">
+              <div>
+                <label className="text-xs font-bold text-[var(--muted)]">
+                  {tr('Quick Bargain Suggestions', 'দ্রুত অফার')}
+                </label>
+                <div className="mt-1.5 grid grid-cols-3 gap-2">
+                  {[5, 10, 15].map((pct) => {
+                    const suggested = Math.round(listing.price * (1 - pct / 100));
+                    return (
+                      <button
+                        key={pct}
+                        type="button"
+                        onClick={() => setOfferAmount(String(suggested))}
+                        className="font-price cursor-pointer rounded-xl border border-[#B2CFC3] bg-[#F2FAF6] py-2 text-xs font-extrabold text-[#0D4B3F] transition hover:border-[#0D4B3F] hover:bg-[#D5ECE2] dark:border-[#2C5549] dark:bg-[#17352D] dark:text-[#5CE0C1]"
+                      >
+                        -{pct}% · {formatPrice(suggested)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div>
+                <label className="text-xs font-bold text-[var(--muted)]">
+                  {tr('Your Offer Price (BDT)', 'আপনার অফার দাম (৳)')}
+                </label>
+                <input
+                  required
+                  type="number"
+                  min={Math.max(50, Math.round(listing.price * 0.25))}
+                  max={Math.max(50, listing.price - 1)}
+                  value={offerAmount}
+                  onChange={(e) => setOfferAmount(e.target.value)}
+                  className="font-price mt-1 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-base font-extrabold text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-[var(--muted)]">
+                  {tr('Message to seller (optional)', 'নোট (ঐচ্ছিক)')}
+                </label>
+                <input
+                  type="text"
+                  maxLength={250}
+                  value={offerNote}
+                  onChange={(e) => setOfferNote(e.target.value)}
+                  placeholder={tr('e.g. Ready to pick up in Dhanmondi today.', 'যেমন: আজই ধানমন্ডি থেকে নিতে পারবো।')}
+                  className="mt-1 h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] px-3 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-1">
+                <Button type="button" variant="secondary" onClick={() => setOfferOpen(false)}>
+                  {tr('Cancel', 'বাতিল')}
+                </Button>
+                <Button type="submit" disabled={submittingOffer}>
+                  {submittingOffer ? tr('Sending...', 'পাঠানো হচ্ছে...') : tr('Send Offer', 'অফার পাঠান')}
+                </Button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Report Listing Modal */}
+      {reportOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#06110E]/60 p-4 backdrop-blur-xs"
+          onClick={() => setReportOpen(false)}
+        >
+          <form
+            onSubmit={handleSubmitReport}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border-soft)] px-5 py-4">
+              <div className="flex items-center gap-2">
+                <Flag className="h-4 w-4 text-[#C84D31]" />
+                <h3 className="font-display text-base font-extrabold text-[var(--ink)]">
+                  {tr('Report This Listing', 'লিস্টিংটি রিপোর্ট করুন')}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReportOpen(false)}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[var(--band)] text-[var(--muted)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-4 p-5">
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    { key: 'fake', label: tr('Fake / Counterfeit', 'নকল পণ্য') },
+                    { key: 'scam', label: tr('Suspected Scam', 'প্রতারণার সন্দেহ') },
+                    { key: 'wrong_condition', label: tr('Wrong Condition', 'ভুল কন্ডিশন') },
+                    { key: 'overpriced', label: tr('Misleading Price', 'ভুল দাম') },
+                    { key: 'prohibited', label: tr('Prohibited Item', 'নিষিদ্ধ পণ্য') },
+                    { key: 'other', label: tr('Other Issue', 'অন্যান্য') },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => setReportReason(item.key)}
+                    className={`cursor-pointer rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                      reportReason === item.key
+                        ? 'border-[#C84D31] bg-[#FCECE5] text-[#C84D31] dark:bg-[#3A1E17] dark:text-[#F07D62]'
+                        : 'border-[var(--border)] bg-[var(--band)] text-[var(--ink)]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              <div>
+                <label className="text-xs font-bold text-[var(--muted)]">
+                  {tr('Details (optional)', 'বিস্তারিত (ঐচ্ছিক)')}
+                </label>
+                <textarea
+                  rows={3}
+                  maxLength={400}
+                  value={reportDetails}
+                  onChange={(e) => setReportDetails(e.target.value)}
+                  placeholder={tr('Describe what seems wrong so Admin can investigate...', 'সমস্যাটি সংক্ষেপে লিখুন যাতে অ্যাডমিন যাচাই করতে পারেন...')}
+                  className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--band)] p-3 text-sm text-[var(--ink)] focus:border-[var(--brand)] focus:outline-none"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="secondary" onClick={() => setReportOpen(false)}>
+                  {tr('Cancel', 'বাতিল')}
+                </Button>
+                <Button type="submit" variant="danger" disabled={submittingReport}>
+                  {submittingReport ? tr('Submitting...', 'জমা হচ্ছে...') : tr('Submit Report', 'রিপোর্ট পাঠান')}
+                </Button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

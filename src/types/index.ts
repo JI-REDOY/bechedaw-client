@@ -29,6 +29,8 @@ export interface User {
   nidNumber?: string;
   nidDocumentUrl?: string;
   isBanned: boolean;
+  violationCount?: number;
+  lastViolationAt?: string | null;
   wishlist: string[];
   createdAt: string;
 }
@@ -172,6 +174,61 @@ export interface ContactMessage {
 export interface NewsletterSubscriber {
   _id: string;
   email: string;
+  createdAt: string;
+}
+
+export type OfferStatus =
+  | 'pending'
+  | 'countered'
+  | 'accepted'
+  | 'declined'
+  | 'cancelled'
+  | 'used';
+
+export interface Offer {
+  _id: string;
+  listingId: Partial<Listing> & { _id: string };
+  buyerId: Partial<User> & { _id: string };
+  sellerId: Partial<User> & { _id: string };
+  listingPriceSnapshot: number;
+  offeredPrice: number;
+  counterPrice: number | null;
+  agreedPrice: number | null;
+  buyerNote?: string;
+  sellerNote?: string;
+  buyerCounterCount?: number;
+  sellerCounterCount?: number;
+  lastOfferedBy?: 'buyer' | 'seller';
+  history?: { by: 'buyer' | 'seller'; price: number; note?: string; at: string }[];
+  status: OfferStatus;
+  expiresAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ReportReason =
+  | 'fake'
+  | 'scam'
+  | 'wrong_condition'
+  | 'overpriced'
+  | 'prohibited'
+  | 'accepted_offer_cancelled'
+  | 'other';
+
+export interface ListingReport {
+  _id: string;
+  reportType?: 'listing' | 'buyer_violation';
+  listingId: Partial<Listing> & { _id: string };
+  reporterId: Partial<User> & { _id: string };
+  sellerId: Partial<User> & { _id: string };
+  reportedUserId?: (Partial<User> & { _id: string }) | null;
+  offerId?: string | null;
+  reason: ReportReason;
+  details?: string;
+  status: 'open' | 'dismissed' | 'action_taken';
+  resolutionNote?: string;
+  reviewedBy?: { _id: string; name: string } | null;
+  reviewedAt?: string | null;
   createdAt: string;
 }
 

@@ -14,7 +14,7 @@ import { useAuth } from '@/components/providers/AuthProvider';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { apiFetch } from '@/lib/api';
 import { translateCondition, translateLocation } from '@/lib/i18n';
-import type { Listing, Order } from '@/types';
+import type { Listing, Offer, Order } from '@/types';
 
 function CheckoutInner() {
   const params = useParams<{ listingId: string }>();
@@ -27,6 +27,7 @@ function CheckoutInner() {
   const [submitting, setSubmitting] = useState(false);
   const [gateway, setGateway] = useState<'stripe' | 'sslcommerz'>('stripe');
   const [reservedSec, setReservedSec] = useState(0);
+  const [acceptedOffer, setAcceptedOffer] = useState<Offer | null>(null);
 
   const [stripeModal, setStripeModal] = useState<{
     open: boolean;
@@ -84,12 +85,23 @@ function CheckoutInner() {
       setReservedSec(
         res.data.listing.paymentReserved ? res.data.listing.reservedSecondsLeft || 0 : 0,
       );
+      if (user) {
+        const offerRes = await apiFetch<{ success: boolean; data: Offer | null }>(
+          `/offers/listing/${params.listingId}`,
+          { cache: 'no-store' },
+        ).catch(() => ({ success: false, data: null }));
+        if (offerRes.data?.status === 'accepted' && offerRes.data.agreedPrice) {
+          setAcceptedOffer(offerRes.data);
+        } else {
+          setAcceptedOffer(null);
+        }
+      }
     } catch {
       setListing(null);
     } finally {
       setLoading(false);
     }
-  }, [params?.listingId]);
+  }, [params?.listingId, user]);
 
   useEffect(() => {
     void fetchListingFresh();
@@ -390,10 +402,20 @@ function CheckoutInner() {
             </div>
 
             <div className="mt-4 space-y-2 text-sm tabular-nums">
+              {acceptedOffer?.agreedPrice && (
+                <div className="flex justify-between text-xs text-[var(--muted)]">
+                  <span>{tr('Original Listing Price', 'আসল দাম')}</span>
+                  <span className="font-price line-through">{formatPrice(listing.price)}</span>
+                </div>
+              )}
               <div className="flex justify-between text-[var(--muted)]">
-                <span>{tr('Item Price (DB Verified)', 'পণ্যের দাম (যাচাইকৃত)')}</span>
+                <span>
+                  {acceptedOffer?.agreedPrice
+                    ? tr('Accepted Offer Price (DB Verified)', 'অনুমোদিত অফার দাম (যাচাইকৃত)')
+                    : tr('Item Price (DB Verified)', 'পণ্যের দাম (যাচাইকৃত)')}
+                </span>
                 <span className="font-price font-semibold text-[var(--ink)]">
-                  {formatPrice(listing.price)}
+                  {formatPrice(acceptedOffer?.agreedPrice || listing.price)}
                 </span>
               </div>
               <div className="flex justify-between text-[var(--muted)]">
@@ -405,7 +427,7 @@ function CheckoutInner() {
               <div className="flex justify-between border-t border-[var(--border-soft)] pt-3 text-base font-extrabold text-[var(--ink)]">
                 <span>{tr('Total Payable', 'মোট প্রদেয়')}</span>
                 <span className="font-price text-[var(--brand-text)]">
-                  {formatPrice(listing.price)}
+                  {formatPrice(acceptedOffer?.agreedPrice || listing.price)}
                 </span>
               </div>
             </div>
@@ -436,8 +458,8 @@ function CheckoutInner() {
                       ? tr('Opening Card Checkout...', 'কার্ড ফর্ম খোলা হচ্ছে...')
                       : tr('Connecting to Gateway...', 'গেটওয়েতে যুক্ত হচ্ছে...')
                     : tr(
-                        `Pay ${formatPrice(listing.price)} via ${gateway === 'stripe' ? 'Stripe' : 'SSLCommerz'}`,
-                        `${gateway === 'stripe' ? 'Stripe' : 'SSLCommerz'} দিয়ে ${formatPrice(listing.price)} পে করুন`,
+                        `Pay ${formatPrice(acceptedOffer?.agreedPrice || listing.price)} via ${gateway === 'stripe' ? 'Stripe' : 'SSLCommerz'}`,
+                        `${gateway === 'stripe' ? 'Stripe' : 'SSLCommerz'} দিয়ে ${formatPrice(acceptedOffer?.agreedPrice || listing.price)} পে করুন`,
                       )}
                 </>
               )}

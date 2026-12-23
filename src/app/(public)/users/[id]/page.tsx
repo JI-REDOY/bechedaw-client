@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
   ArrowLeft,
+  Bell,
+  BellOff,
   Calendar,
   Package,
   ShieldCheck,
@@ -12,10 +14,12 @@ import {
   Store,
   User as UserIcon,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { ListingCard } from '@/components/listings/ListingCard';
 import { VerifiedAvatarMark, VerifiedPill, VerifiedSeal } from '@/components/shared/VerifiedBadge';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { useAuth } from '@/components/providers/AuthProvider';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { apiFetch } from '@/lib/api';
 import { formatDateLocale } from '@/lib/i18n';
@@ -40,26 +44,64 @@ interface PublicProfileResponse {
     completedTrades: number;
     avgRating: number;
     reviewCount: number;
+    followerCount?: number;
   };
+  isFollowing?: boolean;
   listings: Listing[];
   recentReviews: Review[];
 }
 
 export default function PublicProfilePage() {
   const params = useParams<{ id: string }>();
+  const { user } = useAuth();
   const { lang, tr } = useLanguage();
 
   const [data, setData] = useState<PublicProfileResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [following, setFollowing] = useState(false);
+  const [followerCount, setFollowerCount] = useState(0);
+  const [togglingFollow, setTogglingFollow] = useState(false);
 
   useEffect(() => {
     if (!params?.id) return;
     setLoading(true);
     apiFetch<{ success: boolean; data: PublicProfileResponse }>(`/users/public/${params.id}`)
-      .then((res) => setData(res.data))
+      .then((res) => {
+        setData(res.data);
+        setFollowing(Boolean(res.data?.isFollowing));
+        setFollowerCount(res.data?.stats?.followerCount || 0);
+      })
       .catch(() => setData(null))
       .finally(() => setLoading(false));
   }, [params?.id]);
+
+  const handleToggleFollow = async () => {
+    if (!user) {
+      toast.info(
+        tr('Please log in to follow sellers for new listing alerts.', 'সেলার ফলো করতে লগইন করুন।'),
+      );
+      return;
+    }
+    if (!params?.id || togglingFollow) return;
+    setTogglingFollow(true);
+    try {
+      const res = await apiFetch<{
+        success: boolean;
+        data: { following: boolean; followerCount: number };
+      }>(`/users/follow/${params.id}`, { method: 'POST' });
+      setFollowing(res.data.following);
+      setFollowerCount(res.data.followerCount);
+      toast.success(
+        res.data.following
+          ? tr('Following! You will get alerts on new drops.', 'ফলো করা হয়েছে! নতুন পণ্য এলে নোটিফিকেশন পাবেন।')
+          : tr('Unfollowed seller.', 'আনফলো করা হয়েছে।'),
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : tr('Could not update follow status', 'ব্যর্থ হয়েছে'));
+    } finally {
+      setTogglingFollow(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -217,6 +259,10 @@ export default function PublicProfilePage() {
                   <Calendar className="h-3.5 w-3.5" />
                   {tr('Joined', 'যোগদান')} {formatDateLocale(profile.createdAt, lang)}
                 </span>
+                <span className="inline-flex items-center gap-1 font-bold tabular-nums">
+                  <Bell className="h-3.5 w-3.5" />
+                  {followerCount} {tr(followerCount === 1 ? 'follower' : 'followers', 'ফলোয়ার')}
+                </span>
                 {isVerified && profile.identityVerifiedAt && (
                   <span className="inline-flex items-center gap-1 font-semibold text-[#F6CA70]">
                     <ShieldCheck className="h-3.5 w-3.5" />
@@ -224,6 +270,37 @@ export default function PublicProfilePage() {
                   </span>
                 )}
               </div>
+
+              {user?._id !== profile._id && (
+                <div className="mt-4">
+                  <button
+                    type="button"
+                    disabled={togglingFollow}
+                    onClick={() => void handleToggleFollow()}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold transition active:scale-95 disabled:opacity-60 ${
+                      following
+                        ? isVerified
+                          ? 'border border-white/30 bg-white/12 text-white hover:bg-white/20'
+                          : 'border border-[var(--border)] bg-[var(--band)] text-[var(--ink)] hover:bg-[var(--surface-soft)]'
+                        : isVerified
+                          ? 'bg-[#F2B142] text-[#352203] shadow-sm hover:brightness-105'
+                          : 'bg-[var(--brand)] text-[var(--brand-ink)] shadow-sm hover:brightness-105'
+                    }`}
+                  >
+                    {following ? (
+                      <>
+                        <BellOff className="h-3.5 w-3.5" />
+                        {tr('Following · Alerts On', 'ফলোয়িং · অ্যালার্ট চালু')}
+                      </>
+                    ) : (
+                      <>
+                        <Bell className="h-3.5 w-3.5" />
+                        {tr('Follow for New Drops', 'নতুন পণ্যের অ্যালার্ট পান')}
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 

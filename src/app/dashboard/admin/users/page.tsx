@@ -30,6 +30,7 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { apiFetch } from '@/lib/api';
 import { useLanguage } from '@/components/providers/LanguageProvider';
+import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { useHighlightParam } from '@/hooks/useHighlightParam';
 import { formatDateLocale } from '@/lib/i18n';
 import type { User } from '@/types';
@@ -82,6 +83,7 @@ function AdminUsersInner() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+  useLiveRefresh(() => loadData(true));
 
   const handleToggleBan = async () => {
     if (!banTarget) return;
@@ -236,7 +238,7 @@ function AdminUsersInner() {
                   <div
                     key={v._id}
                     data-highlight-id={v._id}
-                    className={`space-y-2.5 p-4 transition-colors ${highlightId === v._id ? 'notif-highlight' : ''}`}
+                    className={`space-y-2.5 p-4 transition-colors ${v.verificationStatus === 'pending' ? 'action-needed-row' : ''} ${highlightId === v._id ? 'notif-highlight' : ''}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -324,7 +326,7 @@ function AdminUsersInner() {
                     <tr
                       key={v._id}
                       data-highlight-id={v._id}
-                      className={`hover:bg-[var(--surface-soft)] transition-colors ${highlightId === v._id ? 'notif-highlight' : ''}`}
+                      className={`hover:bg-[var(--surface-soft)] transition-colors ${v.verificationStatus === 'pending' ? 'action-needed-row' : ''} ${highlightId === v._id ? 'notif-highlight' : ''}`}
                     >
                       <td className="px-4 py-3.5">
                         <Link
@@ -406,7 +408,10 @@ function AdminUsersInner() {
             {/* Mobile Cards — Users */}
             <div className="divide-y divide-[var(--border-soft)] md:hidden">
               {users.map((u) => (
-                <div key={u._id} className="space-y-2.5 p-4">
+                <div
+                  key={u._id}
+                  className={`space-y-2.5 p-4 ${u.verificationStatus === 'pending' ? 'action-needed-row' : ''}`}
+                >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <Link
@@ -423,6 +428,16 @@ function AdminUsersInner() {
                       <Badge tone="success">{tr('ACTIVE', 'সক্রিয়')}</Badge>
                     )}
                   </div>
+                  {(u.violationCount || 0) > 0 && (
+                    <div>
+                      <Badge tone="danger">
+                        {tr(
+                          `${u.violationCount} Violation${u.violationCount === 1 ? '' : 's'}`,
+                          `${u.violationCount}টি ভায়োলেশন`,
+                        )}
+                      </Badge>
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     {u.isIdentityVerified ? (
                       <VerifiedPill variant="gold" size="xs" />
@@ -492,7 +507,10 @@ function AdminUsersInner() {
               </thead>
               <tbody className="divide-y divide-[var(--border-soft)]">
                 {users.map((u) => (
-                  <tr key={u._id} className="hover:bg-[var(--surface-soft)]">
+                  <tr
+                    key={u._id}
+                    className={`hover:bg-[var(--surface-soft)] ${u.verificationStatus === 'pending' ? 'action-needed-row' : ''}`}
+                  >
                     <td className="px-4 py-3.5">
                       <Link
                         href={`/users/${u._id}`}
@@ -514,11 +532,21 @@ function AdminUsersInner() {
                       )}
                     </td>
                     <td className="px-4 py-3.5">
-                      {u.isBanned ? (
-                        <Badge tone="danger">{tr('BANNED', 'নিষিদ্ধ')}</Badge>
-                      ) : (
-                        <Badge tone="success">{tr('ACTIVE', 'সক্রিয়')}</Badge>
-                      )}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {u.isBanned ? (
+                          <Badge tone="danger">{tr('BANNED', 'নিষিদ্ধ')}</Badge>
+                        ) : (
+                          <Badge tone="success">{tr('ACTIVE', 'সক্রিয়')}</Badge>
+                        )}
+                        {(u.violationCount || 0) > 0 && (
+                          <Badge tone="danger">
+                            {tr(
+                              `${u.violationCount} Violation${u.violationCount === 1 ? '' : 's'}`,
+                              `${u.violationCount}টি ভায়োলেশন`,
+                            )}
+                          </Badge>
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-3.5 text-xs text-[var(--muted)]">
                       {formatDateLocale(u.createdAt, lang)}
