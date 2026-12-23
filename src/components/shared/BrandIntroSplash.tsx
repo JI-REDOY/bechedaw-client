@@ -6,14 +6,15 @@ import { motion } from 'framer-motion';
 const INTRO_STORAGE_KEY = 'bechedaw-intro-seen';
 const HOLD_MS = 1850;
 const FLY_MS = 820;
+const REVEAL_MS = 450;
 
-type Phase = 'idle' | 'hold' | 'fly' | 'done';
+type Phase = 'idle' | 'hold' | 'fly' | 'reveal' | 'done';
 
 /**
  * First-visit minimal icon-to-navbar intro splash:
- * Displays ONLY the Bechedaw squircle logo mark centered (with subtle brand text underneath),
- * fades the text & backdrop away, then flies ONLY the icon smoothly into the exact pixel
- * slot of the live Navbar logo icon.
+ * 1) hold   — Shows B squircle icon + wordmark centered on solid clean backdrop
+ * 2) fly    — Backdrop stays 100% solid while ONLY the B icon flies into the Navbar icon slot
+ * 3) reveal — Once the icon docks in the Navbar, the solid backdrop fades out to reveal the webpage
  */
 export function BrandIntroSplash() {
   const [phase, setPhase] = useState<Phase>('idle');
@@ -88,20 +89,25 @@ export function BrandIntroSplash() {
         dy: targetCy - sourceCy,
       });
 
-      // Keep only the Navbar icon hidden while the real "Bechedaw.com" text fades in beside it
-      document.documentElement.classList.remove('brand-intro-active');
-      document.documentElement.classList.add('brand-intro-fly');
       setShowMeta(false);
       setPhase('fly');
     };
 
+    const startReveal = () => {
+      // Icon has landed — now reveal the real Navbar + fade out the solid curtain
+      document.documentElement.classList.remove('brand-intro-active', 'brand-intro-fly');
+      setPhase('reveal');
+    };
+
     const tFly = window.setTimeout(measureAndFly, HOLD_MS);
-    const tDone = window.setTimeout(finish, HOLD_MS + FLY_MS + 90);
+    const tReveal = window.setTimeout(startReveal, HOLD_MS + FLY_MS);
+    const tDone = window.setTimeout(finish, HOLD_MS + FLY_MS + REVEAL_MS + 40);
     // Hard safety guard so overlay can never remain stuck
-    const tSafety = window.setTimeout(finish, 4200);
+    const tSafety = window.setTimeout(finish, 4800);
 
     return () => {
       window.clearTimeout(tFly);
+      window.clearTimeout(tReveal);
       window.clearTimeout(tDone);
       window.clearTimeout(tSafety);
       document.documentElement.classList.remove('brand-intro-active', 'brand-intro-fly');
@@ -111,16 +117,17 @@ export function BrandIntroSplash() {
 
   if (phase === 'idle' || phase === 'done') return null;
 
-  const isFlying = phase === 'fly';
+  const isFlyingOrLater = phase === 'fly' || phase === 'reveal';
+  const isRevealing = phase === 'reveal';
   const holdScale = targetSize.w >= 32 ? 3.2 : 3.0;
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[9999]">
-      {/* Clean minimal backdrop */}
+      {/* Solid clean backdrop stays 100% opaque until the B icon has docked in the Navbar */}
       <motion.div
         initial={{ opacity: 1 }}
-        animate={{ opacity: isFlying ? 0 : 1 }}
-        transition={{ duration: FLY_MS / 1000, ease: [0.4, 0, 0.2, 1] }}
+        animate={{ opacity: isRevealing ? 0 : 1 }}
+        transition={{ duration: REVEAL_MS / 1000, ease: [0.22, 1, 0.36, 1] }}
         className="absolute inset-0 bg-[#F7FBF9] dark:bg-[#08120F]"
       />
 
@@ -129,14 +136,21 @@ export function BrandIntroSplash() {
         <motion.div
           initial={{ opacity: 0, scale: holdScale * 0.82, x: 0, y: 0 }}
           animate={
-            isFlying
-              ? { opacity: 1, scale: 1, x: flight.dx, y: flight.dy }
+            isFlyingOrLater
+              ? {
+                  opacity: isRevealing ? 0 : 1,
+                  scale: 1,
+                  x: flight.dx,
+                  y: flight.dy,
+                }
               : { opacity: 1, scale: holdScale, x: 0, y: 0 }
           }
           transition={
-            isFlying
-              ? { duration: FLY_MS / 1000, ease: [0.76, 0, 0.24, 1] }
-              : { duration: 0.52, ease: [0.22, 1, 0.36, 1] }
+            isRevealing
+              ? { duration: 0.14, ease: 'easeOut' }
+              : isFlyingOrLater
+                ? { duration: FLY_MS / 1000, ease: [0.76, 0, 0.24, 1] }
+                : { duration: 0.52, ease: [0.22, 1, 0.36, 1] }
           }
           style={{
             width: `${targetSize.w}px`,
