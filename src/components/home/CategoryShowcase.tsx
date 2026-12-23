@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { formatNumberLocale, toBanglaDigits, translateCategory } from '@/lib/i18n';
@@ -9,16 +10,16 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import type { Category } from '@/types';
 
 const FALLBACK_CAT_IMG: Record<string, string> = {
-  electronics: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=400&q=85',
-  furniture: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=400&q=85',
-  vehicles: 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?w=400&q=85',
-  books: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400&q=85',
-  fashion: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&q=85',
-  'home-appliances': 'https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?w=400&q=85',
-  'gaming-consoles': 'https://images.unsplash.com/photo-1606813907291-d86efa9b94db?w=400&q=85',
-  'sports-fitness': 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=400&q=85',
-  'musical-instruments': 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=400&q=85',
-  'baby-kids': 'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=400&q=85',
+  electronics: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=900&q=85',
+  furniture: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=900&q=85',
+  vehicles: 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?w=900&q=85',
+  books: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=900&q=85',
+  fashion: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=900&q=85',
+  'home-appliances': 'https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?w=900&q=85',
+  'gaming-consoles': 'https://images.unsplash.com/photo-1606813907291-d86efa9b94db?w=900&q=85',
+  'sports-fitness': 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=900&q=85',
+  'musical-instruments': 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=900&q=85',
+  'baby-kids': 'https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=900&q=85',
 };
 
 const CAT_META: Record<
@@ -69,22 +70,61 @@ export function CategoryShowcase({
   loading: boolean;
 }) {
   const { lang, t, tr } = useLanguage();
+  const prefersReducedMotion = useReducedMotion();
   const [activeIdx, setActiveIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
 
-  const { rankedCats, totalCount, totalListings } = useMemo(() => {
+  const { rankedCats, totalCount, totalListings, maxCatCount } = useMemo(() => {
     const sorted = [...categories].sort((a, b) => {
       const diff = (b.listingCount ?? 0) - (a.listingCount ?? 0);
       return diff !== 0 ? diff : a.name.localeCompare(b.name);
     });
+    const top6 = sorted.slice(0, 6);
+    const maxCount = Math.max(1, ...top6.map((c) => c.listingCount || 0));
     return {
-      rankedCats: sorted.slice(0, 6),
+      rankedCats: top6,
       totalCount: sorted.length,
       totalListings: sorted.reduce((sum, c) => sum + (c.listingCount || 0), 0),
+      maxCatCount: maxCount,
     };
   }, [categories]);
 
+  useEffect(() => {
+    if (prefersReducedMotion || paused || rankedCats.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setActiveIdx((i) => (i + 1) % rankedCats.length);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [prefersReducedMotion, paused, rankedCats.length]);
+
+  const safeActiveIdx = rankedCats.length > 0 ? Math.min(activeIdx, rankedCats.length - 1) : 0;
+  const activeCat = rankedCats[safeActiveIdx];
+  const activeMeta = activeCat ? CAT_META[activeCat.slug] : undefined;
+  const activeTitle = activeCat ? translateCategory(activeCat.name, lang) : '';
+  const activeSub = activeMeta
+    ? lang === 'bn'
+      ? activeMeta.shortBn
+      : activeMeta.shortEn
+    : activeCat?.description || tr('Verified pre-owned goods', 'ভেরিফায়েড পণ্য');
+  const activeImg = activeCat
+    ? activeCat.image || FALLBACK_CAT_IMG[activeCat.slug] || FALLBACK_CAT_IMG.electronics
+    : FALLBACK_CAT_IMG.electronics;
+  const activeCount = activeCat?.listingCount ?? 0;
+  const activeSharePct =
+    totalListings > 0 ? Math.max(1, Math.round((activeCount / totalListings) * 100)) : 0;
+  const activeNumLabel =
+    lang === 'bn' ? toBanglaDigits(padTwo(safeActiveIdx + 1)) : padTwo(safeActiveIdx + 1);
+  const totalShownLabel =
+    lang === 'bn' ? toBanglaDigits(padTwo(rankedCats.length)) : padTwo(rankedCats.length);
+
   return (
-    <section className="site-aura-surface relative bg-[#FAFDFB] py-8 dark:bg-[var(--band)] sm:py-11">
+    <section
+      className="site-aura-surface relative bg-[#FAFDFB] py-8 dark:bg-[var(--band)] sm:py-12"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
+    >
       <div className="mx-auto max-w-[1260px] px-4 sm:px-6 lg:px-8">
         {/* Editorial Header */}
         <div className="mb-4 flex items-end justify-between gap-3 sm:mb-6">
@@ -117,7 +157,7 @@ export function CategoryShowcase({
             )}
             <Link
               href="/categories"
-              className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-[1.5px] border-[#B5CCC2] bg-white px-3 text-[11.5px] font-bold text-[#102521] shadow-[0_2px_8px_rgba(13,75,63,0.06)] transition-all hover:border-[#0D4B3F] hover:bg-[#0D4B3F] hover:text-white dark:border-[#2C5349] dark:bg-[var(--surface)] dark:text-[var(--ink)] dark:hover:border-[#F2B142] dark:hover:bg-[#F2B142] dark:hover:text-[#352203] sm:h-10 sm:gap-1.5 sm:px-4 sm:text-[12.5px]"
+              className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-[1.5px] border-[#0D4B3F] bg-[#0D4B3F] px-3.5 text-[11.5px] font-bold text-white shadow-[0_4px_12px_rgba(13,75,63,0.18)] transition-all hover:bg-[#136656] dark:border-[#32C2A2] dark:bg-[#32C2A2] dark:text-[#06211B] dark:hover:bg-[#46D2B2] sm:h-10 sm:gap-1.5 sm:px-4 sm:text-[12.5px]"
             >
               <span className="sm:hidden">{tr('All', 'সব')}</span>
               <span className="hidden sm:inline">{t('catAll')}</span>
@@ -126,22 +166,15 @@ export function CategoryShowcase({
           </div>
         </div>
 
-        {/* Distinct Horizontal Studio Index Capsules — zero repetition with vertical ListingCards! */}
+        {/* Loading Skeleton */}
         {loading ? (
-          <div className="grid grid-cols-2 gap-2 sm:gap-2.5 lg:gap-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div
-                key={i}
-                className="flex items-center gap-3 rounded-[14px] border border-[#DCE6E2] bg-white p-2 dark:border-[var(--border)] dark:bg-[var(--surface)] sm:rounded-[18px] sm:p-2.5"
-              >
-                <Skeleton className="h-9 w-9 shrink-0 rounded-[10px] sm:h-12 sm:w-12 sm:rounded-[13px]" />
-                <div className="flex-1 space-y-1.5">
-                  <Skeleton className="h-3.5 w-2/3 rounded-full" />
-                  <Skeleton className="hidden h-2.5 w-1/2 rounded-full sm:block" />
-                </div>
-                <Skeleton className="hidden h-8 w-8 shrink-0 rounded-full sm:block" />
-              </div>
-            ))}
+          <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[0.92fr_1.28fr]">
+            <Skeleton className="hidden h-[304px] rounded-[24px] lg:block" />
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton key={i} className="h-[68px] rounded-[16px] sm:h-[92px] sm:rounded-[18px]" />
+              ))}
+            </div>
           </div>
         ) : rankedCats.length === 0 ? (
           <div className="rounded-[22px] border border-[var(--border-soft)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--muted)]">
@@ -149,110 +182,197 @@ export function CategoryShowcase({
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-2 lg:gap-3">
-              {rankedCats.map((cat, idx) => {
-                const meta = CAT_META[cat.slug];
-                const fullTitle = translateCategory(cat.name, lang);
-                const mobileTitle = meta
-                  ? (lang === 'bn' ? meta.compactBn : meta.compactEn) || fullTitle
-                  : fullTitle;
-                const subtitle = meta
-                  ? lang === 'bn'
-                    ? meta.shortBn
-                    : meta.shortEn
-                  : tr('Verified pre-owned goods', 'ভেরিফায়েড পণ্য');
-                const imgSrc =
-                  cat.image || FALLBACK_CAT_IMG[cat.slug] || FALLBACK_CAT_IMG.electronics;
-                const count = cat.listingCount ?? 0;
-                const numLabel =
-                  lang === 'bn' ? toBanglaDigits(padTwo(idx + 1)) : padTwo(idx + 1);
-                const isActive = idx === Math.min(activeIdx, rankedCats.length - 1);
+            {/* Editorial Asymmetric Spotlight (Desktop) + Clean 2×3 Department Dock */}
+            <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[0.92fr_1.28fr] lg:items-stretch">
+              {/* LEFT: Full-Bleed Live Spotlight Card (Desktop lg+) */}
+              {activeCat && (
+                <Link
+                  href={`/categories/${activeCat.slug}`}
+                  className="group relative hidden min-h-[304px] overflow-hidden rounded-[24px] border-[1.5px] border-[#0D4B3F] bg-[#0B332A] shadow-[0_22px_44px_-18px_rgba(13,75,63,0.48)] transition-all duration-300 hover:shadow-[0_26px_50px_-18px_rgba(13,75,63,0.58)] dark:border-[#46D2B2]/45 lg:flex lg:flex-col lg:justify-between"
+                >
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.img
+                      key={activeCat._id}
+                      src={activeImg}
+                      alt={activeTitle}
+                      initial={prefersReducedMotion ? false : { opacity: 0.35, scale: 1.07 }}
+                      animate={{ opacity: 1, scale: 1.02 }}
+                      exit={prefersReducedMotion ? undefined : { opacity: 0.25, scale: 1.05 }}
+                      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-108"
+                    />
+                  </AnimatePresence>
 
-                return (
-                  <Link
-                    key={cat._id}
-                    href={`/categories/${cat.slug}`}
-                    aria-label={`${fullTitle} (${count})`}
-                    onMouseEnter={() => setActiveIdx(idx)}
-                    onFocus={() => setActiveIdx(idx)}
-                    className={`group relative flex items-center gap-1.5 overflow-hidden rounded-[13px] border-[1.5px] p-1.5 pr-1.5 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B142] active:scale-[0.99] sm:gap-3.5 sm:rounded-[18px] sm:p-2 sm:pr-3.5 ${
-                      isActive
-                        ? '-translate-y-0.5 border-[#0D4B3F] bg-gradient-to-r from-[#0D4B3F] to-[#136656] shadow-[0_14px_28px_-12px_rgba(13,75,63,0.38)] dark:border-[#46D2B2]/60 dark:from-[#0D4B3F] dark:to-[#136656]'
-                        : 'border-[#C4D6CE] bg-white shadow-[0_4px_14px_-10px_rgba(13,75,63,0.18)] dark:border-[#2C5349] dark:bg-[var(--surface)]'
-                    }`}
-                  >
-                    {/* Tiny Editorial Index Number (Desktop) */}
-                    <span
-                      className={`font-price hidden w-6 shrink-0 pl-1 text-center text-[11px] font-bold tabular-nums transition-colors duration-200 lg:inline-block ${
-                        isActive ? 'text-[#F2B142]' : 'text-[#7C938A] dark:text-[#6F9186]'
-                      }`}
-                    >
-                      {numLabel}
+                  {/* Deep forest editorial vignette for razor-sharp contrast */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#051D17]/95 via-[#072921]/52 to-[#072921]/18"
+                  />
+
+                  {/* Top Badges & Floating Honey Action Button */}
+                  <div className="relative z-10 flex items-center justify-between gap-2 p-4">
+                    <div className="flex items-center gap-2">
+                      <span className="font-price rounded-full bg-[#F2B142] px-2.5 py-1 text-[10.5px] font-extrabold tracking-wide text-[#352203] shadow-sm tabular-nums">
+                        {activeNumLabel} / {totalShownLabel}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/28 bg-white/18 px-3 py-1 text-[10.5px] font-bold text-white backdrop-blur-md tabular-nums">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#32C2A2]" />
+                        {formatNumberLocale(activeCount, lang)}{' '}
+                        {tr(activeCount === 1 ? 'live item' : 'live items', 'টি সক্রিয় পণ্য')}
+                      </span>
+                    </div>
+
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F2B142] text-[#352203] shadow-[0_8px_20px_rgba(242,177,66,0.45)] transition-transform duration-200 group-hover:scale-110">
+                      <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-[1px] group-hover:-translate-y-[1px]" />
                     </span>
+                  </div>
 
-                    {/* Clean Un-darkened Rounded Square Studio Thumbnail */}
-                    <div
-                      className={`relative h-8 w-8 shrink-0 overflow-hidden rounded-[9px] bg-[#EEF3F0] ring-1 transition-all duration-200 dark:bg-[var(--surface-soft)] sm:h-12 sm:w-12 sm:rounded-[13px] ${
-                        isActive ? 'ring-white/30' : 'ring-black/[0.07] dark:ring-white/15'
+                  {/* Bottom Editorial Caption + Share Progress + Explore Pill */}
+                  <div className="relative z-10 p-5 pt-0 text-white">
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={activeCat._id}
+                        initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+                        transition={{ duration: 0.28, ease: 'easeOut' }}
+                      >
+                        <div className="text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-[#5CE0C1]">
+                          {tr('Featured Department', 'নির্বাচিত বিভাগ')}
+                        </div>
+                        <h3 className="mt-1 font-serif text-[32px] font-semibold italic leading-[1.06] tracking-[-0.02em] text-white">
+                          {activeTitle}
+                        </h3>
+                        <p className="mt-1.5 line-clamp-1 text-[13px] font-medium text-[#D1F0E7]">
+                          {activeSub}
+                        </p>
+
+                        <div className="mt-4 flex items-center justify-between gap-4">
+                          <div className="min-w-0 flex-1">
+                            <div className="mb-1.5 text-[10px] font-semibold text-white/75 tabular-nums">
+                              {activeSharePct > 0
+                                ? tr(
+                                    `${activeSharePct}% of all marketplace items`,
+                                    `মোট পণ্যের ${formatNumberLocale(activeSharePct, lang)}% এই বিভাগে`,
+                                  )
+                                : tr('Explore verified items', 'ভেরিফায়েড পণ্য দেখুন')}
+                            </div>
+                            <div className="h-1 w-full overflow-hidden rounded-full bg-white/20">
+                              <motion.div
+                                initial={{ width: 0 }}
+                                animate={{ width: `${Math.max(8, activeSharePct)}%` }}
+                                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                                className="h-full rounded-full bg-gradient-to-r from-[#32C2A2] to-[#F2B142]"
+                              />
+                            </div>
+                          </div>
+
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-4 py-2 text-[11.5px] font-extrabold text-[#0D4B3F] shadow-sm transition group-hover:bg-[#F2B142] group-hover:text-[#352203]">
+                            {tr('Explore', 'দেখুন')}
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </span>
+                        </div>
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
+                </Link>
+              )}
+
+              {/* RIGHT: Sleek 2×3 Department Selector Grid (Full Width on Mobile/Tablet) */}
+              <div className="grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-rows-3 lg:gap-3">
+                {rankedCats.map((cat, idx) => {
+                  const meta = CAT_META[cat.slug];
+                  const fullTitle = translateCategory(cat.name, lang);
+                  const mobileTitle = meta
+                    ? (lang === 'bn' ? meta.compactBn : meta.compactEn) || fullTitle
+                    : fullTitle;
+                  const subtitle = meta
+                    ? lang === 'bn'
+                      ? meta.shortBn
+                      : meta.shortEn
+                    : tr('Verified pre-owned goods', 'ভেরিফায়েড পণ্য');
+                  const imgSrc =
+                    cat.image || FALLBACK_CAT_IMG[cat.slug] || FALLBACK_CAT_IMG.electronics;
+                  const count = cat.listingCount ?? 0;
+                  const barPct = Math.max(10, Math.round((count / maxCatCount) * 100));
+                  const numLabel =
+                    lang === 'bn' ? toBanglaDigits(padTwo(idx + 1)) : padTwo(idx + 1);
+                  const isActive = idx === safeActiveIdx;
+
+                  return (
+                    <Link
+                      key={cat._id}
+                      href={`/categories/${cat.slug}`}
+                      aria-label={`${fullTitle} (${count})`}
+                      onMouseEnter={() => setActiveIdx(idx)}
+                      onFocus={() => setActiveIdx(idx)}
+                      className={`group relative flex items-center gap-2 overflow-hidden rounded-[14px] border-[1.5px] p-2 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F2B142] active:scale-[0.99] sm:gap-3 sm:rounded-[18px] sm:p-2.5 sm:pr-3 ${
+                        isActive
+                          ? 'border-[#0D4B3F] bg-gradient-to-r from-[#E6F5EE] to-white shadow-[0_12px_24px_-14px_rgba(13,75,63,0.34),inset_3px_0_0_#0D4B3F] dark:border-[#32C2A2] dark:from-[#15372E] dark:to-[#12211D] dark:shadow-[0_12px_24px_-14px_rgba(0,0,0,0.48),inset_3px_0_0_#F2B142]'
+                          : 'border-[#C8DAD2] bg-white shadow-[0_4px_14px_-10px_rgba(13,75,63,0.16)] hover:border-[#0D4B3F]/45 dark:border-[#24453C] dark:bg-[var(--surface)]'
                       }`}
                     >
-                      <img
-                        src={imgSrc}
-                        alt={fullTitle}
-                        loading={idx < 6 ? 'eager' : 'lazy'}
-                        className={`h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                          isActive ? 'scale-110' : ''
-                        }`}
-                      />
-                    </div>
-
-                    {/* Title + Description */}
-                    <div className="min-w-0 flex-1">
-                      <h3
-                        className={`font-display truncate text-[11px] font-extrabold leading-tight tracking-[-0.02em] transition-colors duration-200 sm:text-[15px] ${
-                          isActive ? 'text-white' : 'text-[#102521] dark:text-[var(--ink)]'
-                        }`}
-                      >
-                        <span className="sm:hidden">{mobileTitle}</span>
-                        <span className="hidden sm:inline">{fullTitle}</span>
-                      </h3>
-                      <p
-                        className={`mt-0.5 hidden truncate text-[12px] font-medium transition-colors duration-200 sm:block ${
-                          isActive ? 'text-[#D1F0E7]' : 'text-[#5A7168] dark:text-[var(--muted)]'
-                        }`}
-                      >
-                        {subtitle}
-                      </p>
-                    </div>
-
-                    {/* Right Count Pill + Arrow Circle */}
-                    <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9.5px] font-extrabold tabular-nums transition-colors duration-200 sm:px-2.5 sm:py-1 sm:text-[11px] ${
+                      {/* Clean Studio Thumbnail */}
+                      <div
+                        className={`relative h-9 w-9 shrink-0 overflow-hidden rounded-[10px] bg-[#EEF3F0] ring-1 transition-all duration-200 dark:bg-[var(--surface-soft)] sm:h-[52px] sm:w-[52px] sm:rounded-[13px] ${
                           isActive
-                            ? 'border-white/25 bg-white/15 text-white'
-                            : 'border-[#C6DBD2] bg-[#E6F2EE] text-[#0D4B3F] dark:border-[#2E594E] dark:bg-[var(--brand-soft)] dark:text-[var(--brand-text)]'
+                            ? 'ring-[#0D4B3F]/20 dark:ring-[#32C2A2]/35'
+                            : 'ring-black/[0.06] dark:ring-white/12'
                         }`}
                       >
-                        <span
-                          className={`hidden h-1.5 w-1.5 rounded-full transition-colors sm:inline-block ${
-                            isActive ? 'bg-[#F2B142]' : 'bg-[#2AAD80]'
+                        <img
+                          src={imgSrc}
+                          alt={fullTitle}
+                          loading={idx < 6 ? 'eager' : 'lazy'}
+                          className={`h-full w-full object-cover object-center transition-transform duration-500 ${
+                            isActive ? 'scale-108' : ''
                           }`}
                         />
-                        <span>
-                          {formatNumberLocale(count, lang)}
-                          <span className="hidden sm:inline">
-                            {' '}
-                            {lang === 'bn' ? 'টি' : count === 1 ? 'item' : 'items'}
-                          </span>
-                        </span>
-                      </span>
+                      </div>
 
+                      {/* Title, Subtitle & Proportional Share Bar */}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`font-price hidden text-[10px] font-extrabold tabular-nums sm:inline ${
+                              isActive
+                                ? 'text-[#0D4B3F] dark:text-[#F2B142]'
+                                : 'text-[#7C938A] dark:text-[#6F9186]'
+                            }`}
+                          >
+                            {numLabel}
+                          </span>
+                          <h3 className="font-display truncate text-[11.5px] font-extrabold leading-tight tracking-[-0.02em] text-[#102521] dark:text-[var(--ink)] sm:text-[14px]">
+                            <span className="sm:hidden">{mobileTitle}</span>
+                            <span className="hidden sm:inline">{fullTitle}</span>
+                          </h3>
+                        </div>
+                        <p className="mt-0.5 hidden truncate text-[11px] font-medium text-[#5A7168] dark:text-[var(--muted)] sm:block">
+                          {subtitle}
+                        </p>
+                        <div className="mt-1 flex items-center gap-1.5 sm:mt-1.5 sm:gap-2">
+                          <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-[#E3ECE8] dark:bg-white/10 sm:h-[3.5px]">
+                            <div
+                              style={{ width: `${barPct}%` }}
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                isActive
+                                  ? 'bg-gradient-to-r from-[#0D4B3F] to-[#F2B142] dark:from-[#32C2A2] dark:to-[#F2B142]'
+                                  : 'bg-[#2AAD80]'
+                              }`}
+                            />
+                          </div>
+                          <span className="font-price shrink-0 text-[9.5px] font-extrabold text-[#0D4B3F] tabular-nums dark:text-[#5CE0C1] sm:text-[10.5px]">
+                            {formatNumberLocale(count, lang)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Arrow Circle (Desktop/Tablet) */}
                       <span
-                        className={`hidden h-8 w-8 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-all duration-200 sm:flex ${
+                        className={`hidden h-7 w-7 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-all duration-200 sm:flex ${
                           isActive
-                            ? 'scale-105 border-[#FFF0BA]/70 bg-[#F2B142] text-[#352203] shadow-[0_6px_16px_rgba(242,177,66,0.45)]'
-                            : 'border-[#B9CEC5] bg-white text-[#102521] dark:border-[#356357] dark:bg-[var(--surface-soft)] dark:text-[#5CE0C1]'
+                            ? 'scale-105 border-[#F2B142] bg-[#F2B142] text-[#352203] shadow-[0_6px_14px_rgba(242,177,66,0.38)]'
+                            : 'border-[#C2D6CE] bg-[#F7FBF9] text-[#102521] dark:border-[#356357] dark:bg-[#19302A] dark:text-[#5CE0C1]'
                         }`}
                       >
                         <ArrowUpRight
@@ -261,10 +381,10 @@ export function CategoryShowcase({
                           }`}
                         />
                       </span>
-                    </div>
-                  </Link>
-                );
-              })}
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Mobile-only clean CTA to see all categories */}
