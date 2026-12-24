@@ -26,6 +26,7 @@ function CheckoutInner() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [gateway, setGateway] = useState<'stripe' | 'sslcommerz'>('stripe');
+  const [sslMode, setSslMode] = useState<'live' | 'sandbox' | 'demo' | 'unavailable'>('demo');
   const [reservedSec, setReservedSec] = useState(0);
   const [acceptedOffer, setAcceptedOffer] = useState<Offer | null>(null);
 
@@ -108,6 +109,17 @@ function CheckoutInner() {
   }, [fetchListingFresh]);
 
   useEffect(() => {
+    apiFetch<{
+      success: boolean;
+      data: { sslcommerzMode: 'live' | 'sandbox' | 'demo' | 'unavailable' };
+    }>('/payments/config')
+      .then((res) => {
+        if (res.data?.sslcommerzMode) setSslMode(res.data.sslcommerzMode);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
     if (reservedSec <= 0) return;
     const t = window.setInterval(() => {
       setReservedSec((s) => (s <= 1 ? 0 : s - 1));
@@ -179,7 +191,31 @@ function CheckoutInner() {
         return;
       }
 
-      // Open custom in-app SSLCommerz Sandbox Demo modal directly (instant, reliable, server-verified)
+      // Real SSLCommerz Gateway (Sandbox / Live redirect) when configured with SSLCZ_DEMO_MODE=false
+      if (sslMode === 'sandbox' || sslMode === 'live') {
+        const initRes = await apiFetch<{
+          success: boolean;
+          data: { gatewayUrl: string; transactionId: string };
+        }>('/payments/sslcommerz/init', {
+          method: 'POST',
+          body: JSON.stringify({ orderId }),
+        });
+        if (!initRes.data?.gatewayUrl) {
+          throw new Error(
+            tr('Could not open SSLCommerz gateway.', 'SSLCommerz গেটওয়ে চালু করা যায়নি।'),
+          );
+        }
+        window.location.href = initRes.data.gatewayUrl;
+        return;
+      }
+
+      if (sslMode === 'unavailable') {
+        throw new Error(
+          tr('SSLCommerz is currently unavailable. Please pay with Stripe.', 'SSLCommerz এখন বন্ধ আছে, Stripe দিয়ে পেমেন্ট করুন।'),
+        );
+      }
+
+      // Fallback in-app SSLCommerz Sandbox Demo modal when SSLCZ_DEMO_MODE=true
       const demoRes = await apiFetch<{
         success: boolean;
         data: {

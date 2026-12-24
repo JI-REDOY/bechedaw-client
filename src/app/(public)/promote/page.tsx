@@ -75,6 +75,7 @@ export default function PromoteBrandPage() {
   const [myPromos, setMyPromos] = useState<SellerPromoRecord[]>([]);
   const [brandName, setBrandName] = useState('');
   const [payMethod, setPayMethod] = useState<'stripe' | 'sslcommerz'>('stripe');
+  const [sslMode, setSslMode] = useState<'live' | 'sandbox' | 'demo' | 'unavailable'>('demo');
   const [startingPlan, setStartingPlan] = useState<PromoPlan['key'] | null>(null);
   const [posPromo, setPosPromo] = useState<BrandPromoPosRecord | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -182,6 +183,43 @@ export default function PromoteBrandPage() {
       .then((res) => setPlans(res.data || []))
       .catch(() => setPlans([]))
       .finally(() => setPlansLoading(false));
+
+    apiFetch<{
+      success: boolean;
+      data: { sslcommerzMode: 'live' | 'sandbox' | 'demo' | 'unavailable' };
+    }>('/payments/config')
+      .then((res) => {
+        if (res.data?.sslcommerzMode) setSslMode(res.data.sslcommerzMode);
+      })
+      .catch(() => undefined);
+
+    if (typeof window !== 'undefined') {
+      const qs = new URLSearchParams(window.location.search);
+      const promoResult = qs.get('promo');
+      if (promoResult === 'success') {
+        toast.success(
+          lang === 'bn'
+            ? 'ব্র্যান্ড প্রমোশন পেমেন্ট নিশ্চিত ও লাইভ হয়েছে!'
+            : 'Brand promotion payment confirmed & live!',
+        );
+        window.history.replaceState({}, '', '/promote');
+      } else if (promoResult === 'cancelled') {
+        toast.info(
+          lang === 'bn'
+            ? 'SSLCommerz পেমেন্ট বাতিল করা হয়েছে।'
+            : 'SSLCommerz payment was cancelled.',
+        );
+        window.history.replaceState({}, '', '/promote');
+      } else if (promoResult === 'failed') {
+        toast.error(
+          lang === 'bn'
+            ? 'SSLCommerz পেমেন্ট ব্যর্থ হয়েছে, আবার চেষ্টা করুন।'
+            : 'SSLCommerz payment failed. Please try again.',
+        );
+        window.history.replaceState({}, '', '/promote');
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -206,6 +244,23 @@ export default function PromoteBrandPage() {
     setStartingPlan(plan.key);
     try {
       if (payMethod === 'sslcommerz') {
+        if (sslMode === 'sandbox' || sslMode === 'live') {
+          const initRes = await apiFetch<{
+            success: boolean;
+            data: { gatewayUrl: string; transactionId: string };
+          }>('/brand-promotions/sslcommerz/init', {
+            method: 'POST',
+            body: JSON.stringify({ planKey: plan.key, brandName: cleanedBrand }),
+          });
+          if (!initRes.data?.gatewayUrl) {
+            throw new Error(tr('Could not open SSLCommerz gateway.', 'SSLCommerz গেটওয়ে চালু করা যায়নি।'));
+          }
+          window.location.href = initRes.data.gatewayUrl;
+          return;
+        }
+        if (sslMode === 'unavailable') {
+          throw new Error(tr('SSLCommerz is currently unavailable. Please pay with Stripe.', 'SSLCommerz এখন বন্ধ আছে, Stripe দিয়ে পেমেন্ট করুন।'));
+        }
         const res = await apiFetch<{
           success: boolean;
           data: {
