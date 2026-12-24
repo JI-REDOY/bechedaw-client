@@ -351,14 +351,14 @@ export function ListingCard({
 
             <Link
               href={`/listings/${listing._id}`}
-              className={`ticket-open-btn group/btn relative z-10 inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#0D4B3F] font-bold text-white shadow-[0_4px_10px_rgba(13,75,63,0.22)] transition-all duration-200 hover:bg-[#F2B142] hover:text-[#352203] hover:shadow-[0_6px_14px_rgba(242,177,66,0.38)] active:scale-95 after:absolute after:-inset-x-1.5 after:-bottom-2 after:-top-5 after:content-[''] dark:bg-[#32C2A2] dark:text-[#06211B] dark:hover:bg-[#F2B142] dark:hover:text-[#352203] sm:gap-1 ${
+              className={`ticket-open-btn group/btn relative z-10 inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[#0D4B3F] font-bold text-white shadow-[0_4px_10px_rgba(13,75,63,0.22)] transition-all duration-200 hover:bg-[#F2B142] hover:text-[#352203] hover:shadow-[0_6px_14px_rgba(242,177,66,0.38)] active:scale-95 after:absolute after:-inset-x-1.5 after:-bottom-2 after:-top-5 after:content-[''] dark:bg-[#32C2A2] dark:text-[#06211B] dark:hover:bg-[#F2B142] dark:hover:text-[#352203] sm:gap-1 ${
                 compact
-                  ? 'px-2.5 py-1 text-[10.5px] sm:px-3 sm:py-1.5 sm:text-[12px]'
-                  : 'px-2.5 py-1 text-[10.5px] sm:px-3.5 sm:py-2 sm:text-[12px]'
+                  ? 'px-2 py-1 text-[9px] sm:px-2.5 sm:py-1.5 sm:text-[10.5px]'
+                  : 'px-2 py-1 text-[9.5px] sm:px-3 sm:py-1.5 sm:text-[11px]'
               }`}
             >
-              <span>{tr('Open', 'দেখুন')}</span>
-              <ArrowUpRight className="h-3 w-3 transition-transform duration-200 group-hover/btn:-translate-y-0.5 group-hover/btn:translate-x-0.5 sm:h-3.5 sm:w-3.5" />
+              <span>{tr('View Details', 'বিস্তারিত')}</span>
+              <ArrowUpRight className="hidden h-3 w-3 transition-transform duration-200 group-hover/btn:-translate-y-0.5 group-hover/btn:translate-x-0.5 sm:inline sm:h-3.5 sm:w-3.5" />
             </Link>
           </div>
         </div>
