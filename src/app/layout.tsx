@@ -47,7 +47,7 @@ export default function RootLayout({
               <BechedawAssistant />
               <Toaster
                 position="top-center"
-                duration={3200}
+                duration={3800}
                 visibleToasts={3}
                 toastOptions={{
                   className: 'bechedaw-toast',
