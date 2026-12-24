@@ -27,7 +27,7 @@ import { HeroWheel } from '@/components/home/HeroWheel';
 import { BrandMarquee } from '@/components/home/BrandMarquee';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { formatBDTLocale, translateLocation } from '@/lib/i18n';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, readPublicSnapshot } from '@/lib/api';
 import type { Category, Listing, Review } from '@/types';
 
 const CITIES = [
@@ -73,6 +73,30 @@ export default function HomePage() {
 
   useEffect(() => {
     let active = true;
+
+    // Instant stale-while-revalidate hydration so returning visitors never stare at skeletons during server wake-up
+    const snapFeat = readPublicSnapshot<{ success: boolean; data: Listing[] }>('/listings/featured');
+    const snapAll = readPublicSnapshot<{ success: boolean; data: Listing[] }>(
+      '/listings?sort=newest&limit=48',
+    );
+    const snapCat = readPublicSnapshot<{ success: boolean; data: Category[] }>('/categories');
+    const snapRev = readPublicSnapshot<{
+      success: boolean;
+      data: Review[];
+      meta?: { total: number; avgRating: number };
+    }>('/reviews/testimonials?limit=30');
+
+    if (snapFeat?.data?.length) setFeatured(snapFeat.data);
+    if (snapAll?.data?.length) setAllListings(snapAll.data);
+    if (snapCat?.data?.length) setCategories(snapCat.data);
+    if (snapRev?.data?.length) {
+      setTestimonials(snapRev.data);
+      setTestimonialsMeta(snapRev.meta || { total: snapRev.data.length, avgRating: 0 });
+    }
+    if (snapFeat?.data?.length || snapAll?.data?.length || snapCat?.data?.length) {
+      setLoading(false);
+    }
+
     Promise.all([
       apiFetch<{ success: boolean; data: Listing[] }>('/listings/featured').catch(() => ({
         success: false,

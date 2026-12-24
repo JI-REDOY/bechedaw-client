@@ -7,7 +7,7 @@ import { Filter, RotateCcw, Search, SlidersHorizontal, Sparkles, Star, X } from 
 import { Button } from '@/components/ui/Button';
 import { ListingCard } from '@/components/listings/ListingCard';
 import { ListingCardSkeleton } from '@/components/ui/Skeleton';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, readPublicSnapshot } from '@/lib/api';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { toBanglaDigits, translateCategory, translateCondition, translateLocation } from '@/lib/i18n';
 import type { Category, Listing, PaginatedResponse } from '@/types';
@@ -76,6 +76,11 @@ function BrowseListingsContent() {
   const [showAllCats, setShowAllCats] = useState(false);
 
   useEffect(() => {
+    const snapCats = readPublicSnapshot<{ success: boolean; data: Category[] }>('/categories');
+    const snapLocs = readPublicSnapshot<{ success: boolean; data: string[] }>('/listings/locations');
+    if (snapCats?.data?.length) setCategories(snapCats.data);
+    if (snapLocs?.data?.length) setLocations(snapLocs.data);
+
     Promise.all([
       apiFetch<{ success: boolean; data: Category[] }>('/categories').catch(() => ({ data: [] })),
       apiFetch<{ success: boolean; data: string[] }>('/listings/locations').catch(() => ({
@@ -88,25 +93,34 @@ function BrowseListingsContent() {
   }, []);
 
   const fetchListings = useCallback(async () => {
-    setLoading(true);
-    try {
-      const qs = new URLSearchParams();
-      if (search.trim()) qs.set('search', search.trim());
-      if (category) qs.set('category', category);
-      if (minPrice) qs.set('minPrice', minPrice);
-      if (maxPrice) qs.set('maxPrice', maxPrice);
-      if (selectedConditions.length > 0) qs.set('condition', selectedConditions.join(','));
-      if (location.trim()) qs.set('location', location.trim());
-      if (featuredOnly) qs.set('featured', 'true');
-      if (sort) qs.set('sort', sort);
-      qs.set('page', String(page));
-      qs.set('limit', '6');
+    const qs = new URLSearchParams();
+    if (search.trim()) qs.set('search', search.trim());
+    if (category) qs.set('category', category);
+    if (minPrice) qs.set('minPrice', minPrice);
+    if (maxPrice) qs.set('maxPrice', maxPrice);
+    if (selectedConditions.length > 0) qs.set('condition', selectedConditions.join(','));
+    if (location.trim()) qs.set('location', location.trim());
+    if (featuredOnly) qs.set('featured', 'true');
+    if (sort) qs.set('sort', sort);
+    qs.set('page', String(page));
+    qs.set('limit', '6');
 
-      const res = await apiFetch<PaginatedResponse<Listing>>(`/listings?${qs.toString()}`);
+    const path = `/listings?${qs.toString()}`;
+    const snap = readPublicSnapshot<PaginatedResponse<Listing>>(path);
+    if (snap?.data) {
+      setListings(snap.data);
+      setMeta(snap.meta || { total: 0, page: 1, limit: 6, totalPages: 1 });
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
+    try {
+      const res = await apiFetch<PaginatedResponse<Listing>>(path);
       setListings(res.data || []);
       setMeta(res.meta || { total: 0, page: 1, limit: 6, totalPages: 1 });
     } catch {
-      setListings([]);
+      if (!snap) setListings([]);
     } finally {
       setLoading(false);
     }

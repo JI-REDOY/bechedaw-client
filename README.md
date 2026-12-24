@@ -77,3 +77,10 @@ Run the development server:
 ```bash
 npm run dev
 ```
+
+---
+
+## Instant Load & Cold-Start Mitigation
+To avoid 10–15s skeleton waits when reopening the site after inactivity:
+- **Persistent SWR Public Catalog Cache (`src/lib/api.ts`):** Safe public `GET` routes (`/categories`, `/listings`, `/listings/featured`, `/reviews/testimonials`, `/brand-promotions/active`) hydrate immediately from a bounded 24-hour `localStorage` snapshot (`bechedaw_swr_v1:`) while fresh live data silently refreshes in the background. Private/authenticated data is never cached, and any mutation clears cached snapshots immediately.
+- **Early Health Warm-Up (`LiveSyncBridge.tsx`):** Fires a single lightweight `GET /api/health` ping on initial visit to wake the backend immediately (paired with the server's `.github/workflows/keep-alive.yml` cron ping every 10 minutes).

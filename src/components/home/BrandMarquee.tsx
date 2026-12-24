@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, Megaphone, ShieldCheck, Sparkles } from 'lucide-react';
 import { useLanguage } from '@/components/providers/LanguageProvider';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, readPublicSnapshot } from '@/lib/api';
 
 export interface ActiveBrandPromo {
   id: string;
@@ -23,12 +23,19 @@ export function BrandMarquee() {
 
   useEffect(() => {
     let active = true;
+    const snap = readPublicSnapshot<{ success: boolean; data: ActiveBrandPromo[] }>(
+      '/brand-promotions/active',
+    );
+    if (snap?.data) {
+      setBrands(snap.data);
+      setLoaded(true);
+    }
     apiFetch<{ success: boolean; data: ActiveBrandPromo[] }>('/brand-promotions/active')
       .then((res) => {
         if (active) setBrands(res.data || []);
       })
       .catch(() => {
-        if (active) setBrands([]);
+        if (active && !snap?.data) setBrands([]);
       })
       .finally(() => {
         if (active) setLoaded(true);

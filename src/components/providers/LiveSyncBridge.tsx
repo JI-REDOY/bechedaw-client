@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { io, type Socket } from 'socket.io-client';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/providers/AuthProvider';
+import { prewarmServer } from '@/lib/api';
 import { getStoredJwt } from '@/lib/auth-client';
 
 const SOCKET_URL =
@@ -37,6 +38,11 @@ export function LiveSyncBridge() {
   const router = useRouter();
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
+
+  // Wake up Render immediately on first page load (even before auth resolves)
+  useEffect(() => {
+    prewarmServer();
+  }, []);
 
   useEffect(() => {
     if (!user?._id) {

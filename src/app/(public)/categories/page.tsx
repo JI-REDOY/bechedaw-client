@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Search, Sparkles, X } from 'lucide-react';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, readPublicSnapshot } from '@/lib/api';
 import { useLanguage } from '@/components/providers/LanguageProvider';
 import { toBanglaDigits, translateCategory } from '@/lib/i18n';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -80,9 +80,16 @@ export default function CategoriesPage() {
   const MORE_PER_PAGE = 7;
 
   useEffect(() => {
+    const snap = readPublicSnapshot<{ success: boolean; data: Category[] }>('/categories');
+    if (snap?.data?.length) {
+      setCategories(snap.data);
+      setLoading(false);
+    }
     apiFetch<{ success: boolean; data: Category[] }>('/categories')
       .then((res) => setCategories(res.data || []))
-      .catch(() => setCategories([]))
+      .catch(() => {
+        if (!snap?.data?.length) setCategories([]);
+      })
       .finally(() => setLoading(false));
   }, []);
 
