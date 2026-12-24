@@ -351,14 +351,29 @@ export function ListingCard({
 
             <Link
               href={`/listings/${listing._id}`}
-              className={`ticket-open-btn group/btn relative z-10 inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-[#0D4B3F] font-bold text-white shadow-[0_4px_10px_rgba(13,75,63,0.22)] transition-all duration-200 hover:bg-[#F2B142] hover:text-[#352203] hover:shadow-[0_6px_14px_rgba(242,177,66,0.38)] active:scale-95 after:absolute after:-inset-x-1.5 after:-bottom-2 after:-top-5 after:content-[''] dark:bg-[#32C2A2] dark:text-[#06211B] dark:hover:bg-[#F2B142] dark:hover:text-[#352203] sm:gap-1 ${
+              className={`ticket-open-btn group/btn relative z-10 inline-flex shrink-0 items-center rounded-[10px] border border-white/18 bg-[#0D4B3F] text-white shadow-[0_4px_10px_rgba(13,75,63,0.24)] transition-all duration-200 hover:border-[#C88513]/40 hover:bg-[#F2B142] hover:text-[#2B1A02] hover:shadow-[0_6px_14px_rgba(242,177,66,0.38)] active:scale-95 after:absolute after:-inset-x-1.5 after:-bottom-2 after:-top-5 after:content-[''] dark:border-[#06211B]/15 dark:bg-[#32C2A2] dark:text-[#06211B] dark:hover:bg-[#F2B142] dark:hover:text-[#2B1A02] ${
                 compact
-                  ? 'px-2 py-1 text-[9px] sm:px-2.5 sm:py-1.5 sm:text-[10.5px]'
-                  : 'px-2 py-1 text-[9.5px] sm:px-3 sm:py-1.5 sm:text-[11px]'
+                  ? 'gap-1 px-2 py-1 sm:gap-1.5 sm:px-2.5 sm:py-1.5'
+                  : 'gap-1.5 px-2 py-1 sm:px-2.5 sm:py-1.5'
               }`}
             >
-              <span>{tr('View Details', 'বিস্তারিত')}</span>
-              <ArrowUpRight className="hidden h-3 w-3 transition-transform duration-200 group-hover/btn:-translate-y-0.5 group-hover/btn:translate-x-0.5 sm:inline sm:h-3.5 sm:w-3.5" />
+              <span className="flex flex-col text-left leading-[1.06]">
+                <span
+                  className={`font-bold uppercase tracking-[0.14em] text-[#8DE2CE] transition-colors group-hover/btn:text-[#5E3B02] dark:text-[#094A3D] dark:group-hover/btn:text-[#5E3B02] ${
+                    compact ? 'text-[7px] sm:text-[7.5px]' : 'text-[7px] sm:text-[8px]'
+                  }`}
+                >
+                  {tr('View', 'পণ্য')}
+                </span>
+                <span
+                  className={`whitespace-nowrap font-extrabold tracking-[-0.01em] ${
+                    compact ? 'text-[10px] sm:text-[11px]' : 'text-[10.5px] sm:text-[11.5px]'
+                  }`}
+                >
+                  {tr('Details', 'বিস্তারিত')}
+                </span>
+              </span>
+              <ArrowUpRight className="h-3 w-3 shrink-0 text-[#F2B142] transition-all duration-200 group-hover/btn:-translate-y-0.5 group-hover/btn:translate-x-0.5 group-hover/btn:text-[#2B1A02] dark:text-[#06211B] dark:group-hover/btn:text-[#2B1A02] sm:h-3.5 sm:w-3.5" />
             </Link>
           </div>
         </div>
