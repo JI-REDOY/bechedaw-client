@@ -642,8 +642,8 @@ export default function ListingDetailsPage() {
                     )}
                   </Button>
                 ) : (
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    <Button size="lg" className="flex-1" onClick={handleBuyNow}>
+                  <div className="flex flex-col gap-2.5 sm:flex-row">
+                    <Button size="lg" className="w-full shrink-0 sm:w-auto sm:flex-1" onClick={handleBuyNow}>
                       <ShoppingBag className="h-4 w-4" />{' '}
                       {myOffer?.status === 'accepted' && myOffer.agreedPrice
                         ? tr(`Buy @ ${formatPrice(myOffer.agreedPrice)}`, `${formatPrice(myOffer.agreedPrice)} এ কিনুন`)
@@ -652,6 +652,7 @@ export default function ListingDetailsPage() {
                     <Button
                       size="lg"
                       variant="honey"
+                      className="w-full shrink-0 sm:w-auto"
                       onClick={() => {
                         if (!user) {
                           toast.info(tr('Please log in to make an offer.', 'দামাদামি করতে লগইন করুন।'));
