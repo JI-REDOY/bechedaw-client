@@ -10,7 +10,7 @@ export class ApiError extends Error {
   }
 }
 
-const PUBLIC_CACHE_TTL_MS = 20_000;
+const PUBLIC_CACHE_TTL_MS = 60_000;
 const PERSIST_CACHE_PREFIX = 'bechedaw_swr_v1:';
 const PERSIST_TTL_MS = 24 * 60 * 60 * 1000; // 24h stale-while-revalidate preview window
 const MAX_PERSIST_ENTRIES = 24;

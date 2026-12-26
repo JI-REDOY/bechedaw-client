@@ -77,7 +77,7 @@ export default function HomePage() {
     // Instant stale-while-revalidate hydration so returning visitors never stare at skeletons during server wake-up
     const snapFeat = readPublicSnapshot<{ success: boolean; data: Listing[] }>('/listings/featured');
     const snapAll = readPublicSnapshot<{ success: boolean; data: Listing[] }>(
-      '/listings?sort=newest&limit=48',
+      '/listings?sort=newest&limit=24',
     );
     const snapCat = readPublicSnapshot<{ success: boolean; data: Category[] }>('/categories');
     const snapRev = readPublicSnapshot<{
@@ -103,7 +103,7 @@ export default function HomePage() {
         data: [],
       })),
       apiFetch<{ success: boolean; data: Listing[]; meta?: { totalPages?: number } }>(
-        '/listings?sort=newest&limit=48',
+        '/listings?sort=newest&limit=24',
       ).catch(() => ({
         success: false,
         data: [],
@@ -134,13 +134,13 @@ export default function HomePage() {
       );
       setLoading(false);
 
-      // If marketplace grows past 48 listings, quietly fetch remaining pages so hero rotates all items
+      // Quietly fetch remaining pages after first paint so HeroWheel rotates the full catalog
       const totalPages = Math.min(allRes.meta?.totalPages || 1, 5);
       if (totalPages > 1) {
         Promise.all(
           Array.from({ length: totalPages - 1 }, (_, i) =>
             apiFetch<{ success: boolean; data: Listing[] }>(
-              `/listings?sort=newest&limit=48&page=${i + 2}`,
+              `/listings?sort=newest&limit=24&page=${i + 2}`,
             ).catch(() => ({ success: false, data: [] })),
           ),
         ).then((extraPages) => {
